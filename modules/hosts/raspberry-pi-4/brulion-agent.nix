@@ -5,6 +5,7 @@
 # z nim wyłącznie przez tailnet: Tailscale Serve wystawia
 # https://<RPi>.<tailnet>:8790 i przekazuje ruch do `brulion-cli acp serve`
 # na 127.0.0.1:8790 (długie odpytywanie, odpowiedzi czekają na telefon).
+# Tę samą kopię notatnika dostają agenci T3 Code przez lokalny serwer MCP.
 #
 # Agent to program z powłoką: działa jako osobne konto brulion-acp (bez sudo,
 # grup i sekretów poza hasłem aplikacji Nextclouda, bez dostępu do /var/lib
@@ -37,14 +38,38 @@
 # aplikacji). Brulion nie ma cache: pierwszy build brulion-cli na RPi
 # kompiluje go lokalnie.
 #
-# Pamięć: brulion-cli kilkadziesiąt MB, agent (Node) kilkaset MB na rozmowę
-# z telefonu — obok Nextclouda i T3 Code przy 4 GB RAM; przy presji pamięci
-# `sudo systemctl stop brulion-acp`. lockdown zatrzymuje usługę.
+# Agenci T3 Code (konto t3code) dostają ten sam notatnik jako serwer MCP
+# (services.brulion-mcp, `brulion-cli mcp serve`, docs/NIXOS.md „Remote MCP
+# server”) na 127.0.0.1:8780: działa jako brulion-acp na jego kopii, więc
+# zmiany agentów T3 wysyła do Nextclouda synchronizacja brulion-acp, a t3code
+# nie dostaje plików notatnika, grupy ani hasła Nextclouda (dające dostęp do
+# całego konta). Każde połączenie loguje się przez OAuth hasłem właściciela,
+# strona zgody decyduje, czy agent może zapisywać; narzędzia niszczące
+# (zastąpienie, przeniesienie, usunięcie strony) są wyłączone. Port zostaje
+# na RPi (bez Serve i firewalla); pozostałe konta lokalne bez hasła dostają 401.
 #
-# Sprawdzenie: `systemctl status brulion-acp`,
+# Jednorazowo dla T3:
+#   3. `sudo brulion-mcp password`.
+#   4. W terminalu T3: `claude mcp add --scope user --transport http brulion
+#      http://127.0.0.1:8780/mcp`, potem w `claude` /mcp → brulion →
+#      Authenticate. Adres logowania otworzyć w drugim terminalu T3:
+#      `nix run nixpkgs#w3m -- '<adres>'` (strony bez skryptów), hasło, zgoda;
+#      przekierowanie trafia do Claude Code na tym samym RPi. Codex:
+#      `codex mcp add brulion --url http://127.0.0.1:8780/mcp`,
+#      `codex mcp login brulion`, tak samo przez w3m.
+#   Później: `sudo brulion-mcp clients`, `sudo brulion-mcp revoke --all`.
+#
+# Pamięć: brulion-cli kilkadziesiąt MB (dwa procesy: acp i mcp), agent (Node)
+# kilkaset MB na rozmowę z telefonu — obok Nextclouda i T3 Code przy 4 GB RAM;
+# przy presji pamięci `sudo systemctl stop brulion-acp`. lockdown zatrzymuje
+# obie usługi.
+#
+# Sprawdzenie: `systemctl status brulion-acp brulion-mcp`,
 # `journalctl -u brulion-acp -b` (linie „devices of … pair without a code”
 # i synchronizacji), `tailscale serve status`, z urządzenia w tailnecie
-# `curl -s https://<RPi>.<tailnet>:8790/` (tekst „Brulion: AI agents …”).
+# `curl -s https://<RPi>.<tailnet>:8790/` (tekst „Brulion: AI agents …”);
+# na RPi `curl -si http://127.0.0.1:8780/mcp` (401 z WWW-Authenticate),
+# w T3 `claude mcp list` (brulion: connected).
 { inputs, ... }:
 {
   flake.modules.nixos.rpi-brulion-agent =
@@ -100,16 +125,33 @@
           };
         };
 
+        brulion-mcp = {
+          enable = true;
+          # Domyślny notatnik brulion-acp (services.brulion-acp.vault = null).
+          vault = "/var/lib/brulion-acp/notebook";
+          inherit (config.services.brulion-acp) user group;
+          # O zapisie decyduje strona zgody, osobno dla każdego agenta.
+          readOnly = false;
+        };
+
         nextcloud.settings.trusted_domains = [ "localhost" ];
       };
+
+      # Katalog notatnika tworzy StateDirectory jednostki brulion-acp, a bez
+      # niego BindPaths brulion-mcp kończy start błędem.
+      systemd.services.brulion-mcp.after = [ "brulion-acp.service" ];
 
       customBot = {
         tailscaleServe.${toString port} = {
           inherit port;
           users = [ ];
         };
-        # Agent łączy się z internetem sam (API modelu).
-        lockdownServices = [ "brulion-acp" ];
+        # Agent łączy się z internetem sam (API modelu); serwer MCP pobiera
+        # dokumenty metadanych klientów OAuth z internetu.
+        lockdownServices = [
+          "brulion-acp"
+          "brulion-mcp"
+        ];
       };
     };
 }
