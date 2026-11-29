@@ -7,6 +7,14 @@
 # hasła, a jako użytkownik działa tu wiele agentów AI. Cache z nix.settings
 # działają i bez tego, a nixos-rebuild idzie przez sudo.
 #
+# Skutek uboczny przy komendach na tym flake'u: zaufany nixConfig
+# (`--accept-flake-config` albo zapamiętane „tak” w
+# ~/.local/share/nix/trusted-settings.json) klient przekazuje demonowi, który
+# pomija klucze od nie-trusted usera: `ignoring the client-specified setting
+# 'trusted-public-keys'`. Bez zaufania jest `ignoring untrusted flake
+# configuration setting`. Oba ostrzeżenia są nieszkodliwe (te same cache są
+# w nix.settings); nie gasić ich przez trusted-users.
+#
 # Sprawdzenie: `nix config show | grep -E '^(extra-)?(substituters|trusted)'`.
 { self, ... }:
 {
