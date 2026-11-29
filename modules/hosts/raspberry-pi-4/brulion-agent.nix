@@ -49,14 +49,16 @@
 # na RPi (bez Serve i firewalla); pozostałe konta lokalne bez hasła dostają 401.
 #
 # Jednorazowo dla T3:
-#   3. `sudo brulion-mcp password`.
-#   4. W terminalu T3: `claude mcp add --scope user --transport http brulion
-#      http://127.0.0.1:8780/mcp`, potem w `claude` /mcp → brulion →
-#      Authenticate. Adres logowania otworzyć w drugim terminalu T3:
-#      `nix run nixpkgs#w3m -- '<adres>'` (strony bez skryptów), hasło, zgoda;
-#      przekierowanie trafia do Claude Code na tym samym RPi. Codex:
-#      `codex mcp add brulion --url http://127.0.0.1:8780/mcp`,
-#      `codex mcp login brulion`, tak samo przez w3m.
+#   3. `sudo brulion-mcp password`; do tego czasu brulion-mcp kończy start
+#      kodem 5 („No password is set”), a switch zgłasza nieudaną jednostkę.
+#   4. Jako t3code: `claude mcp add --scope user --transport http brulion
+#      http://127.0.0.1:8780/mcp`, potem `claude mcp login brulion
+#      --no-browser`: wypisuje adres logowania i czeka na przekierowanie na
+#      localhost. Strony logowania i zgody (bez skryptów) przejść na RPi, np.
+#      w3m (`nix run nixpkgs#w3m -- '<adres>'`) w drugim terminalu T3: hasło,
+#      zgoda, przekierowanie trafia do czekającego Claude Code. Codex:
+#      `codex mcp add brulion --url http://127.0.0.1:8780/mcp` sam zaczyna
+#      takie logowanie.
 #   Później: `sudo brulion-mcp clients`, `sudo brulion-mcp revoke --all`.
 #
 # Pamięć: brulion-cli kilkadziesiąt MB (dwa procesy: acp i mcp), agent (Node)
