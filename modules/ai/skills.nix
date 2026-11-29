@@ -35,6 +35,16 @@
       user = config.customBot.defaultUser;
       brulionPackage = inputs.brulion.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
+      # builtins.path kopiuje do sklepu sam katalog skilla. Ścieżka
+      # "${self}/…" wskazywałaby wnętrze całego źródła flake'a, więc każda
+      # edycja dowolnego pliku repo zmieniałaby /etc i generację systemu.
+      repoSkill =
+        name:
+        builtins.path {
+          path = "${self}/modules/skills/${name}";
+          name = "${name}-skill";
+        };
+
       # nixos-system: statyczna treść + sekcja „This host” liczona z config
       # hosta, na którym skill jest wdrożony (laptop i RPi dostają różne
       # fakty, a ręcznie pisane rozjechałyby się z konfiguracją).
@@ -79,14 +89,14 @@
         # kroki.
         ub-mode.source = "${inputs.ub-mode}";
         obscura = {
-          source = "${self}/modules/skills/obscura";
+          source = repoSkill "obscura";
           packages = [ pkgs.obscura ];
         };
         # Czyta token OAuth Claude Code (~/.claude/.credentials.json), więc ma
         # sens tylko na koncie zalogowanym do subskrypcji Claude; inni agenci
         # też mogą go wołać, bo limity są wspólne dla całego konta.
         claude-usage = {
-          source = "${self}/modules/skills/claude-usage";
+          source = repoSkill "claude-usage";
           packages = [
             (pkgs.writeShellApplication {
               name = "claude-usage";
