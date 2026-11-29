@@ -209,12 +209,6 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `hermes-activation`, wejście `hermes-agent`), więc obejścia zniknęły razem
   z nim.
 
-- **llama.cpp (fork PrismML) — testy niezgodne z flagami budowania (wpis 9)**
-  — zamknięte 2026-11-10. Modele Ternary Bonsai i fork PrismML usunięto
-  z repo (pakiet `modules/packages/_llama-cpp-prism`, aliasy `llama-prism`,
-  `bonsai-serve`, `bonsai-serve-mtp`), więc obejście `postPatch`
-  i `disabledTests` zniknęło razem z pakietem.
-
 - **`PREEMPT_LAZY n` dla kernela RPi4 (`argsOverride`)** — zamknięte
   2026-10-09. Zablokowany `nixos-hardware` (`raspberry-pi/common/kernel.nix`)
   sam ustawia w `structuredExtraConfig` `PREEMPT = mkForce yes;
@@ -248,7 +242,7 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   w `modules/hosts/raspberry-pi-4/trilium.nix` zostało usunięte
   (`services.trilium-server.package` wraca do domyślnego z nixpkgs).
 
-
-- **Pin `hermes-agent` `3f2a389c`** — zdjęty; upstream naprawił broken
-  import `@hermes/shared/charge-settlement` (`topup.ts` → `nix/tui.nix`),
-  flake znowu śledzi upstream (wejście `hermes-agent` we `flake.nix` bez pinu).
+- **Pin `hermes-agent` `3f2a389c`** — zdjęty 2026-07-28 (6846c70); upstream
+  naprawił broken import `@hermes/shared/charge-settlement` (`topup.ts` →
+  `nix/tui.nix`), więc wejście znowu śledziło upstream. Samo wejście
+  usunięto 2026-11-13 razem z Hermes Agent.
