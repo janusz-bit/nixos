@@ -3,12 +3,14 @@
 # prowadzenie PR przez review i CI do merge'a przez gh, i frontend-design
 # z oficjalnego marketplace'u pluginów Claude Code). Same skille leżą
 # w modules/skills/<nazwa>/ (SKILL.md + references/; skill pythonowy też src/
-# i pyproject.toml), a skill z własnego repozytorium (ub-mode) w wejściu
-# flake'a; tu tylko wpisy, bez włączania: host wybiera je w swoim ai.nix,
+# i pyproject.toml), a skill z własnego repozytorium (ub-mode) albo pojedynczy
+# skill z cudzego repozytorium (web-design-guidelines z vercel-labs,
+# ui-ux-pro-max, impeccable) w wejściu flake'a; tu tylko wpisy, bez włączania: host wybiera je w swoim ai.nix,
 # a ai-harness linkuje wybrane do agentów.
 #
 # pr-wait z babysit-pr woła python3 (desktop-ai), skille tstack także gh
-# (base-git); council i sol-loop potrzebują subagentów na modelach innych
+# (base-git), skrypty ui-ux-pro-max python3 (w jego packages), launcher
+# impeccable jego silnik (impeccableEngine niżej); council i sol-loop potrzebują subagentów na modelach innych
 # dostawców.
 #
 # Nowy skill: katalog w modules/skills/, wpis w ai.skills niżej (agents, gdy
@@ -37,12 +39,79 @@
 
       # builtins.path kopiuje do sklepu sam katalog skilla. Ścieżka
       # "${self}/…" wskazywałaby wnętrze całego źródła flake'a, więc każda
-      # edycja dowolnego pliku repo zmieniałaby /etc i generację systemu.
-      repoSkill =
-        name:
+      # edycja dowolnego pliku repo zmieniałaby /etc i generację systemu;
+      # przy cudzym repozytorium całe jego źródło (impeccable ~100 MiB)
+      # weszłoby do closure systemu.
+      skillDir =
+        name: path:
         builtins.path {
-          path = "${self}/modules/skills/${name}";
+          inherit path;
           name = "${name}-skill";
+        };
+      repoSkill = name: skillDir name "${self}/modules/skills/${name}";
+
+      # Silnik skilla impeccable (statyczna binarka w Ruście z wydań
+      # upstreamu). Launcher skilla (scripts/impeccable) szuka go kolejno obok
+      # siebie, w ~/.impeccable i na PATH, a dopiero na końcu pobiera go
+      # w działaniu do ~/.impeccable; z pakietem na PATH nic nie pobiera
+      # (AGENTS.md: kod pobierany w działaniu jest przypięty). Wersja i sumy
+      # pochodzą z tego samego wejścia co skill, więc flake-update podnosi je
+      # razem, a czytanie plików wejścia to nie IFD. Statyczne linkowanie:
+      # bez autoPatchelf. Telemetria i sprawdzanie aktualizacji są domyślnie
+      # wyłączone (jak T3 w base-t3code-policy); losowanie kierunku przy nowej
+      # pracy (impeccable.style/api/roll) idzie dalej z nagłówkiem
+      # X-Impeccable-Telemetry: off.
+      impeccableEngine =
+        let
+          scripts = "${inputs.impeccable}/.claude/skills/impeccable/scripts";
+          version = lib.trim (builtins.readFile "${scripts}/VERSION");
+          asset =
+            {
+              x86_64-linux = "impeccable-linux-x64";
+              aarch64-linux = "impeccable-linux-arm64";
+            }
+            .${pkgs.stdenv.hostPlatform.system};
+          # Wiersze engine-checksums.txt: "<wersja> <asset> <sha256>".
+          checksums = lib.filter (fields: lib.length fields == 3) (
+            map (line: lib.filter (field: field != "") (lib.splitString " " line)) (
+              lib.splitString "\n" (builtins.readFile "${scripts}/engine-checksums.txt")
+            )
+          );
+          digest = lib.elemAt (lib.findFirst (
+            fields: lib.elemAt fields 0 == version && lib.elemAt fields 1 == asset
+          ) (throw "impeccable: brak sumy dla ${version} ${asset} w engine-checksums.txt") checksums) 2;
+        in
+        pkgs.stdenvNoCC.mkDerivation {
+          pname = "impeccable-engine";
+          inherit version;
+          src = pkgs.fetchurl {
+            url = "https://github.com/pbakaus/impeccable/releases/download/engine-v${version}/${asset}";
+            sha256 = digest;
+          };
+          dontUnpack = true;
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          nativeInstallCheckInputs = [ pkgs.versionCheckHook ];
+          doInstallCheck = true;
+          installPhase = ''
+            runHook preInstall
+            install -Dm755 $src $out/libexec/impeccable
+            makeWrapper $out/libexec/impeccable $out/bin/impeccable \
+              --set-default DO_NOT_TRACK 1 \
+              --set-default IMPECCABLE_NO_TELEMETRY 1 \
+              --set-default IMPECCABLE_NO_UPDATE_CHECK 1
+            runHook postInstall
+          '';
+          meta = {
+            description = "Engine of the impeccable design skill";
+            homepage = "https://github.com/pbakaus/impeccable";
+            license = lib.licenses.asl20;
+            mainProgram = "impeccable";
+            platforms = [
+              "x86_64-linux"
+              "aarch64-linux"
+            ];
+            sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
+          };
         };
 
       # nixos-system: statyczna treść + sekcja „This host” liczona z config
@@ -95,6 +164,18 @@
         # Czyta token OAuth Claude Code (~/.claude/.credentials.json), więc ma
         # sens tylko na koncie zalogowanym do subskrypcji Claude; inni agenci
         # też mogą go wołać, bo limity są wspólne dla całego konta.
+        web-design-guidelines.source = skillDir "web-design-guidelines" "${inputs.vercel-agent-skills}/skills/web-design-guidelines";
+        ui-ux-pro-max = {
+          source = skillDir "ui-ux-pro-max" "${inputs.ui-ux-pro-max}/.claude/skills/ui-ux-pro-max";
+          packages = [ pkgs.python3 ];
+        };
+        # Kopia .claude: wersja .agent/ różni się tylko ścieżkami i frontmatterem
+        # pod Claude Code.
+        impeccable = {
+          source = skillDir "impeccable" "${inputs.impeccable}/.claude/skills/impeccable";
+          agents = [ "claude-code" ];
+          packages = [ impeccableEngine ];
+        };
         claude-usage = {
           source = repoSkill "claude-usage";
           packages = [

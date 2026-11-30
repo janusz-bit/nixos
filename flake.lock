@@ -362,6 +362,22 @@
         "type": "github"
       }
     },
+    "impeccable": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795902045,
+        "narHash": "sha256-yMm1mF37wylkAVxwTASKbimgk1pCkMjIy8NCs3QTFDI=",
+        "owner": "pbakaus",
+        "repo": "impeccable",
+        "rev": "89dd7ea1627fa5a68fc528212293fa9e46ee8972",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pbakaus",
+        "repo": "impeccable",
+        "type": "github"
+      }
+    },
     "import-tree": {
       "locked": {
         "lastModified": 1788467110,
@@ -674,6 +690,7 @@
         "flake-parts": "flake-parts",
         "git-hooks-nix": "git-hooks-nix",
         "github-actions-nix": "github-actions-nix",
+        "impeccable": "impeccable",
         "import-tree": "import-tree",
         "llm-agents": "llm-agents",
         "nix-cachyos-kernel": "nix-cachyos-kernel",
@@ -683,7 +700,9 @@
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_6",
         "tstack": "tstack",
-        "ub-mode": "ub-mode"
+        "ub-mode": "ub-mode",
+        "ui-ux-pro-max": "ui-ux-pro-max",
+        "vercel-agent-skills": "vercel-agent-skills"
       }
     },
     "systems": {
@@ -751,6 +770,38 @@
       "original": {
         "owner": "unclebob",
         "repo": "ub-mode",
+        "type": "github"
+      }
+    },
+    "ui-ux-pro-max": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795903477,
+        "narHash": "sha256-juf4N2wwGANTFN9E7lg05pQKLQTfA2Di9VhDgiC7t8E=",
+        "owner": "nextlevelbuilder",
+        "repo": "ui-ux-pro-max-skill",
+        "rev": "968fb3156775cd86f2b2be8652fa25971b9ecacd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nextlevelbuilder",
+        "repo": "ui-ux-pro-max-skill",
+        "type": "github"
+      }
+    },
+    "vercel-agent-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795202386,
+        "narHash": "sha256-gGacyJJnu1wf2y1CKGVjIyVbTOBnkly2ouYQSbgPb0E=",
+        "owner": "vercel-labs",
+        "repo": "agent-skills",
+        "rev": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "vercel-labs",
+        "repo": "agent-skills",
         "type": "github"
       }
     }
