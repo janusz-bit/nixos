@@ -49,6 +49,16 @@
     # paczka; wejście zamiast fetchera, żeby flake-update go aktualizował.
     ub-mode.url = "github:unclebob/ub-mode";
     ub-mode.flake = false;
+    # Skille do projektowania UI (ai/skills.nix), każdy jako wpis w ai.skills,
+    # bo z tych repozytoriów bierzemy po jednym skillu; wejścia zamiast
+    # fetcherów, żeby flake-update je aktualizował. impeccable dostarcza też
+    # wersję i sumy kontrolne swojego silnika (pakiet impeccableEngine).
+    impeccable.url = "github:pbakaus/impeccable";
+    impeccable.flake = false;
+    ui-ux-pro-max.url = "github:nextlevelbuilder/ui-ux-pro-max-skill";
+    ui-ux-pro-max.flake = false;
+    vercel-agent-skills.url = "github:vercel-labs/agent-skills";
+    vercel-agent-skills.flake = false;
   };
 
   # Jedyna lista cache: hosty (customTop.nixConfig), CI i pierwszy rebuild

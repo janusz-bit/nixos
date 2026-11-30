@@ -1,8 +1,9 @@
 # Skille i modele agentów AI na laptopie: skille własne (w tym obscura z jej
 # programem, nixos-system z faktami o hoście, brulion z brulion-cli,
-# claude-usage z limitami subskrypcji Claude), ub-mode, paczki tstack
-# i frontend-design oraz lokalne modele na GPU — Qwen3.8 Flash-Next (Coder
-# IQ1_M i Gyro-M) i Inkling-2-Mini z serwera Strata (Gyro-M jako domyślny
+# claude-usage z limitami subskrypcji Claude), ub-mode, skille projektowania
+# UI (web-design-guidelines, ui-ux-pro-max, impeccable z silnikiem tylko dla
+# Claude Code), paczki tstack i frontend-design oraz lokalne modele na GPU —
+# Qwen3.8 Flash-Next (Coder IQ1_M i Gyro-M) i Inkling-2-Mini z serwera Strata (Gyro-M jako domyślny
 # model opencode2) i Ternary Bonsai 2.5 27B PTQ1_0 z forka llama.cpp (llama-prism).
 # Tylko wybór; definicje są w modules/ai/. Port Strata jest otwarty
 # w tailnecie (np. dla Brulionu na telefonie: http://nixos.<tailnet>:8080/v1).
@@ -24,9 +25,12 @@ _: {
         skills = {
           brulion.enable = true;
           claude-usage.enable = true;
+          impeccable.enable = true;
           nixos-system.enable = true;
           obscura.enable = true;
           ub-mode.enable = true;
+          ui-ux-pro-max.enable = true;
+          web-design-guidelines.enable = true;
         };
         skillPacks = {
           frontend-design.enable = true;
