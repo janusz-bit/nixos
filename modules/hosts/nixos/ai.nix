@@ -4,7 +4,8 @@
 # UI (web-design-guidelines, ui-ux-pro-max, impeccable z silnikiem tylko dla
 # Claude Code), paczki tstack i frontend-design oraz lokalne modele na GPU —
 # Qwen3.8 Flash-Next (Coder IQ1_M i Gyro-M) i Inkling-2-Mini z serwera Strata (Gyro-M jako domyślny
-# model opencode2) i Ternary Bonsai 2.5 27B PTQ1_0 z forka llama.cpp (llama-prism).
+# model opencode2) i Ternary Bonsai 2.5 27B PTQ1_0 (także wariant z MTP) z forka
+# llama.cpp (llama-prism).
 # Tylko wybór; definicje są w modules/ai/. Port Strata jest otwarty
 # w tailnecie (np. dla Brulionu na telefonie: http://nixos.<tailnet>:8080/v1).
 #
@@ -39,6 +40,7 @@ _: {
         models = {
           inkling-2-mini-sq-20.enable = true;
           ternary-bonsai-2-5-27b.enable = true;
+          ternary-bonsai-2-5-27b-mtp.enable = true;
           qwen3-8-flash-next-coder-iq1_m.enable = true;
           qwen3-8-flash-next-gyro-gyro-m.enable = true;
         };
