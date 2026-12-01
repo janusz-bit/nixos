@@ -1,6 +1,6 @@
 # Narzędzia AI stacji roboczej: lokalna Ollama, llama.cpp i Strata, agenty
-# kodujące (Codex, Claude Code, opencode, Pi, Antigravity), ChatGPT oraz alias
-# claude-nixos. Klucze API wstrzykują wrappery fish (base/agenix.nix).
+# kodujące (Codex, Claude Code, opencode, Pi, Antigravity, Herdr), ChatGPT oraz
+# alias claude-nixos. Klucze API wstrzykują wrappery fish (base/agenix.nix).
 #
 # Pi (pi-coding-agent) dostaje z ai-harness models.json i katalog skilli
 # (/etc/pi), linkowane do ~/.pi/agent; settings.json zostaje plikiem
@@ -71,6 +71,7 @@
               text = ''exec llama "$@"'';
             })
             self.packages.${system}.unsloth-desktop
+            herdr-desktop
             inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.t3code-desktop
           ]
           # Strata ma tylko silnik CUDA (pakiet z wydania, _strata).

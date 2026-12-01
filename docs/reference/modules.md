@@ -27,7 +27,7 @@ Every `.nix` file under `modules/` (except paths with a `_`-prefixed segment) is
 
 ## modules/desktop/
 
-- **[desktop/ai.nix](../../modules/desktop/ai.nix)** (`desktop-ai`) · hosts: `nixos` — Narzędzia AI stacji roboczej: lokalna Ollama, llama.cpp i Strata, agenty kodujące (Codex, Claude Code, opencode, Pi, Antigravity), ChatGPT oraz alias claude-nixos. Klucze API wstrzykują wrappery fish (base/agenix.nix).
+- **[desktop/ai.nix](../../modules/desktop/ai.nix)** (`desktop-ai`) · hosts: `nixos` — Narzędzia AI stacji roboczej: lokalna Ollama, llama.cpp i Strata, agenty kodujące (Codex, Claude Code, opencode, Pi, Antigravity, Herdr), ChatGPT oraz alias claude-nixos. Klucze API wstrzykują wrappery fish (base/agenix.nix).
 - **[desktop/apps.nix](../../modules/desktop/apps.nix)** (`desktop-apps`) · hosts: `nixos` — Aplikacje graficzne stacji roboczej (biuro, multimedia, komunikatory, grafika, notatki), Flatpak, AppImage, Mullvad VPN, Syncthing i reguły udev klawiatury Wooting.
 - **[desktop/audio.nix](../../modules/desktop/audio.nix)** (`desktop-audio`) · hosts: `nixos` — Dźwięk: PipeWire z warstwami ALSA (także 32-bit dla gier) i PulseAudio; rtkit daje PipeWire priorytet czasu rzeczywistego.
 - **[desktop/browsers.nix](../../modules/desktop/browsers.nix)** (`desktop-browsers`) · hosts: `nixos` — Przeglądarki: Helium, ungoogled-chromium, Firefox, Tor Browser, Mullvad Browser.
