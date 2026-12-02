@@ -64,6 +64,7 @@ flowchart LR
   desktop --> desktop_brulion[desktop-brulion]
   desktop --> desktop_dev[desktop-dev]
   desktop --> desktop_devenv[desktop-devenv]
+  desktop --> desktop_android[desktop-android]
   desktop --> desktop_podman[desktop-podman]
   desktop --> desktop_ai[desktop-ai]
   gaming --> gaming_steam[gaming-steam]
@@ -97,6 +98,7 @@ flowchart LR
 - `base-t3code-policy` — [hosts/base/t3code-policy.nix](../../modules/hosts/base/t3code-policy.nix)
 - `desktop` — [desktop/default.nix](../../modules/desktop/default.nix)
 - `desktop-ai` — [desktop/ai.nix](../../modules/desktop/ai.nix)
+- `desktop-android` — [desktop/android.nix](../../modules/desktop/android.nix)
 - `desktop-apps` — [desktop/apps.nix](../../modules/desktop/apps.nix)
 - `desktop-audio` — [desktop/audio.nix](../../modules/desktop/audio.nix)
 - `desktop-browsers` — [desktop/browsers.nix](../../modules/desktop/browsers.nix)

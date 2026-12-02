@@ -19,6 +19,7 @@
       self.modules.nixos.desktop-brulion
       self.modules.nixos.desktop-dev
       self.modules.nixos.desktop-devenv
+      self.modules.nixos.desktop-android
       self.modules.nixos.desktop-podman
       self.modules.nixos.desktop-ai
     ];
