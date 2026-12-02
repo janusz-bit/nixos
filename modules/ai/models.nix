@@ -3,15 +3,15 @@
 # zapisuje wybrane w konfiguracji Prime Agenta, Pi i opencode2. Zdalne: lokalna
 # Ollama (także modele chmurowe przez nią), Ollama Cloud i OpenRouter. Lokalne
 # na GPU: Qwen3.8-Flash-Next (Coder IQ1_M i Gyro-M) i Inkling-2-Mini z serwera
-# Strata (tylko NVIDIA) oraz Ternary Bonsai 2.5 27B PTQ1_0 (także wariant z MTP)
-# z forka llama.cpp (llama-prism).
+# Strata (tylko NVIDIA) oraz Looped Ternary Bonsai 2.5 27B PTQ1_0 (adapter
+# v3.1.2, T=3 + LoopCD, 131072 tokenów) z serwera NInfer na 8081.
 #
 # Klucze API wstrzykują wrappery fish z agenix (base/agenix.nix); tu są tylko
 # nazwy zmiennych env.
 #
 # Sprawdzenie: `nix eval --raw .#nixosConfigurations.nixos.config.environment.etc.\"opencode/opencode.json\".text`
 # i `nix eval --raw .#nixosConfigurations.nixos.config.environment.etc.\"prime-agent/models.json\".text`;
-# po aktywacji `opencode2 models | grep -E 'strata/|llamacpp/'` (modele są na
+# po aktywacji `opencode2 models | grep -E 'strata/|ninfer/'` (modele są na
 # liście także bez działającego serwera).
 _: {
   flake.modules.nixos.ai-models =
@@ -46,25 +46,6 @@ _: {
             "medium"
             "high"
             "xhigh"
-          ];
-          offEffort = "none";
-        };
-      };
-
-      # Wspólne pola wariantów Ternary Bonsai 2.5 27B z serwera llama-prism;
-      # różnią się plikiem (id) i kontekstem, na który starcza VRAM.
-      ternaryBonsai = {
-        provider = "llamacpp";
-        input = [
-          "text"
-          "image"
-        ];
-        output = 16384;
-        reasoning = {
-          efforts = [
-            "xhigh"
-            "medium"
-            "low"
           ];
           offEffort = "none";
         };
@@ -114,14 +95,14 @@ _: {
           baseUrl = "http://127.0.0.1:8080/v1";
           reasoningField = "reasoning_content";
         };
-        # Serwer forka PrismML (`llama-prism serve`, parametry w wpisie modelu)
-        # na 8080 — tym samym porcie co Strata, więc działa tylko jeden
-        # z tych serwerów naraz. Serwer bez --api-key, więc klucz jest formalny;
-        # tok myślenia oddaje w reasoning_content.
-        llamacpp = {
-          name = "llama.cpp (local)";
-          apiKey = "llamacpp";
-          baseUrl = "http://127.0.0.1:8080/v1";
+        # Serwer NInfer z wag Bonsai i adapterem loop, uruchamiany ręcznie
+        # spoza flake'a (`./looped-bonsai.sh bigctx`) na localhost:8081.
+        # Bez --api-key, więc klucz jest formalny; tok myślenia oddaje
+        # w reasoning_content. Nie mylić ze Stratą na 8080.
+        ninfer = {
+          name = "NInfer (local)";
+          apiKey = "ninfer";
+          baseUrl = "http://127.0.0.1:8081/v1";
           reasoningField = "reasoning_content";
         };
       };
@@ -173,43 +154,33 @@ _: {
           output = 16384;
         };
 
-        # Uruchomić w katalogu z plikami .gguf:
-        # llama-prism serve -m Ternary-Bonsai-2.5-27B-PTQ1_0.gguf
-        #   --mmproj Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf --no-mmproj-offload
-        #   --port 8080 -c 100000 -n 16384 -np 1 -ngl 99 -fa on -ctk q4_0 -ctv q4_0
-        #   -ub 128 --reasoning-effort medium
-        #   --reasoning-effort-allow xhigh,medium,low --cors-origins localhost
-        # Szablon czatu przyjmuje tylko podane poziomy effort, inny daje HTTP 500.
-        # KV: szybki kernel flash attention CUDA mają tylko pary q8_0/q8_0
-        # i q4_0/q4_0; mieszane (q8_0/q4_0), q5_*, q4_1 i pq2_0m generują
-        # o ~25-30% wolniej, iq4_nl liczy się na CPU. q4_0 względem f16: PPL
-        # +0,1%, pq2_0m +6,8%. -ub 128 zamiast 256 zwalnia prefill o ~4%
-        # i zostawia miejsce na 100K w 8 GB VRAM; 128K mieści się tylko z częścią
-        # warstw na CPU (-ngl 57, ~15 tok/s). 2026-11-26: prompt 96K tokenów
-        # przeszedł, ~440 MiB VRAM wolnego, prefill 387 tok/s, generowanie
-        # 30 tok/s (41 tok/s przy pustym kontekście).
-        ternary-bonsai-2-5-27b = ternaryBonsai // {
-          id = "Ternary-Bonsai-2.5-27B-PTQ1_0.gguf";
-          name = "Ternary Bonsai 2.5 27B PTQ1_0 (local)";
-          context = 100000;
-        };
-
-        # Ten sam model z głowicą MTP (multi-token prediction) jako draftem
-        # spekulacyjnym: wg pomiarów drofn/Ternary-Bonsai-2.5-27B-8GB (RTX 4060,
-        # KV q8_0, 32K) ~2,4x szybciej na kodzie i ~1,5x na prozie. Plik jest
-        # o ~230 MiB większy i dochodzi kontekst draftu, więc 100K się nie
-        # mieści: 32K z KV q8_0 zostawiało tu za mało VRAM na uchwyt cuBLAS
-        # przy pierwszym zapytaniu. 49152 z KV q4_0 to szacunek, niezmierzony.
-        # llama-prism serve -m Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf
-        #   --mmproj Ternary-Bonsai-2.5-27B-mmproj-BF16.gguf --no-mmproj-offload
-        #   --port 8080 -c 49152 -n 16384 -np 1 -ngl 99 -fa on -ctk q4_0 -ctv q4_0
-        #   -ub 128 --spec-type draft-mtp --spec-draft-n-min 0
-        #   --spec-draft-n-max 3 --spec-draft-p-min 0 --reasoning-effort medium
-        #   --reasoning-effort-allow xhigh,medium,low --cors-origins localhost
-        ternary-bonsai-2-5-27b-mtp = ternaryBonsai // {
-          id = "Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf";
-          name = "Ternary Bonsai 2.5 27B PTQ1_0 MTP (local)";
-          context = 49152;
+        # Jedyny wariant Bonsai w konfiguracji: adapter loop v3.1.2 (T=3
+        # + LoopCD) i największe okno ze skryptu, czyli `./looped-bonsai.sh
+        # bigctx`. Wagi .ninfer i runtime leżą poza flakiem, w
+        # ~/workspace/bonsai/looped; serwer nasłuchuje na localhost:8081
+        # i nie jest zarządzany przez NixOS. Pozostałe komendy skryptu
+        # (looped, looped2, base) zmieniają tylko flagi, nie id modelu,
+        # więc nie mają osobnych wpisów.
+        # bigctx: --max-context 131072 --kv-capacity 131072 --kv-host-mib 16384
+        # --kv-dtype rk4v4 --gdn-state-fp16 --loop-passes 3 --max-concurrency 1.
+        # ~27k tokenów mieści się na GPU, ~104k w pinnej RAM: przy takim oknie
+        # decode wyraźnie zwalnia. Bez --vision, więc obrazy dają HTTP 400.
+        # NInfer przyjmuje standardowe poziomy effort i mapuje nieobsługiwane
+        # przez szablon na najbliższy; "none" wyłącza myślenie.
+        looped-bonsai-bigctx = {
+          provider = "ninfer";
+          id = "looped-bonsai";
+          name = "Looped Ternary Bonsai 2.5 27B (local)";
+          context = 131072;
+          output = 16384;
+          reasoning = {
+            efforts = [
+              "xhigh"
+              "medium"
+              "low"
+            ];
+            offEffort = "none";
+          };
         };
       };
 
