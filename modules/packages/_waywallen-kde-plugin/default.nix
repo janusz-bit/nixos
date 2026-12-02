@@ -15,7 +15,7 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "waywallen-kde-plugin";
-  version = "0.4.6";
+  version = "0.4.9";
 
   src =
     let
@@ -26,7 +26,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       hash =
         {
           aarch64 = "sha256-c7YUMjAwto/KHwCv3gjnM6TkUCyfA+NpEP+qpyPSZyA=";
-          x86_64 = "sha256-+YZHswHRbAD3Ea3H3L+MptI/I3+tGDXxORYHmtnAMs4=";
+          x86_64 = "sha256-Epy6SMrod03zB8Uh2lhi4UMPTDxxDgoACRIsu8/OYEk=";
         }
         .${arch};
     };
