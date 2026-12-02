@@ -6,7 +6,7 @@ Declared in the host registry (`modules/hosts/registry.nix`); each host is `nixo
 
 | Host | Platform | CI build on `v*` tags | Modules |
 |---|---|---|---|
-| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 55 |
+| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 56 |
 | [`raspberry-pi-4`](#raspberry-pi-4) | `aarch64-linux` | yes | 36 |
 | [`wsl`](#wsl) | `x86_64-linux` | yes | 16 |
 
@@ -26,6 +26,7 @@ flowchart LR
   host_nixos --> base_ssh_lan[base-ssh-lan]
   host_nixos --> nixos_ssh[nixos-ssh]
   host_nixos --> nixos_brulion_agent[nixos-brulion-agent]
+  host_nixos --> nixos_orca[nixos-orca]
   host_nixos --> desktop[desktop]
   host_nixos --> gaming[gaming]
   host_nixos --> base_fail2ban[base-fail2ban]
@@ -124,6 +125,7 @@ flowchart LR
 - `nixos-boot` — [hosts/nixos/boot.nix](../../modules/hosts/nixos/boot.nix)
 - `nixos-brulion-agent` — [hosts/nixos/brulion-agent.nix](../../modules/hosts/nixos/brulion-agent.nix)
 - `nixos-disko` — [hosts/nixos/disko.nix](../../modules/hosts/nixos/disko.nix)
+- `nixos-orca` — [hosts/nixos/orca.nix](../../modules/hosts/nixos/orca.nix)
 - `nixos-snapper` — [hosts/nixos/snapper.nix](../../modules/hosts/nixos/snapper.nix)
 - `nixos-ssh` — [hosts/nixos/ssh.nix](../../modules/hosts/nixos/ssh.nix)
 - `nixos-t3code-laptop` — [hosts/t3code-laptop.nix](../../modules/hosts/t3code-laptop.nix)
