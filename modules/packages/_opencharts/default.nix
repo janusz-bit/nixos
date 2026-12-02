@@ -50,14 +50,14 @@ let
 in
 buildNpmPackage (finalAttrs: {
   pname = "opencharts";
-  version = "0-unstable-2026-11-10";
+  version = "0-unstable-2026-11-28";
 
   # Upstream nie taguje wydań; flake-update podbija przez --version=branch.
   src = fetchFromGitHub {
     owner = "dylanpersonguy";
     repo = "OpenCharts";
-    rev = "399e27538d8150796571dbdecbe920a54b771de4";
-    hash = "sha256-D99PuhHzdqhbvswvRsaQCLo8em1yYxtYMCmiM43f1dk=";
+    rev = "51cc2476df44a7e2a9dedbdcabf13be03d92ae40";
+    hash = "sha256-sosr3nBP6cF7YBxE4zuyPQMvaBCTYJVRTtshJxkgSx8=";
   };
 
   npmDepsHash = "sha256-W+iD2wraSixzdNYeYsKhAZ3Ji2+6bpTH6B9fsmkKDsE=";
