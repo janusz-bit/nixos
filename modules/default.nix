@@ -58,12 +58,10 @@
       # allowUnfree jak na hostach (base-nix): domyślne pkgs flake-parts to
       # legacyPackages nixpkgs, które odmawia ewaluacji pakietów niewolnych,
       # więc packages.<system> (pakiety lokalne, package-import, nix-update)
-      # nie mogłyby zawierać np. pakietów CUDA. Overlay nix-update jak
-      # w base-nix, bo flake-update bierze nix-update z tych pkgs.
+      # nie mogłyby zawierać np. pakietów CUDA.
       _module.args.pkgs = import inputs.nixpkgs {
         inherit system;
         config.allowUnfree = true;
-        overlays = [ self.overlays.nix-update-flake-archive ];
       };
 
       formatter = pkgs.nixfmt-tree;

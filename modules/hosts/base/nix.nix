@@ -23,10 +23,7 @@
     {
       nixpkgs = {
         config.allowUnfree = true;
-        overlays = [
-          self.overlays.local-packages
-          self.overlays.nix-update-flake-archive
-        ];
+        overlays = [ self.overlays.local-packages ];
       };
 
       nix = {
