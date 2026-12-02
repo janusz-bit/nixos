@@ -110,7 +110,7 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "waywallen";
-  version = "0.6.1";
+  version = "0.6.3";
 
   oweSrc = fetchurl {
     url = "https://github.com/waywallen/open-wallpaper-engine/releases/download/v${oweVersion}/org.waywallen.open-wallpaper-engine-${oweVersion}-linux-${arch}.zip";
@@ -126,8 +126,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     url = "https://github.com/waywallen/waywallen/releases/download/v${finalAttrs.version}/waywallen-${finalAttrs.version}-${arch}.AppImage";
     hash =
       {
-        aarch64 = "sha256-PFfZi8kESIF90rlPdPu933esPBIQL6ByToPAQMET+sw=";
-        x86_64 = "sha256-3RxYx+rN7hKR/DrZsOC82GTWtf6xxQZbirFzeNF25i0=";
+        aarch64 = "sha256-Md8ijp/7iD3qEH0kaDmh12IbIurJxe++aYXXYZ2peEQ=";
+        x86_64 = "sha256-FIz/rGp0Tnso59QhrJoGkoOicMpfVlI2WFUUmwDCojg=";
       }
       .${arch};
   };
