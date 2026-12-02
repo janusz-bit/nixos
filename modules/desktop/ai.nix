@@ -80,6 +80,7 @@
             self.packages.${system}.unsloth-desktop
             herdr-desktop
             inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.t3code-desktop
+            inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.orca
           ]
           # Strata ma tylko silnik CUDA (pakiet z wydania, _strata).
           ++ lib.optional config.hardware.nvidia.enabled strata;
