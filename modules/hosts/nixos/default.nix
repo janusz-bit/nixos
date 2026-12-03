@@ -29,7 +29,6 @@
         self.modules.nixos.base-ssh-lan
         self.modules.nixos.nixos-ssh
         self.modules.nixos.nixos-brulion-agent
-        self.modules.nixos.nixos-orca
         self.modules.nixos.desktop
         self.modules.nixos.gaming
         self.modules.nixos.base-fail2ban

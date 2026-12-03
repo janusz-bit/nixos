@@ -1,16 +1,11 @@
 # Narzędzia AI stacji roboczej: lokalna Ollama, llama.cpp i Strata, agenty
-# kodujące (Codex, Claude Code, opencode, Pi, Antigravity, Herdr), ChatGPT oraz
+# kodujące (Codex, Claude Code, opencode, Pi, Antigravity), ChatGPT oraz
 # alias claude-nixos. Klucze API wstrzykują wrappery fish (base/agenix.nix).
 #
 # Pi (pi-coding-agent) dostaje z ai-harness models.json i katalog skilli
 # (/etc/pi), linkowane do ~/.pi/agent; settings.json zostaje plikiem
 # użytkownika, bo Pi zapisuje w nim wybrany model, /settings i ostatnią wersję
 # changelogu.
-#
-# Herdr (herdr-desktop) ma wbudowany wpis OpenCode z poleceniem `opencode`;
-# na tym hoście jest tylko binarka `opencode2` (v1 to funkcja fish, której
-# Herdr przy sprawdzaniu instalacji nie widzi), więc programs.json podmienia
-# polecenie uruchomienia agenta.
 #
 # Sprawdzenie: `ollama ps` (kolumna PROCESSOR: GPU przy NVIDII); `llama-prism
 # --version` (fork pod aliasem, stockowy `llama` zostaje w PATH); `pi --list-models`
@@ -29,7 +24,6 @@
       user = config.customBot.defaultUser;
       home = config.users.users.${user}.home;
       piDir = "${home}/.pi";
-      herdrDir = "${home}/.config/herdr-app";
       # Fork PrismML ma te same nazwy binarek co stockowy llama.cpp, więc
       # nie ląduje w PATH — wrapper `llama-prism` daje mu własną nazwę.
       llamaCppPrism = pkgs.llama-cpp-prism.override {
@@ -78,9 +72,7 @@
               text = ''exec llama "$@"'';
             })
             self.packages.${system}.unsloth-desktop
-            herdr-desktop
             inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.t3code-desktop
-            inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.orca
           ]
           # Strata ma tylko silnik CUDA (pakiet z wydania, _strata).
           ++ lib.optional config.hardware.nvidia.enabled strata;
@@ -92,10 +84,6 @@
           # razem z nixpkgs, `pi update` go nie zaktualizuje.
           PI_SKIP_VERSION_CHECK = "1";
         };
-
-        etc."herdr-app/programs.json".text = builtins.toJSON {
-          programs.opencode.run = [ "opencode2" ];
-        };
       };
 
       # Katalog skilli przez L bez +: nie usuwa katalogu, który użytkownik
@@ -105,9 +93,6 @@
         "d ${piDir}/agent 0700 ${user} users - -"
         "L+ ${piDir}/agent/models.json - - - - /etc/pi/models.json"
         "L ${piDir}/agent/skills - - - - /etc/pi/skills"
-        "d ${herdrDir} 0700 ${user} users - -"
-        # Bez +: własny programs.json użytkownika wygrywa z zarządzanym.
-        "L ${herdrDir}/programs.json - - - - /etc/herdr-app/programs.json"
       ];
     };
 }
