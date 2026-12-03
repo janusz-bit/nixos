@@ -36,6 +36,7 @@
         self.modules.nixos.base-lockdown
         self.modules.nixos.base-t3code-policy
         self.modules.nixos.nixos-ai
+        self.modules.nixos.nixos-looped-bonsai
         self.modules.nixos.nixos-tailscale
         self.modules.nixos.nixos-t3code-laptop
       ];

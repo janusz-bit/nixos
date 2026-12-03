@@ -4,7 +4,7 @@
 # Ollama (także modele chmurowe przez nią), Ollama Cloud i OpenRouter. Lokalne
 # na GPU: Qwen3.8-Flash-Next (Coder IQ1_M i Gyro-M) i Inkling-2-Mini z serwera
 # Strata (tylko NVIDIA) oraz Looped Ternary Bonsai 2.5 27B PTQ1_0 (adapter
-# v3.1.2, T=3 + LoopCD, 131072 tokenów) z serwera NInfer na 8081.
+# v3.1.2, T=3 + LoopCD, drafty MTP, 131072 tokeny) z serwera NInfer na 8081.
 #
 # Klucze API wstrzykują wrappery fish z agenix (base/agenix.nix); tu są tylko
 # nazwy zmiennych env.
@@ -95,8 +95,8 @@ _: {
           baseUrl = "http://127.0.0.1:8080/v1";
           reasoningField = "reasoning_content";
         };
-        # Serwer NInfer z wag Bonsai i adapterem loop, uruchamiany ręcznie
-        # spoza flake'a (`./looped-bonsai.sh bigctx`) na localhost:8081.
+        # Serwer NInfer z wag Bonsai i adapterem loop na localhost:8081,
+        # uruchamiany na żądanie przez nixos-looped-bonsai (hosts/nixos).
         # Bez --api-key, więc klucz jest formalny; tok myślenia oddaje
         # w reasoning_content. Nie mylić ze Stratą na 8080.
         ninfer = {
@@ -155,19 +155,12 @@ _: {
         };
 
         # Jedyny wariant Bonsai w konfiguracji: adapter loop v3.1.2 (T=3
-        # + LoopCD) i największe okno ze skryptu, czyli `./looped-bonsai.sh
-        # bigctx`. Wagi .ninfer i runtime leżą poza flakiem, w
-        # ~/workspace/bonsai/looped; serwer nasłuchuje na localhost:8081
-        # i nie jest zarządzany przez NixOS. Pozostałe komendy skryptu
-        # (looped, looped2, base) zmieniają tylko flagi, nie id modelu,
-        # więc nie mają osobnych wpisów.
-        # bigctx: --max-context 131072 --kv-capacity 131072 --kv-host-mib 16384
-        # --kv-dtype rk4v4 --gdn-state-fp16 --loop-passes 3 --max-concurrency 1.
-        # ~27k tokenów mieści się na GPU, ~104k w pinnej RAM: przy takim oknie
-        # decode wyraźnie zwalnia. Bez --vision, więc obrazy dają HTTP 400.
+        # + LoopCD) z draftami MTP. Serwer, jego flagi, pobieranie wag
+        # i pomiary prędkości: nixos-looped-bonsai (hosts/nixos), który bierze
+        # stąd id i okno. Bez --vision, więc obrazy dają HTTP 400.
         # NInfer przyjmuje standardowe poziomy effort i mapuje nieobsługiwane
         # przez szablon na najbliższy; "none" wyłącza myślenie.
-        looped-bonsai-bigctx = {
+        looped-bonsai-mtp = {
           provider = "ninfer";
           id = "looped-bonsai";
           name = "Looped Ternary Bonsai 2.5 27B (local)";
