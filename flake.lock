@@ -43,11 +43,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796180383,
-        "narHash": "sha256-XnekPcpunvd5s4gwkpw9IwOnsSgzilMDL4c0WC7Ijew=",
+        "lastModified": 1796332649,
+        "narHash": "sha256-pQDpqVHkEw13e7t7LAhgN8C6IlfREuBAiuGwR+IIMrY=",
         "owner": "janusz-bit",
         "repo": "brulion",
-        "rev": "42f3949557b49cb0abbd445b008c231d9d78814b",
+        "rev": "3fff84a1c5be80ed31bc23be733a5ca0a2e37d8b",
         "type": "github"
       },
       "original": {
