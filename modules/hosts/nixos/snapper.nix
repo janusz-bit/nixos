@@ -1,5 +1,5 @@
 # Snapper na laptopie: dzienne snapshoty timeline podwolumenów btrfs / i
-# /home (układ z disko.nix), z których zostają tylko 3 ostatnie dni;
+# /home (układ z disko.nix), z których zostaje tylko najnowszy dzienny i tygodniowy;
 # customBot.defaultUser obsługuje je z CLI bez roota (ALLOW_USERS), a GUI to
 # btrfs-assistant (startuje przez pkexec, pyta o hasło).
 #
@@ -13,10 +13,12 @@ _: {
         ALLOW_USERS = [ config.customBot.defaultUser ];
         TIMELINE_CREATE = true;
         TIMELINE_CLEANUP = true;
-        # Tylko 3 ostatnie dni: tygodniowe i miesięczne snapshoty /home trzymały
-        # usunięte buildy przez tygodnie i miesiące.
+        # Najwyżej 2 snapshoty: najnowszy dzienny i pierwszy z bieżącego tygodnia
+        # (w pierwszym dniu tygodnia to ten sam snapshot). Dłuższa retencja /home
+        # trzymała usunięte buildy przez tygodnie i miesiące.
         TIMELINE_LIMIT_HOURLY = 0;
-        TIMELINE_LIMIT_DAILY = 3;
+        TIMELINE_LIMIT_DAILY = 1;
+        TIMELINE_LIMIT_WEEKLY = 1;
         TIMELINE_LIMIT_MONTHLY = 0;
         TIMELINE_LIMIT_YEARLY = 0;
       };
