@@ -2,8 +2,7 @@
 #
 # Demon nix bierze cache z `cachix.pull` projektu tylko od trusted-users (celowo
 # sam root), więc bez devenv.cachix.org w konfiguracji hosta devenv po cichu buduje
-# lokalnie całe devenv-nixpkgs. Cache służy projektom devenv, nie temu flake'owi,
-# stąd celowo poza nixConfig.
+# lokalnie całe devenv-nixpkgs. Cache służy projektom devenv, nie temu flake'owi.
 #
 # Sprawdzenie: `nix config show extra-substituters` zawiera devenv.cachix.org.
 _: {

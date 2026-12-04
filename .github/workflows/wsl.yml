@@ -17,7 +17,7 @@ jobs:
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
             build-fallback = true
       - name: wsl
-        run: nix build ".#nixosConfigurations.wsl.config.system.build.toplevel" --show-trace --accept-flake-config
+        run: nix build ".#nixosConfigurations.wsl.config.system.build.toplevel" --show-trace
 name: wsl
 "on":
   pull_request:

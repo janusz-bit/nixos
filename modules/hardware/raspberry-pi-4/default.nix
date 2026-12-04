@@ -1,12 +1,12 @@
 # Płytka Raspberry Pi 4B: profil nixos-hardware (device tree, nakładki),
-# kernel producenta z gotowego cache nixos-raspberrypi, wyłączone diody,
-# governor CPU. Wentylator na GPIO: fan.nix.
+# kernel producenta z nixos-raspberrypi, wyłączone diody, governor CPU.
+# Wentylator na GPIO: fan.nix.
 #
 # Kernel nadpisuje mkDefault z nixos-hardware: tamten buduje się nixpkgs-em
 # hosta, więc każdy bump nixpkgs to nowa kompilacja (godziny na RPi, w CI
-# runner ARM padał w trakcie). nixos-raspberrypi buduje go własnym nixpkgs
-# i trzyma w swoim cache. Sprawdzenie, że kernel jest w cache (200):
-#   curl -sI https://nixos-raspberrypi.cachix.org/$(nix eval --raw .#nixosConfigurations.raspberry-pi-4.config.boot.kernelPackages.kernel.outPath | cut -d/ -f4 | cut -d- -f1).narinfo
+# runner ARM padał w trakcie). nixos-raspberrypi buduje go własnym nixpkgs,
+# więc kompiluje się lokalnie tylko po bumpie tego wejścia (cache
+# nixos-raspberrypi.cachix.org nie jest używany).
 #
 # Ustawień firmware (config.txt na partycji FIRMWARE) ten flake nie
 # zarządza; zmienia się je ręcznie:

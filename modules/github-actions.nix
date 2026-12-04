@@ -57,7 +57,7 @@ in
           arch,
           buildTarget ? "nixosConfigurations.${name}.config.system.build.toplevel",
           runName ? "Build ${name} by @\${{ github.actor }}",
-          command ? "nix build \".#${buildTarget}\" --show-trace --accept-flake-config",
+          command ? "nix build \".#${buildTarget}\" --show-trace",
           # false: buildy 3-5 h (host nixos) padają głównie na infrastrukturze
           # CI (cache.nixos.org, limity api.github.com), więc ruszają tylko przy
           # PR i ręcznie, nie przy v*.
@@ -132,7 +132,7 @@ in
               onMaster = true;
               command = lib.concatMapStringsSep "\n" (
                 host:
-                "nix eval --raw .#nixosConfigurations.${host}.config.system.build.toplevel.drvPath --show-trace --accept-flake-config"
+                "nix eval --raw .#nixosConfigurations.${host}.config.system.build.toplevel.drvPath --show-trace"
               ) (lib.attrNames hosts);
             };
             lint = {

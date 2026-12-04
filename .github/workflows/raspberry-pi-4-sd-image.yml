@@ -17,7 +17,7 @@ jobs:
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
             build-fallback = true
       - name: raspberry-pi-4-sd-image
-        run: nix build ".#packages.aarch64-linux.raspberry-pi-4-sd-image" --show-trace --accept-flake-config
+        run: nix build ".#packages.aarch64-linux.raspberry-pi-4-sd-image" --show-trace
 name: raspberry-pi-4-sd-image
 "on":
   pull_request:

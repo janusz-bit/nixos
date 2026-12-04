@@ -18,9 +18,9 @@ jobs:
             build-fallback = true
       - name: eval
         run: |-
-          nix eval --raw .#nixosConfigurations.nixos.config.system.build.toplevel.drvPath --show-trace --accept-flake-config
-          nix eval --raw .#nixosConfigurations.raspberry-pi-4.config.system.build.toplevel.drvPath --show-trace --accept-flake-config
-          nix eval --raw .#nixosConfigurations.wsl.config.system.build.toplevel.drvPath --show-trace --accept-flake-config
+          nix eval --raw .#nixosConfigurations.nixos.config.system.build.toplevel.drvPath --show-trace
+          nix eval --raw .#nixosConfigurations.raspberry-pi-4.config.system.build.toplevel.drvPath --show-trace
+          nix eval --raw .#nixosConfigurations.wsl.config.system.build.toplevel.drvPath --show-trace
 name: eval
 "on":
   pull_request:

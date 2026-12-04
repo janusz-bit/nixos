@@ -21,7 +21,7 @@ no Home Manager, secrets with [agenix](https://github.com/ryantm/agenix)).
 ## Layout
 
 ```
-flake.nix                 inputs, binary caches (nixConfig), outputs = import-tree ./modules
+flake.nix                 inputs, outputs = import-tree ./modules
 modules/
   hosts/registry.nix      host registry: hosts.<name> -> nixosConfigurations, CI
   hosts/base/             what every host gets (nix, shell, ssh, git, update aliases),
@@ -135,7 +135,7 @@ automatically.
    ```sh
    sudo nix --extra-experimental-features 'nix-command flakes' \
      run .#nixosConfigurations.<name>.config.system.build.destroyFormatMount   # wipes the disk
-   sudo nixos-install --flake .#<name> --option accept-flake-config true      # binary caches from nixConfig
+   sudo nixos-install --flake .#<name>
    sudo cp -a . /mnt/etc/nixos && sudo nixos-enter --root /mnt -- chown -R <user>: /etc/nixos
    sudo nixos-enter --root /mnt -- passwd <user>
    ```

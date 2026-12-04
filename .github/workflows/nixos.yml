@@ -17,7 +17,7 @@ jobs:
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
             build-fallback = true
       - name: nixos
-        run: nix build ".#nixosConfigurations.nixos.config.system.build.toplevel" --show-trace --accept-flake-config
+        run: nix build ".#nixosConfigurations.nixos.config.system.build.toplevel" --show-trace
 name: nixos
 "on":
   pull_request:

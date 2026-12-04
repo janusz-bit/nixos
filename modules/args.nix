@@ -2,18 +2,15 @@
 # dla wszystkich hostów (deklaracja z typami i opisami: modules/options.nix).
 # Literałów stąd nie powiela się w modułach; czytają je z `config.customTop`.
 #
-# Wyjątki spoza customTop: inputs i nixConfig we flake.nix (nix czyta je przed
+# Wyjątki spoza customTop: inputs we flake.nix (nix czyta je przed
 # ewaluacją, więc muszą być literałami) oraz modules/_secrets/keys.nix
 # (samodzielne wyrażenie bez argumentów: importuje go secrets.nix dla agenix
 # CLI, a `post-install ssh` podmienia w nim tekst kluczy).
 #
-# Fork: poza tym plikiem trzeba zmienić nixConfig i wejście brulion we
-# flake.nix, _secrets/keys.nix i wszystkie pliki .age, dysk i wpis Windows
+# Fork: poza tym plikiem trzeba zmienić wejście brulion we flake.nix, _secrets/keys.nix i wszystkie pliki .age, dysk i wpis Windows
 # laptopa (hosts/nixos/disko.nix, boot.nix) oraz modules/hardware/.
 #
-# Sprawdzenie: `nix eval --json .#nixosConfigurations.wsl.config.customTop.lan`
-# oraz `nix eval --json .#nixosConfigurations.wsl.config.nix.settings.extra-substituters`
-# (ta sama lista co nixConfig we flake.nix).
+# Sprawdzenie: `nix eval --json .#nixosConfigurations.wsl.config.customTop.lan`.
 {
   config.customTop = {
     owner = "janusz-bit";
@@ -46,7 +43,6 @@
       longitude = 19.48;
     };
     lan.subnet = "192.168.100.0/24";
-    inherit (import ../flake.nix) nixConfig;
     secretsDir = ./_secrets;
     keys = import ./_secrets/keys.nix;
   };

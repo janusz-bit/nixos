@@ -17,7 +17,7 @@ jobs:
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
             build-fallback = true
       - name: lint
-        run: nix build ".#checks.x86_64-linux.pre-commit" --show-trace --accept-flake-config
+        run: nix build ".#checks.x86_64-linux.pre-commit" --show-trace
 name: lint
 "on":
   pull_request:

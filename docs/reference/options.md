@@ -105,15 +105,6 @@ Układ klawiatury w sesji graficznej (services.xserver.xkb.layout).
 - Type: string
 - Declared in: [options.nix](../../modules/options.nix)
 
-### `customTop.nixConfig`
-
-nixConfig z flake.nix, jedyna lista cache (literał: nix czyta go
-przed ewaluacją); hosty biorą z niej nix.settings (base-nix).
-
-- Type: attribute set of list of string
-- Default: `{ }`
-- Declared in: [options.nix](../../modules/options.nix)
-
 ### `customTop.owner`
 
 Konto GitHub, zarazem autor commitów (git user.name).

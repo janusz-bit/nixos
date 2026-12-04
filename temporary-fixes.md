@@ -118,7 +118,7 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   (`system.boot.loader.kernelFile = "Image"`, `hardware.deviceTree.enable = true`).
 - **Objaw:** bez nich ewaluacja `raspberry-pi-4` pada na
   `attribute 'buildDTBs' missing` i `attribute 'target' missing`.
-- **Przyczyna:** kernel z cache nixos-raspberrypi jest zbudowany nixpkgs-em
+- **Przyczyna:** kernel z nixos-raspberrypi jest zbudowany nixpkgs-em
   tego wejścia (`nixos-26.05`), którego `buildLinux` nie ma jeszcze passthru
   `target` i `buildDTBs`; nixpkgs hosta (unstable) bierze z nich wartości
   domyślne obu opcji. Kernel buduje `Image` i `dtbs/` tak jak wcześniej.

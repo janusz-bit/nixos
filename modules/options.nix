@@ -107,14 +107,6 @@ in
             RPi jej nie banuje.
           '';
 
-          nixConfig = lib.mkOption {
-            type = lib.types.attrsOf (lib.types.listOf lib.types.str);
-            description = ''
-              nixConfig z flake.nix, jedyna lista cache (literał: nix czyta go
-              przed ewaluacją); hosty biorą z niej nix.settings (base-nix).
-            '';
-          };
-
           secretsDir = lib.mkOption {
             type = lib.types.path;
             description = ''
