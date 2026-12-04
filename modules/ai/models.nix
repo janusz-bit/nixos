@@ -3,15 +3,16 @@
 # zapisuje wybrane w konfiguracji Prime Agenta, Pi i opencode2. Zdalne: lokalna
 # Ollama (także modele chmurowe przez nią), Ollama Cloud i OpenRouter. Lokalne
 # na GPU: Qwen3.8-Flash-Next (Coder IQ1_M i Gyro-M) i Inkling-2-Mini z serwera
-# Strata (tylko NVIDIA) oraz Looped Ternary Bonsai 2.5 27B PTQ1_0 (adapter
-# v3.1.2, T=3 + LoopCD, drafty MTP, 131072 tokeny) z serwera NInfer na 8081.
+# Strata (tylko NVIDIA) oraz dwa modele z serwerów NInfer na żądanie: Looped
+# Ternary Bonsai 2.5 27B PTQ1_0 (adapter v3.1.2, T=3 + LoopCD, drafty MTP) na
+# 8081 i Inkling 2 Mini Unbound v3.1 na 8083, oba z oknem 131072 tokeny.
 #
 # Klucze API wstrzykują wrappery fish z agenix (base/agenix.nix); tu są tylko
 # nazwy zmiennych env.
 #
 # Sprawdzenie: `nix eval --raw .#nixosConfigurations.nixos.config.environment.etc.\"opencode/opencode.json\".text`
 # i `nix eval --raw .#nixosConfigurations.nixos.config.environment.etc.\"prime-agent/models.json\".text`;
-# po aktywacji `opencode2 models | grep -E 'strata/|ninfer/'` (modele są na
+# po aktywacji `opencode2 models | grep -E 'strata/|ninfer'` (modele są na
 # liście także bez działającego serwera).
 _: {
   flake.modules.nixos.ai-models =
@@ -105,6 +106,16 @@ _: {
           baseUrl = "http://127.0.0.1:8081/v1";
           reasoningField = "reasoning_content";
         };
+        # Drugi serwer NInfer, z wagami Inkling 2 Mini Unbound, na żądanie
+        # przez nixos-inkling-unbound (hosts/nixos). Osobny provider, bo
+        # ninfer-serve obsługuje jeden model na port; oba serwery wymieniają
+        # się na GPU.
+        ninfer-inkling = {
+          name = "NInfer Inkling (local)";
+          apiKey = "ninfer";
+          baseUrl = "http://127.0.0.1:8083/v1";
+          reasoningField = "reasoning_content";
+        };
       };
 
       ai.models = {
@@ -171,6 +182,31 @@ _: {
               "xhigh"
               "medium"
               "low"
+            ];
+            offEffort = "none";
+          };
+        };
+
+        # Fine-tune nokeepai bez odmów: odpowiada także na prośby, które
+        # oryginał odrzuca, więc tylko do agentów pod własną kontrolą.
+        # Serwer, konwersja wag i flagi: nixos-inkling-unbound (hosts/nixos),
+        # który bierze stąd id i okno. Bez --vision, więc obrazy dają HTTP 400.
+        # Poziomy to te, które szablon Inkling 2 zamienia na liczbę (0,1-0,99);
+        # "none" to jego najniższy poziom, który myślenie ogranicza, a nie
+        # zawsze wyłącza.
+        inkling-2-mini-unbound = {
+          provider = "ninfer-inkling";
+          id = "inkling-2-mini-unbound";
+          name = "Inkling 2 Mini Unbound v3.1 (local)";
+          context = 131072;
+          output = 16384;
+          reasoning = {
+            efforts = [
+              "minimal"
+              "low"
+              "medium"
+              "high"
+              "xhigh"
             ];
             offEffort = "none";
           };

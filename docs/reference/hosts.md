@@ -6,7 +6,7 @@ Declared in the host registry (`modules/hosts/registry.nix`); each host is `nixo
 
 | Host | Platform | CI build on `v*` tags | Modules |
 |---|---|---|---|
-| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 58 |
+| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 59 |
 | [`raspberry-pi-4`](#raspberry-pi-4) | `aarch64-linux` | yes | 36 |
 | [`wsl`](#wsl) | `x86_64-linux` | yes | 16 |
 
@@ -34,6 +34,7 @@ flowchart LR
   host_nixos --> base_t3code_policy[base-t3code-policy]
   host_nixos --> nixos_ai[nixos-ai]
   host_nixos --> nixos_looped_bonsai[nixos-looped-bonsai]
+  host_nixos --> nixos_inkling_unbound[nixos-inkling-unbound]
   host_nixos --> nixos_tailscale[nixos-tailscale]
   host_nixos --> nixos_t3code_laptop[nixos-t3code-laptop]
   ai --> ai_options[ai-options]
@@ -128,6 +129,7 @@ flowchart LR
 - `nixos-boot` — [hosts/nixos/boot.nix](../../modules/hosts/nixos/boot.nix)
 - `nixos-brulion-agent` — [hosts/nixos/brulion-agent.nix](../../modules/hosts/nixos/brulion-agent.nix)
 - `nixos-disko` — [hosts/nixos/disko.nix](../../modules/hosts/nixos/disko.nix)
+- `nixos-inkling-unbound` — [hosts/nixos/inkling-unbound.nix](../../modules/hosts/nixos/inkling-unbound.nix)
 - `nixos-looped-bonsai` — [hosts/nixos/looped-bonsai.nix](../../modules/hosts/nixos/looped-bonsai.nix)
 - `nixos-orca` — [hosts/nixos/orca.nix](../../modules/hosts/nixos/orca.nix)
 - `nixos-snapper` — [hosts/nixos/snapper.nix](../../modules/hosts/nixos/snapper.nix)
