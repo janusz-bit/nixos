@@ -3,7 +3,7 @@
 # się w modules/hosts/<nazwa>/default.nix; procedura nowego hosta: README.md.
 #
 # Rejestr ustawia: nazwa hosta = nazwa konfiguracji = networking.hostName =
-# customBot.flakeTarget (cel aliasów update/push); host, który ustawi inną
+# customBot.flakeTarget (cel aliasów update); host, który ustawi inną
 # wartość, kończy ewaluację błędem (conflicting definition values). Polegają
 # na tym post-install (wpisy keys.nix) i nixos-rebuild bez `#<host>`. Obraz
 # SD (sd-image.nix) składa moduł hosta poza rejestrem, więc ustawia te

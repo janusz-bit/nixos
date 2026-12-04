@@ -21,7 +21,6 @@
           ollama-api-key = userSecret "ollama-api-key.age";
           secret1 = userSecret "secret1.age";
           github-token = userSecret "GITHUB_TOKEN.age";
-          cachix-authtoken = userSecret "cachix-authtoken-token.age";
           notes = userSecret "notes.age";
           # Tylko host z Trilium (customBot.triliumMcpUrl).
           trilium-etapi = lib.mkIf (config.customBot.triliumMcpUrl != null) (userSecret "trilium-etapi.age");

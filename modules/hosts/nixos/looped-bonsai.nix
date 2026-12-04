@@ -7,7 +7,7 @@
 # Dlaczego na żądanie, a nie stale: serwer zajmuje 7,3 z 8 GiB VRAM i ok. 13 GiB
 # przypiętej RAM, więc działający bez przerwy blokowałby Stratę (ai.providers.strata),
 # gry i usypianie dGPU. Dlaczego wagi poza store: 6,9 GiB w domknięciu systemu
-# trafiałoby do cachixa przy każdym `push` i buildzie CI.
+# pobierałby każdy build CI.
 #
 # Jednostki:
 # - looped-bonsai-weights (oneshot, uruchamiany timerem przy starcie i po zmianie

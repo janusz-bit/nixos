@@ -65,14 +65,10 @@
               echo "UWAGA: instalowana jest rewizja ${rev}, a $place dostanie origin ($origin_rev)."
             fi
           '';
-          nixosInstall =
-            # accept-flake-config: własny cachix z nixConfig, jedyny cache, który
-            # może mieć kernel CachyOS (CI cachyos-kernel-update); bez niego
-            # kernel kompiluje się lokalnie.
-            ''
-              nixos-install --root "$mnt" --flake ${lib.escapeShellArg "${self}#${installHost}"} \
-                --no-root-passwd --option accept-flake-config true
-            '';
+          nixosInstall = ''
+            nixos-install --root "$mnt" --flake ${lib.escapeShellArg "${self}#${installHost}"} \
+              --no-root-passwd
+          '';
         in
         pkgs.writeShellApplication {
           name = "install-system";

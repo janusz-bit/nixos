@@ -1,14 +1,13 @@
 # Generator workflowów GitHub Actions (github-actions-nix): build toplevelu
-# każdego hosta z rejestru, obraz SD RPi, ewaluacja
-# wszystkich hostów, lint (pre-commit) i ręczna aktualizacja kernela CachyOS.
+# każdego hosta z rejestru, obraz SD RPi, ewaluacja wszystkich hostów i lint
+# (pre-commit).
 #
 # .github/workflows/*.yml to wynik tego pliku: `nix run .#sync-github-actions`
 # (też hook pre-commit przy każdym commicie) nadpisuje je i usuwa workflowy,
 # których już nie ma. Nowy host w rejestrze nie wymaga zmian tutaj.
 #
 # Akcje są przypięte do SHA commitów, nie tagów: tag można przesunąć na inny
-# kod, a akcje widzą CACHIX_AUTH_TOKEN, w cachyos-kernel-update także
-# `contents: write` (push flake.lock).
+# kod, a akcje widzą GITHUB_TOKEN.
 #
 # Sprawdzenie: `nix run .#sync-github-actions && git status --short .github/workflows`
 # (pusto = workflowy w repo zgodne z generatorem).
@@ -18,9 +17,8 @@
   ...
 }:
 let
-  # Rejestr hostów (modules/hosts/registry.nix) i customTop (modules/args.nix);
-  # perSystem ma własne `config`.
-  inherit (config) hosts customTop;
+  # Rejestr hostów (modules/hosts/registry.nix); perSystem ma własne `config`.
+  inherit (config) hosts;
 in
 {
   perSystem =
@@ -30,7 +28,6 @@ in
       actions = {
         checkout = "actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"; # v5
         installNix = "cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24"; # v31
-        cachix = "cachix/cachix-action@18cf96c7c98e048e10a83abd92116114cd8504be"; # v14
       };
 
       archToRunner = {
@@ -49,18 +46,8 @@ in
           with_.extra_nix_config = ''
             experimental-features = nix-command flakes
             access-tokens = github.com=''${{ secrets.GITHUB_TOKEN }}
-            extra-substituters = ${customTop.cachix.url}
-            extra-trusted-public-keys = ${customTop.cachix.pubKey}
             build-fallback = true
           '';
-        }
-        {
-          name = "Setup Cachix";
-          uses = actions.cachix;
-          with_ = {
-            inherit (customTop.cachix) name;
-            authToken = "\${{ secrets.CACHIX_AUTH_TOKEN }}";
-          };
         }
       ];
 
@@ -129,66 +116,32 @@ in
 
       githubActions = {
         enable = true;
-        workflows =
-          lib.mapAttrs mkWorkflow (
-            lib.mapAttrs (_: host: {
-              arch = host.system;
-              tags = host.buildOnTags;
-            }) hosts
-            // {
-              raspberry-pi-4-sd-image = {
-                arch = "aarch64-linux";
-                buildTarget = "packages.aarch64-linux.raspberry-pi-4-sd-image";
-              };
-              eval = {
-                arch = "x86_64-linux";
-                runName = "Evaluate hosts by @\${{ github.actor }}";
-                onMaster = true;
-                command = lib.concatMapStringsSep "\n" (
-                  host:
-                  "nix eval --raw .#nixosConfigurations.${host}.config.system.build.toplevel.drvPath --show-trace --accept-flake-config"
-                ) (lib.attrNames hosts);
-              };
-              lint = {
-                arch = "x86_64-linux";
-                buildTarget = "checks.x86_64-linux.pre-commit";
-                onMaster = true;
-              };
-            }
-          )
+        workflows = lib.mapAttrs mkWorkflow (
+          lib.mapAttrs (_: host: {
+            arch = host.system;
+            tags = host.buildOnTags;
+          }) hosts
           // {
-            cachyos-kernel-update = {
-              name = "cachyos-kernel-update";
-              runName = "Update & Build CachyOS Kernel by @\${{ github.actor }}";
-              on.workflowDispatch = { };
-              permissions.contents = "write";
-              # Ręcznie odpalany: dwa równoległe buildy kernela nie mają sensu.
-              concurrency.group = "cachyos-kernel-update";
-              jobs.update-and-build = {
-                runsOn = archToRunner.x86_64-linux;
-                steps = baseSteps ++ [
-                  {
-                    name = "Update nix-cachyos-kernel flake input";
-                    run = "nix flake update nix-cachyos-kernel";
-                  }
-                  {
-                    name = "Build Kernel";
-                    run = "nix build \".#nixosConfigurations.nixos.config.boot.kernelPackages.kernel^*\" --show-trace --accept-flake-config";
-                  }
-                  {
-                    name = "Commit updated flake.lock";
-                    run = ''
-                      git config user.name "github-actions[bot]"
-                      git config user.email "github-actions[bot]@users.noreply.github.com"
-                      git add flake.lock
-                      git diff --cached --quiet || git commit -m "flake.lock: update nix-cachyos-kernel"
-                      git push
-                    '';
-                  }
-                ];
-              };
+            raspberry-pi-4-sd-image = {
+              arch = "aarch64-linux";
+              buildTarget = "packages.aarch64-linux.raspberry-pi-4-sd-image";
             };
-          };
+            eval = {
+              arch = "x86_64-linux";
+              runName = "Evaluate hosts by @\${{ github.actor }}";
+              onMaster = true;
+              command = lib.concatMapStringsSep "\n" (
+                host:
+                "nix eval --raw .#nixosConfigurations.${host}.config.system.build.toplevel.drvPath --show-trace --accept-flake-config"
+              ) (lib.attrNames hosts);
+            };
+            lint = {
+              arch = "x86_64-linux";
+              buildTarget = "checks.x86_64-linux.pre-commit";
+              onMaster = true;
+            };
+          }
+        );
       };
     };
 }

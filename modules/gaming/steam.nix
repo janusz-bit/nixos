@@ -20,7 +20,7 @@
     }:
     {
       # Chaotic-Nyx (proton-cachyos-bin_edge) bez cache nyx: jego pakiety budują
-      # się lokalnie albo przychodzą z własnego cachix.
+      # się lokalnie.
       imports = [ inputs.chaotic.nixosModules.default ];
       chaotic.nyx.cache.enable = false;
 

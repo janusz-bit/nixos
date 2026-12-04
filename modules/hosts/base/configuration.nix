@@ -38,7 +38,6 @@
           nixfmt-tree
           uv
           statix
-          cachix
           inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
           nix-update
           tlrc

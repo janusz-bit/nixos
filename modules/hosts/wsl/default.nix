@@ -1,6 +1,6 @@
 # Host wsl: NixOS-WSL na Windowsie (sterownik GPU z Windowsa, skróty
 # aplikacji w menu Start). WSL nie jest odbiorcą agenix, więc nie importuje
-# base-agenix (sekrety użytkownika, wrappery fish, alias push).
+# base-agenix (sekrety użytkownika, wrappery fish).
 { inputs, self, ... }:
 {
   hosts.wsl = {

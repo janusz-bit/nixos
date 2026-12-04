@@ -31,29 +31,6 @@ Platforma hosta: nixpkgs.hostPlatform i runner CI.
 
 Read-only; the values are set in [args.nix](../../modules/args.nix).
 
-### `customTop.cachix.name`
-
-Własny cache: alias `push` i CI (cachix-action).
-
-- Type: string
-- Declared in: [options.nix](../../modules/options.nix)
-
-### `customTop.cachix.pubKey`
-
-Klucz publiczny własnego cache.
-
-- Type: string
-- Default: `lib.findFirst (lib.hasPrefix "${cachix.name}.cachix.org-1:") (throw "…") nixConfig.extra-trusted-public-keys`
-- Declared in: [options.nix](../../modules/options.nix)
-
-### `customTop.cachix.url`
-
-Adres własnego cache.
-
-- Type: string
-- Default: `"https://${cachix.name}.cachix.org"`
-- Declared in: [options.nix](../../modules/options.nix)
-
 ### `customTop.email`
 
 E-mail autora commitów (git user.email).
@@ -131,8 +108,7 @@ Układ klawiatury w sesji graficznej (services.xserver.xkb.layout).
 ### `customTop.nixConfig`
 
 nixConfig z flake.nix, jedyna lista cache (literał: nix czyta go
-przed ewaluacją); hosty biorą z niej nix.settings (base-nix),
-a cachix swój klucz.
+przed ewaluacją); hosty biorą z niej nix.settings (base-nix).
 
 - Type: attribute set of list of string
 - Default: `{ }`
@@ -147,7 +123,7 @@ Konto GitHub, zarazem autor commitów (git user.name).
 
 ### `customTop.repository.flake`
 
-Referencja flake'a dla update i push.
+Referencja flake'a dla aliasów update.
 
 - Type: string
 - Default: `"github:${owner}/${repository.name}"`
@@ -262,7 +238,7 @@ Czy fish_greeting ma uruchamiać fastfetch.
 
 ### `customBot.flakeTarget`
 
-Nazwa nixosConfigurations używana przez aliasy update/push; ustawia ją rejestr hostów (modules/hosts/registry.nix).
+Nazwa nixosConfigurations używana przez aliasy update; ustawia ją rejestr hostów (modules/hosts/registry.nix).
 
 - Type: string
 - Declared in: [hosts/base/options.nix](../../modules/hosts/base/options.nix)

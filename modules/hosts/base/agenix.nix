@@ -1,6 +1,6 @@
 # Agenix — sekrety użytkownika (base-secrets) BEZ globalnych exportów,
-# wstrzykiwane per proces, plus alias push. Opcjonalny: importują go nixos
-# i raspberry-pi-4; WSL nie jest odbiorcą agenix.
+# wstrzykiwane per proces. Opcjonalny: importują go nixos i raspberry-pi-4;
+# WSL nie jest odbiorcą agenix.
 #
 # Export w environment.shellInit trafiłby przez import-environment do całej
 # sesji KDE, czyli do każdej aplikacji i każdego agenta AI. Dlatego klucz
@@ -31,7 +31,7 @@
       # sekretów z base-secrets).
       envFromSecret = var: secret: { inherit var secret; };
 
-      # name: nazwa funkcji fish; exec: zawijane polecenie (domyślnie name).
+      # name: nazwa funkcji fish i zawijanego polecenia.
       fishWrappers = [
         {
           name = "prime-agent";
@@ -75,12 +75,6 @@
           description = "gemini CLI z kluczem GOOGLE z agenix";
           vars = [ (envFromSecret "GOOGLE_API_KEY" "google-api-key") ];
         }
-        {
-          name = "cachix-push";
-          exec = "cachix push";
-          description = "cachix push z tokenem z agenix";
-          vars = [ (envFromSecret "CACHIX_AUTH_TOKEN" "cachix-authtoken") ];
-        }
       ];
 
       # `command cat` omija alias cat → bat z base-shell.
@@ -108,13 +102,12 @@
           name,
           description,
           vars,
-          exec ? name,
         }:
         ''
           # Wygenerowane automatycznie (modules/hosts/base/agenix.nix) — NIE edytuj.
           function ${name} --description ${lib.escapeShellArg description}
           ${lib.concatMapStrings (loadVar name) vars}
-          command ${exec} $argv
+          command ${name} $argv
           end
         '';
     in
@@ -125,7 +118,6 @@
         # Bez tego fish nie szuka funkcji w <profil>/share/fish/vendor_functions.d.
         # Funkcja o tej samej nazwie w ~/.config/fish/functions wygrywa z wrapperem.
         vendor.functions.enable = true;
-        shellAliases.push = "nix build ${config.customTop.repository.flake}#nixosConfigurations.${config.customBot.flakeTarget}.config.system.build.toplevel --refresh --no-link --print-out-paths | cachix-push ${config.customTop.cachix.name}";
       };
       environment.systemPackages = map (
         w: pkgs.writeTextDir "share/fish/vendor_functions.d/${w.name}.fish" (mkSecretWrapper w)

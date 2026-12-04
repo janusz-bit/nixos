@@ -19,7 +19,6 @@ in
   "trilium-etapi.age" = toAllHosts;
   "nextcloud-adminpass.age" = toAllHosts;
   "GITHUB_TOKEN.age" = toAllHosts;
-  "cachix-authtoken-token.age" = toAllHosts;
   "ollama-api-key.age" = toAllHosts;
   "google-api-key.age" = toAllHosts;
   "opencode.age" = toAllHosts;

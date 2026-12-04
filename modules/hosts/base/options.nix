@@ -1,4 +1,4 @@
-# Opcje customBot: ustawienia zależne od hosta (cel aliasów update/push,
+# Opcje customBot: ustawienia zależne od hosta (cel aliasów update,
 # fastfetch w powitaniu fish, główny użytkownik, endpoint MCP Trilium, usługi
 # zatrzymywane przez lockdown, porty Tailscale Serve). flakeTarget (bez
 # wartości domyślnej) ustawia rejestr hostów i sd-image.nix, lockdownServices
@@ -39,7 +39,7 @@ in
         # kończy ewaluację błędem zamiast dostać aliasy wdrażające inny host.
         flakeTarget = lib.mkOption {
           type = lib.types.str;
-          description = "Nazwa nixosConfigurations używana przez aliasy update/push; ustawia ją rejestr hostów (modules/hosts/registry.nix).";
+          description = "Nazwa nixosConfigurations używana przez aliasy update; ustawia ją rejestr hostów (modules/hosts/registry.nix).";
         };
         enableFastfetch = lib.mkOption {
           type = lib.types.bool;

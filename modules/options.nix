@@ -5,7 +5,7 @@
 # w modules/args.nix.
 #
 # Typy i opisy trafiają do docs/reference/options.md; pola wyliczane
-# (repository.flake/url, cachix.url/pubKey) mają tu wartości domyślne.
+# (repository.flake/url) mają tu wartości domyślne.
 # readOnly: moduł inny niż args.nix, który spróbuje ustawić wartość, kończy
 # ewaluację błędem. Moduły NixOS widzą tę samą wartość przez opcję customTop
 # z base-options (modules/hosts/base/options.nix); w module NixOS zapisanym
@@ -65,7 +65,7 @@ in
               type = lib.types.str;
               default = "github:${config.owner}/${config.repository.name}";
               defaultText = lib.literalExpression ''"github:''${owner}/''${repository.name}"'';
-              description = "Referencja flake'a dla update i push.";
+              description = "Referencja flake'a dla aliasów update.";
             };
             url = lib.mkOption {
               type = lib.types.str;
@@ -111,28 +111,8 @@ in
             type = lib.types.attrsOf (lib.types.listOf lib.types.str);
             description = ''
               nixConfig z flake.nix, jedyna lista cache (literał: nix czyta go
-              przed ewaluacją); hosty biorą z niej nix.settings (base-nix),
-              a cachix swój klucz.
+              przed ewaluacją); hosty biorą z niej nix.settings (base-nix).
             '';
-          };
-
-          cachix = {
-            name = strOption "Własny cache: alias `push` i CI (cachix-action).";
-            url = lib.mkOption {
-              type = lib.types.str;
-              default = "https://${config.cachix.name}.cachix.org";
-              defaultText = lib.literalExpression ''"https://''${cachix.name}.cachix.org"'';
-              description = "Adres własnego cache.";
-            };
-            pubKey = lib.mkOption {
-              type = lib.types.str;
-              default =
-                lib.findFirst (lib.hasPrefix "${config.cachix.name}.cachix.org-1:")
-                  (throw "options.nix: brak klucza ${config.cachix.name}.cachix.org w nixConfig (flake.nix)")
-                  config.nixConfig.extra-trusted-public-keys;
-              defaultText = lib.literalExpression ''lib.findFirst (lib.hasPrefix "''${cachix.name}.cachix.org-1:") (throw "…") nixConfig.extra-trusted-public-keys'';
-              description = "Klucz publiczny własnego cache.";
-            };
           };
 
           secretsDir = lib.mkOption {

@@ -15,14 +15,7 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
-            extra-substituters = https://janusz-bit.cachix.org
-            extra-trusted-public-keys = janusz-bit.cachix.org-1:4stTiufAF02BAXw8HNvYslAmUlPbZPIRhIGht0gSMoo=
             build-fallback = true
-      - name: Setup Cachix
-        uses: cachix/cachix-action@18cf96c7c98e048e10a83abd92116114cd8504be
-        with:
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          name: janusz-bit
       - name: lint
         run: nix build ".#checks.x86_64-linux.pre-commit" --show-trace --accept-flake-config
 name: lint

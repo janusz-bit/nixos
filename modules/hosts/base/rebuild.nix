@@ -1,6 +1,6 @@
 # Aliasy aktualizacji systemu do nixosConfigurations.<customBot.flakeTarget>:
 # update* z GitHuba (--refresh), update-local* z klonu w /etc/nixos oraz
-# update-my-pkgs (flake-update). Alias push jest w base-agenix (token cachix).
+# update-my-pkgs (flake-update).
 #
 # Sprawdzenie: `nix eval --raw .#nixosConfigurations.<host>.config.environment.shellAliases.update-reboot`.
 { lib, ... }:

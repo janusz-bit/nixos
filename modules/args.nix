@@ -47,7 +47,6 @@
     };
     lan.subnet = "192.168.100.0/24";
     inherit (import ../flake.nix) nixConfig;
-    cachix.name = "janusz-bit";
     secretsDir = ./_secrets;
     keys = import ./_secrets/keys.nix;
   };
