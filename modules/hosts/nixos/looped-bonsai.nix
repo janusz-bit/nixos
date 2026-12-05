@@ -69,7 +69,7 @@ _: {
           coreutils
           curl
         ];
-        text = builtins.readFile ./_looped-bonsai/fetch-weights.sh;
+        text = builtins.readFile ./_ninfer-weights/fetch.sh;
       };
       fetchCommand = utils.escapeSystemdExecArgs (
         [ (lib.getExe fetchWeights) ]

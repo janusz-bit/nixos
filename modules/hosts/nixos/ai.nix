@@ -5,9 +5,10 @@
 # Claude Code), paczki tstack i frontend-design oraz lokalne modele na GPU —
 # Qwen3.8 Flash-Next (Coder IQ1_M i Gyro-M) i Inkling-2-Mini z serwera Strata (Gyro-M jako domyślny
 # model opencode2), Looped Ternary Bonsai 2.5 27B PTQ1_0 (adapter v3.1.2,
-# drafty MTP, 131072 tokeny) z serwera NInfer (usługa nixos-looped-bonsai)
-# i Inkling 2 Mini Unbound v3.1 (131072 tokeny) z drugiego serwera NInfer
-# (usługa nixos-inkling-unbound).
+# drafty MTP, 131072 tokeny) z serwera NInfer (usługa nixos-looped-bonsai),
+# Inkling 2 Mini Unbound v3.1 (131072 tokeny) z drugiego serwera NInfer
+# (usługa nixos-inkling-unbound) i oba warianty Qwen4-35B-A3B (base
+# i uncensored, 131072 tokeny) z serwerów NInfer usługi nixos-qwen4.
 # Tylko wybór; definicje są w modules/ai/. Port Strata jest otwarty
 # w tailnecie (np. dla Brulionu na telefonie: http://nixos.<tailnet>:8080/v1).
 #
@@ -41,12 +42,14 @@ _: {
         };
         models = {
           inkling-2-mini-sq-20.enable = true;
-          # Porty NInfer 8081 i 8083 są tylko lokalne (gniazda na 127.0.0.1),
-          # więc nie potrzebują reguły w firewallu ani tailnetu.
+          # Porty NInfer 8081, 8083, 8085 i 8086 są tylko lokalne (gniazda
+          # na 127.0.0.1), więc nie potrzebują reguły w firewallu ani tailnetu.
           inkling-2-mini-unbound.enable = true;
           looped-bonsai-mtp.enable = true;
           qwen3-8-flash-next-coder-iq1_m.enable = true;
           qwen3-8-flash-next-gyro-gyro-m.enable = true;
+          qwen4-35b-a3b.enable = true;
+          qwen4-35b-a3b-uncensored.enable = true;
         };
         # Odpowiednik v2 tego, co `strata connect opencode` zapisuje w formacie
         # v1 (opencode2 sam tłumaczy v1 tak samo: small_model -> agents.title,

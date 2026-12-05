@@ -9,10 +9,11 @@
 #   GGUF, a artefaktu Unbound w tym formacie nikt nie publikuje (ten na
 #   Hugging Face jest dla NInfer Neroueda). inkling-unbound-weights pobiera
 #   więc GGUF i metadane wydania z przypiętych rewizji, sprawdza sumy
-#   i przepisuje bloki GGUF konwerterem silnika, bez ponownej kwantyzacji.
-#   Konwerter to Python z torch na CPU: 1,7 GiB w domknięciu systemu, całość
-#   z cache.nixos.org. GGUF (17,8 GB) znika po konwersji, zostaje artefakt
-#   tej samej wielkości w /var/lib/inkling-unbound.
+#   i przepisuje bloki GGUF konwerterem silnika (pkgs.ninfer.converter, ta
+#   sama rewizja co serwer), bez ponownej kwantyzacji. Konwerter to Python
+#   z torch na CPU: 1,7 GiB w domknięciu systemu, całość z cache.nixos.org.
+#   GGUF (17,8 GB) znika po konwersji, zostaje artefakt tej samej wielkości
+#   w /var/lib/inkling-unbound.
 # - Wagi nie mieszczą się w 8 GiB VRAM, więc eksperci MoE leżą w przypiętej
 #   RAM (15,2 GiB), a karta trzyma resztę modelu i cache najczęściej
 #   wybieranych ekspertów (1,8 GiB po starcie). KV rośnie z rozmową do 2,5 GiB
@@ -59,31 +60,10 @@ _: {
       backendPort = 18083;
       stateDir = "/var/lib/inkling-unbound";
 
-      # Commit wydania pkgs.ninfer (skrót w nazwie jego archiwum): artefakt
-      # pisze konwerter z tej samej rewizji co silnik, który go czyta.
-      converterRev = "7c5553000779eec3f0a3f79f3cb7c6a1b9b98453";
-      converter = pkgs.fetchFromGitHub {
-        owner = "iamwavecut";
-        repo = "ninfer-all";
-        rev = converterRev;
-        # Konwerter importuje tylko te dwa pakiety; reszta tools/ to 35 MB
-        # korpusów i narzędzi pomiarowych.
-        sparseCheckout = [
-          "tools/convert"
-          "tools/artifact"
-        ];
-        hash = "sha256-mJFQGs99BvuE2M0WvO0j36sGkzQdOHmPLu69X4Un+3o=";
-      };
-      converterPython = pkgs.python3.withPackages (ps: [
-        ps.torch
-        ps.numpy
-        ps.gguf
-        ps.safetensors
-      ]);
-
       # Rewizja repozytorium w adresie: `resolve/main` zmienia się bez ostrzeżenia.
       # Sumy plików LFS to ich oid, pozostałych sha256sum pobranego pliku.
-      # Pierwszy wpis to GGUF z wagami, reszta to metadane wydania.
+      # Pierwszy wpis to GGUF z wagami, reszta to metadane wydania, które
+      # konwerter czyta z katalogu modelu (--model .).
       ggufRepo = "https://huggingface.co/nokeepai/Inkling-2-Mini-Unbound-GGUF/resolve/6b0dba38f61bee699689542ec2a9a82750f04341";
       releaseRepo = "https://huggingface.co/nokeepai/Inkling-2-Mini-Unbound/resolve/6966abffd2f447d3cf32d746a465a0fbdcb0de1e";
       sources = [
@@ -115,12 +95,13 @@ _: {
 
       artifactName = "Inkling-2-Mini-Unbound-v3.1-Q4_K_M";
       # Skrót wszystkiego, z czego powstaje artefakt: zmiana pinu albo
-      # konwertera daje nową nazwę pliku, czyli nową konwersję.
+      # wydania silnika (a z nim konwertera) daje nową nazwę pliku, czyli
+      # nową konwersję.
       artifactKey = builtins.substring 0 16 (
         builtins.hashString "sha256" (
           builtins.toJSON {
             inherit sources;
-            converter = converter.outputHash;
+            converter = pkgs.ninfer.rev;
           }
         )
       );
@@ -131,21 +112,35 @@ _: {
         runtimeInputs = [
           pkgs.coreutils
           pkgs.curl
-          converterPython
+          pkgs.ninfer.converter
         ];
-        text = builtins.readFile ./_inkling-unbound/prepare-weights.sh;
+        text = builtins.readFile ./_ninfer-weights/convert.sh;
       };
       prepareCommand = utils.escapeSystemdExecArgs (
         [
           (lib.getExe prepareWeights)
           artifact
-          artifactName
-          converter
+          (toString (builtins.length sources))
         ]
         ++ lib.concatMap (source: [
           source.sha256
           source.url
+          (baseNameOf source.url)
         ]) sources
+        ++ [
+          "--model"
+          "."
+          "--recipe"
+          "inkling2_gguf"
+          "--source"
+          "gguf=${baseNameOf (builtins.head sources).url}"
+          "--components"
+          "text"
+          "--name"
+          artifactName
+          "--device"
+          "cpu"
+        ]
       );
 
       waitReady = pkgs.writeShellApplication {
@@ -211,10 +206,6 @@ _: {
         {
           assertion = config.ai.providers.ninfer-inkling.baseUrl == "http://127.0.0.1:${toString port}/v1";
           message = "nixos-inkling-unbound: gniazdo nasłuchuje na 127.0.0.1:${toString port}, a ai.providers.ninfer-inkling.baseUrl wskazuje inny adres.";
-        }
-        {
-          assertion = lib.hasInfix (builtins.substring 0 12 converterRev) pkgs.ninfer.src.url;
-          message = "nixos-inkling-unbound: konwerter (converterRev) jest z innej rewizji niż pkgs.ninfer ${pkgs.ninfer.version}; ustaw converterRev na commit tego wydania i odśwież hash źródeł.";
         }
       ];
 

@@ -3,9 +3,10 @@
 # zapisuje wybrane w konfiguracji Prime Agenta, Pi i opencode2. Zdalne: lokalna
 # Ollama (także modele chmurowe przez nią), Ollama Cloud i OpenRouter. Lokalne
 # na GPU: Qwen3.8-Flash-Next (Coder IQ1_M i Gyro-M) i Inkling-2-Mini z serwera
-# Strata (tylko NVIDIA) oraz dwa modele z serwerów NInfer na żądanie: Looped
+# Strata (tylko NVIDIA) oraz modele z serwerów NInfer na żądanie: Looped
 # Ternary Bonsai 2.5 27B PTQ1_0 (adapter v3.1.2, T=3 + LoopCD, drafty MTP) na
-# 8081 i Inkling 2 Mini Unbound v3.1 na 8083, oba z oknem 131072 tokeny.
+# 8081, Inkling 2 Mini Unbound v3.1 na 8083 i Qwen4-35B-A3B (base na 8085,
+# uncensored na 8086), wszystkie z oknem 131072 tokeny.
 #
 # Klucze API wstrzykują wrappery fish z agenix (base/agenix.nix); tu są tylko
 # nazwy zmiennych env.
@@ -49,6 +50,21 @@ _: {
             "xhigh"
           ];
           offEffort = "none";
+        };
+      };
+
+      qwen4Model = id: name: {
+        provider = "ninfer-qwen4";
+        inherit id name;
+        context = 131072;
+        output = 16384;
+        reasoning = {
+          efforts = [
+            "low"
+            "high"
+            "xhigh"
+          ];
+          offEffort = "off";
         };
       };
 
@@ -114,6 +130,20 @@ _: {
           name = "NInfer Inkling (local)";
           apiKey = "ninfer";
           baseUrl = "http://127.0.0.1:8083/v1";
+          reasoningField = "reasoning_content";
+        };
+        # Serwery NInfer obu wariantów Qwen4-35B-A3B, na żądanie przez
+        # nixos-qwen4 (hosts/nixos); jak wyżej jeden model na port.
+        ninfer-qwen4 = {
+          name = "NInfer Qwen4 (local)";
+          apiKey = "ninfer";
+          baseUrl = "http://127.0.0.1:8085/v1";
+          reasoningField = "reasoning_content";
+        };
+        ninfer-qwen4-uncensored = {
+          name = "NInfer Qwen4 Uncensored (local)";
+          apiKey = "ninfer";
+          baseUrl = "http://127.0.0.1:8086/v1";
           reasoningField = "reasoning_content";
         };
       };
@@ -211,6 +241,21 @@ _: {
             offEffort = "none";
           };
         };
+
+        # Qwen4-35B-A3B: serwery, wagi i flagi w nixos-qwen4 (hosts/nixos),
+        # który bierze stąd id, nazwę i okno. Bez --vision (wieża wizyjna
+        # zabrałaby VRAM cache'owi ekspertów), więc obrazy dają HTTP 400.
+        # Poziomy to te, które przyjmuje szablon czatu modelu; bez effort
+        # myśli na "high", "off" wyłącza myślenie.
+        qwen4-35b-a3b = qwen4Model "qwen4-35b-a3b" "Qwen4-35B-A3B (local)";
+        # Bez odmów (kierunek odmowy usunięty z wag): odpowiada także na
+        # prośby, które oryginał odrzuca, więc tylko do agentów pod własną
+        # kontrolą.
+        qwen4-35b-a3b-uncensored =
+          qwen4Model "qwen4-35b-a3b-uncensored" "Qwen4-35B-A3B Uncensored (local)"
+          // {
+            provider = "ninfer-qwen4-uncensored";
+          };
       };
 
       assertions = lib.mapAttrsToList (name: model: {
