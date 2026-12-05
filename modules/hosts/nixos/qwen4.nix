@@ -24,7 +24,9 @@
 #   konwersja z GGUF Q4_K_M wydania (35,5 GB; ten sam układ tensorów co GGUF
 #   OpenUncensored, z tablicą w Q5_0, której konwerter nie czyta). Blok MTP
 #   i wieża wizyjna pochodzą z GGUF OpenUncensored, który ich nie zmienia
-#   (bazowe bloki w Q4_K_M i BF16); shard 2 GGUF Unsloth daje tylko skrót
+#   (bazowe bloki w Q4_K_M i BF16); wydanie OBLITERATED deklaruje blok MTP
+#   bez jego tensorów, więc blok trafia do drugiego sharda dopisanego do
+#   GGUF wydania (podzielony GGUF); shard 2 GGUF Unsloth daje tylko skrót
 #   tablicy IQ4_NL, który konwerter sprawdza z tablicą WaveCut
 #   (--ngram-sha256) i zapisuje w artefakcie. Konfiguracja, tokenizer
 #   i szablon czatu z Qwen/Qwen4-35B-A3B: wydanie OBLITERATED ma własny,
@@ -99,8 +101,8 @@ _: {
         sha256 = "3e80ff27db61a06ada8e8357b68be81318159396b86e38254c9fa235d56c7c24";
       };
 
-      # Artefakt `name` konwertowany z plików `sources` ({ path; url; sha256; },
-      # path to miejsce pliku w katalogu źródeł) argumentami konwertera
+      # Artefakt `name` konwertowany z plików `sources` ({ path; src; }, path to
+      # miejsce pliku src w katalogu źródeł) argumentami konwertera
       # `convertArgs` ze ścieżkami względem tego katalogu. Dowiązania pod
       # nazwami z wydania, bo konwerter rozpoznaje pliki po nazwie (shardy GGUF,
       # .json adaptera obok jego .safetensors). Wynik: ścieżka artefaktu;
@@ -111,7 +113,7 @@ _: {
           artifact = pkgs.runCommandLocal name { nativeBuildInputs = [ pkgs.ninfer.converter ]; } ''
             ${lib.concatMapStrings (source: ''
               mkdir -p sources/${lib.escapeShellArg (dirOf source.path)}
-              ln -s ${pkgs.fetchurl { inherit (source) url sha256; }} sources/${lib.escapeShellArg source.path}
+              ln -s ${source.src} sources/${lib.escapeShellArg source.path}
             '') sources}
             mkdir "$out"
             cd sources
@@ -132,18 +134,24 @@ _: {
           [
             {
               path = "ckpt_best.safetensors";
-              url = "${loopAdapterRepo}/ckpt_best.safetensors";
-              sha256 = "ba5ee7d8219bcbca4ae50aa15405a8ff9cdf52abfd52511e089ec7565721e20f";
+              src = pkgs.fetchurl {
+                url = "${loopAdapterRepo}/ckpt_best.safetensors";
+                sha256 = "ba5ee7d8219bcbca4ae50aa15405a8ff9cdf52abfd52511e089ec7565721e20f";
+              };
             }
             {
               path = "ckpt_best.json";
-              url = "${loopAdapterRepo}/ckpt_best.json";
-              sha256 = "a17cbf4c04aecccf315464d60720276f9b1759c5372fbf0a3e8f586b00433c44";
+              src = pkgs.fetchurl {
+                url = "${loopAdapterRepo}/ckpt_best.json";
+                sha256 = "a17cbf4c04aecccf315464d60720276f9b1759c5372fbf0a3e8f586b00433c44";
+              };
             }
             {
               path = "hf/config.json";
-              url = "${qwenRepo}/config.json";
-              sha256 = "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba";
+              src = pkgs.fetchurl {
+                url = "${qwenRepo}/config.json";
+                sha256 = "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba";
+              };
             }
           ]
           [
@@ -163,23 +171,77 @@ _: {
 
       obliteratedName = "Qwen4-35B-A3B-OBLITERATED-Q4_K_M";
       uncensoredGgufRepo = "${hf}/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF/resolve/81a0b3d826fcfb27cdc3a04ee91df94218a451d7";
+      # Tensory blk.* (sam blok MTP) GGUF-a MTP jako osobny GGUF, bez kopii
+      # embeddingu i głowicy, które w podziale powtarzałyby tensory modelu.
+      mtpBlockShard =
+        pkgs.writers.writePython3 "gguf-mtp-block-shard" { libraries = [ pkgs.python3Packages.gguf ]; }
+          ''
+            import sys
+
+            from gguf import GGUFReader, GGUFWriter
+
+            source, out = sys.argv[1:]
+            reader = GGUFReader(source)
+            arch = reader.get_field("general.architecture").contents()
+            block = [t for t in reader.tensors if t.name.startswith("blk.")]
+            writer = GGUFWriter(out, arch)
+            for t in block:
+                writer.add_tensor_info(
+                    t.name, t.data.shape, t.data.dtype, t.data.nbytes, t.tensor_type
+                )
+            writer.write_header_to_file()
+            writer.write_kv_data_to_file()
+            writer.write_ti_data_to_file()
+            for t in block:
+                writer.write_tensor_data(t.data)
+            writer.close()
+          '';
+      # GGUF OBLITERATED w nagłówku ma blok MTP (nextn_predict_layers = 1,
+      # 41 bloków), ale bez jego tensorów blk.40, więc konwerter go odrzuca.
+      # Drugi shard z blokiem MTP OpenUncensored dopełnia go do podzielonego
+      # GGUF (NAZWA-0000k-of-00002.gguf), który konwerter czyta jak jeden plik,
+      # bez kopiowania 34 GB.
       obliteratedGgufSources = {
         gguf = {
-          url = "${hf}/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED/resolve/f0e908ccd78b6138c1282bf95c45c3750c72a148/gguf/${obliteratedName}.gguf";
-          sha256 = "e5af2a09952a692de0b534f4bbc9569f5a60efb4cf0928aa0d745f43c01081fa";
+          path = "${obliteratedName}-00001-of-00002.gguf";
+          src = pkgs.fetchurl {
+            url = "${hf}/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED/resolve/f0e908ccd78b6138c1282bf95c45c3750c72a148/gguf/${obliteratedName}.gguf";
+            sha256 = "e5af2a09952a692de0b534f4bbc9569f5a60efb4cf0928aa0d745f43c01081fa";
+          };
         };
-        mtp = {
-          url = "${uncensoredGgufRepo}/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf";
-          sha256 = "81a51bab19ea053589b42350408b6b0d8248fb49ee410c2f8d028791db90a780";
-        };
-        vision = {
-          url = "${uncensoredGgufRepo}/mmproj-Qwen4-35B-A3B-Uncensored-BF16.gguf";
-          sha256 = "b655d0bee61dd8c7832840d775fc184bf264d606412f1bf19967b5fd2416fead";
-        };
-        ngram = {
-          url = "${hf}/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf";
-          sha256 = "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4";
-        };
+        vision =
+          let
+            path = "mmproj-Qwen4-35B-A3B-Uncensored-BF16.gguf";
+          in
+          {
+            inherit path;
+            src = pkgs.fetchurl {
+              url = "${uncensoredGgufRepo}/${path}";
+              sha256 = "b655d0bee61dd8c7832840d775fc184bf264d606412f1bf19967b5fd2416fead";
+            };
+          };
+        ngram =
+          let
+            path = "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf";
+          in
+          {
+            inherit path;
+            src = pkgs.fetchurl {
+              url = "${hf}/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-Q4_K_M/${path}";
+              sha256 = "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4";
+            };
+          };
+      };
+      obliteratedMtpShard = {
+        path = "${obliteratedName}-00002-of-00002.gguf";
+        src = pkgs.runCommandLocal "${obliteratedName}-mtp.gguf" { } ''
+          ${mtpBlockShard} ${
+            pkgs.fetchurl {
+              url = "${uncensoredGgufRepo}/mtp-Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf";
+              sha256 = "81a51bab19ea053589b42350408b6b0d8248fb49ee410c2f8d028791db90a780";
+            }
+          } "$out"
+        '';
       };
       # Pliki wydania Qwen (bez wag), które konwerter czyta z katalogu modelu.
       qwenReleaseFiles = [
@@ -227,11 +289,14 @@ _: {
       obliteratedArtifact =
         ninferConversion obliteratedName
           (
-            lib.mapAttrsToList (_: source: source // { path = baseNameOf source.url; }) obliteratedGgufSources
+            lib.attrValues obliteratedGgufSources
+            ++ [ obliteratedMtpShard ]
             ++ map (release: {
               path = "hf/${release.file}";
-              url = "${qwenRepo}/${release.file}";
-              inherit (release) sha256;
+              src = pkgs.fetchurl {
+                url = "${qwenRepo}/${release.file}";
+                inherit (release) sha256;
+              };
             }) qwenReleaseFiles
           )
           (
@@ -255,7 +320,7 @@ _: {
             ++ lib.concatLists (
               lib.mapAttrsToList (component: source: [
                 "--source"
-                "${component}=${baseNameOf source.url}"
+                "${component}=${source.path}"
               ]) obliteratedGgufSources
             )
           );
