@@ -6,7 +6,7 @@ Declared in the host registry (`modules/hosts/registry.nix`); each host is `nixo
 
 | Host | Platform | CI build on `v*` tags | Modules |
 |---|---|---|---|
-| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 58 |
+| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 59 |
 | [`raspberry-pi-4`](#raspberry-pi-4) | `aarch64-linux` | yes | 36 |
 | [`wsl`](#wsl) | `x86_64-linux` | yes | 16 |
 
@@ -34,6 +34,7 @@ flowchart LR
   host_nixos --> nixos_ai[nixos-ai]
   host_nixos --> nixos_looped_bonsai[nixos-looped-bonsai]
   host_nixos --> nixos_inkling_unbound[nixos-inkling-unbound]
+  host_nixos --> nixos_qwen4[nixos-qwen4]
   host_nixos --> nixos_tailscale[nixos-tailscale]
   host_nixos --> nixos_t3code_laptop[nixos-t3code-laptop]
   ai --> ai_options[ai-options]
@@ -130,6 +131,7 @@ flowchart LR
 - `nixos-disko` — [hosts/nixos/disko.nix](../../modules/hosts/nixos/disko.nix)
 - `nixos-inkling-unbound` — [hosts/nixos/inkling-unbound.nix](../../modules/hosts/nixos/inkling-unbound.nix)
 - `nixos-looped-bonsai` — [hosts/nixos/looped-bonsai.nix](../../modules/hosts/nixos/looped-bonsai.nix)
+- `nixos-qwen4` — [hosts/nixos/qwen4.nix](../../modules/hosts/nixos/qwen4.nix)
 - `nixos-snapper` — [hosts/nixos/snapper.nix](../../modules/hosts/nixos/snapper.nix)
 - `nixos-ssh` — [hosts/nixos/ssh.nix](../../modules/hosts/nixos/ssh.nix)
 - `nixos-t3code-laptop` — [hosts/t3code-laptop.nix](../../modules/hosts/t3code-laptop.nix)

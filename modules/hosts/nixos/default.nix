@@ -37,6 +37,7 @@
         self.modules.nixos.nixos-ai
         self.modules.nixos.nixos-looped-bonsai
         self.modules.nixos.nixos-inkling-unbound
+        self.modules.nixos.nixos-qwen4
         self.modules.nixos.nixos-tailscale
         self.modules.nixos.nixos-t3code-laptop
       ];
