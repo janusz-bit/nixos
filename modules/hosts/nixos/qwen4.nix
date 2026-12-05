@@ -1,17 +1,37 @@
 # Qwen4-35B-A3B (MoE Alibaby z 2026-12-03: 35 mld parametrów, 3 mld aktywnych,
-# tablica n-gramów i blok MTP, okno 131072 tokeny) w dwóch wariantach jako
-# usługi NInfer na żądanie w układzie nixos-looped-bonsai: base (Qwen/Qwen4-35B-A3B,
-# UD-IQ4_XS) na porcie ai.providers.ninfer-qwen4 i uncensored
-# (OpenUncensored/Qwen4-35B-A3B-Uncensored, Q4_K_M, kierunek odmowy usunięty
-# z 78 tensorów warstw 8-33) na ai.providers.ninfer-qwen4-uncensored. Port
-# nasłuchuje zawsze, pierwsze połączenie ładuje model (ok. 30 s), a po
+# tablica n-gramów i blok MTP, okno 131072 tokeny) w trzech wariantach jako
+# usługi NInfer na żądanie: base (Qwen/Qwen4-35B-A3B, UD-IQ4_XS) na porcie
+# ai.providers.ninfer-qwen4, uncensored (OpenUncensored/Qwen4-35B-A3B-Uncensored,
+# Q4_K_M, kierunek odmowy usunięty z 78 tensorów warstw 8-33) na
+# ai.providers.ninfer-qwen4-uncensored i looped (base z adapterem pętli
+# sliderforthewin/Looped-Qwen4-35B-A3B) na ai.providers.ninfer-qwen4-looped.
+# Port nasłuchuje zawsze, pierwsze połączenie ładuje model (ok. 30 s), a po
 # 30 minutach bez połączeń serwer kończy pracę i zwalnia VRAM i przypiętą RAM.
 #
-# Wagi poza /nix/store, jak w looped-bonsai:
+# Dlaczego na żądanie, a nie stale: działający bez przerwy serwer blokowałby
+# Stratę (ai.providers.strata), gry i usypianie dGPU. Dlaczego wagi poza
+# /nix/store: kilkadziesiąt GB w domknięciu systemu pobierałby każdy build CI.
+#
+# Jednostki każdego wariantu:
+# - <wariant>-weights (oneshot, uruchamiany timerem przy starcie i po zmianie
+#   pinów): pobiera brakujące pliki pod nazwą <sha256>-<plik> (sprawdza sumę
+#   przed nadaniem tej nazwy) albo konwertuje je na hoście i usuwa wszystko
+#   spoza listy. Timer zamiast wantedBy: pobranie nie wstrzymuje rozruchu ani
+#   `nixos-rebuild switch`. Skrypty: _ninfer-weights/.
+# - <wariant>: ninfer-serve na porcie wewnętrznym (publiczny + 10000);
+#   jednostka jest gotowa dopiero, gdy /health odpowiada 200. Pierwszy start
+#   kalibruje profil GPU (kilka minut, wynik w /var/cache/qwen4).
+# - <wariant>-proxy (.socket + systemd-socket-proxyd): port publiczny.
+#   FlushPending odrzuca oczekujące połączenie, gdy backend nie wstał (np. VRAM
+#   zajęty przez grę) — bez tego gniazdo ponawiałoby start w pętli co sekundę;
+#   klient dostaje błąd, a następne połączenie próbuje od nowa.
+#
+# Wagi:
 # - qwen4-weights pobiera do /var/lib/qwen4 gotowy artefakt base WaveCut
-#   (21,6 GB) i tablicę n-gramów IQ4_NL (11,5 GB), wspólną dla obu wariantów:
-#   uncensored nie zmienia tablicy, bloku MTP, wieży wizyjnej ani routera.
-#   Serwer czyta z niej 16 wierszy na token prosto z dysku.
+#   (21,6 GB) i tablicę n-gramów IQ4_NL (11,5 GB), wspólne dla wszystkich
+#   wariantów: uncensored nie zmienia tablicy, bloku MTP, wieży wizyjnej ani
+#   routera, a looped czyta artefakt base. Serwer czyta z tablicy 16 wierszy
+#   na token prosto z dysku.
 # - qwen4-uncensored-weights konwertuje na hoście, jak inkling-unbound, bo
 #   artefaktu uncensored w formacie NInfer nikt nie publikuje: pobiera GGUF
 #   Q4_K_M, blok MTP, wieżę wizyjną (mmproj) i metadane wydania, a do tego
@@ -23,6 +43,20 @@
 #   z qwen4-weights. Bloki wag przechodzą bez ponownej kwantyzacji. Pierwszy
 #   przebieg pobiera ok. 47 GB; po konwersji zostaje 23,2 GB w
 #   /var/lib/qwen4-uncensored, źródła znikają.
+# - qwen4-looped-weights konwertuje adapter pętli (105 MB, format
+#   looped-qwen4-exp-v1 z ckpt_best.json) w nakładkę NInfer, którą serwer
+#   dołącza do artefaktu base przez --loop-adapter; nakładki w tym formacie
+#   nikt nie publikuje. Konwerter bierze z config.json Qwen/Qwen4-35B-A3B
+#   tylko kształt modelu (kilkanaście sekund, bez wag bazowych).
+#
+# Wariant looped: adapter przechodzi warstwy 12-27 (16 z 40) trzy razy na token
+# przez mostki między przejściami (wejście do przestrzeni roboczej i 4 miksery);
+# wagi bazowe zostają nietknięte, a LoRA warstw w tym checkpoincie są zerowe.
+# T=3 bez LoopCD to ustawienia zapisane w adapterze, które silnik bierze
+# domyślnie, i najlepszy wariant w pomiarach autora (makro 8 zestawów 75,4% ->
+# 81,1%, LiveCodeBench v6 48,3% -> 66,7%; blog.tiltastech.com,
+# projects/looped-qwen4-35b-recurrent-depth). Rdzeń liczy się trzy razy, więc
+# każdy token kosztuje ok. 1,8 razy więcej pracy warstw niż w base.
 #
 # Wagi nie mieszczą się w 8 GiB VRAM, więc eksperci MoE leżą w przypiętej RAM
 # (base 16,8 GiB, uncensored 18,7 GiB), a karta trzyma resztę modelu
@@ -37,15 +71,16 @@
 # na 8084 (własny runtime i kopia wag).
 #
 # Naraz mieści się jeden serwer NInfer: Conflicts= zatrzymuje pozostałe
-# (drugi wariant, looped-bonsai, inkling-unbound), gdy przyjdzie zapytanie do
-# tego, i odwrotnie (zależność działa w obie strony), przerywając ich
-# trwającą odpowiedź.
+# (inne warianty, inkling-unbound), gdy przyjdzie zapytanie do tego,
+# i odwrotnie (zależność działa w obie strony), przerywając ich trwającą
+# odpowiedź.
 #
-# Sprawdzenie: `systemctl status qwen4-proxy.socket qwen4-uncensored-proxy.socket`,
-# `journalctl -fu qwen4-weights -u qwen4-uncensored-weights` (pobranie
-# i konwersja), `curl http://127.0.0.1:8085/v1/models` (ładuje base),
+# Sprawdzenie: `systemctl status qwen4-proxy.socket qwen4-uncensored-proxy.socket
+# qwen4-looped-proxy.socket`, `journalctl -fu qwen4-weights -u
+# qwen4-uncensored-weights -u qwen4-looped-weights` (pobranie i konwersja),
+# `curl http://127.0.0.1:8085/v1/models` (ładuje base; looped na 8087),
 # `nvidia-smi`; zwolnienie GPU od razu: `sudo systemctl stop qwen4-proxy.service
-# qwen4-uncensored-proxy.service`.
+# qwen4-uncensored-proxy.service qwen4-looped-proxy.service`.
 _: {
   flake.modules.nixos.nixos-qwen4 =
     {
@@ -151,7 +186,7 @@ _: {
           sha256 = "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0";
         }
       ];
-      downloads =
+      uncensoredDownloads =
         lib.mapAttrsToList (_: source: source // { path = baseNameOf source.url; }) uncensoredSources
         ++ map (release: {
           url = "${releaseRepo}/${release.file}";
@@ -162,7 +197,7 @@ _: {
       # WaveCut; tablica zostaje osobnym plikiem (bez komponentu ngram).
       # Skrót tablicy to skrót jej wierszy zapisany w artefakcie base, nie
       # suma pliku.
-      convertArgs = [
+      uncensoredConvertArgs = [
         "--model"
         "hf"
         "--recipe"
@@ -185,21 +220,8 @@ _: {
           "${component}=${baseNameOf source.url}"
         ]) uncensoredSources
       );
-      # Skrót wszystkiego, z czego powstaje artefakt: zmiana pinu, flag albo
-      # wydania silnika (a z nim konwertera) daje nową nazwę pliku, czyli
-      # nową konwersję.
-      uncensoredKey = builtins.substring 0 16 (
-        builtins.hashString "sha256" (
-          builtins.toJSON {
-            inherit downloads convertArgs;
-            converter = pkgs.ninfer.rev;
-          }
-        )
-      );
-      uncensoredArtifact = "${uncensoredKey}-${uncensoredName}.ninfer";
-
       convertWeights = pkgs.writeShellApplication {
-        name = "qwen4-uncensored-convert-weights";
+        name = "qwen4-convert-weights";
         runtimeInputs = [
           pkgs.coreutils
           pkgs.curl
@@ -207,19 +229,80 @@ _: {
         ];
         text = builtins.readFile ./_ninfer-weights/convert.sh;
       };
-      convertCommand = utils.escapeSystemdExecArgs (
-        [
-          (lib.getExe convertWeights)
-          uncensoredArtifact
-          (toString (builtins.length downloads))
-        ]
-        ++ lib.concatMap (file: [
-          file.sha256
-          file.url
-          file.path
-        ]) downloads
-        ++ convertArgs
-      );
+      # Artefakt `name` konwertowany na hoście z plików `downloads`
+      # ({ sha256; url; path; }) argumentami konwertera `convertArgs`. Skrót
+      # wszystkiego, z czego powstaje artefakt, jest w nazwie pliku: zmiana
+      # pinu, flag albo wydania silnika (a z nim konwertera) daje nową
+      # konwersję.
+      conversion =
+        name: downloads: convertArgs:
+        let
+          key = builtins.substring 0 16 (
+            builtins.hashString "sha256" (
+              builtins.toJSON {
+                inherit downloads convertArgs;
+                converter = pkgs.ninfer.rev;
+              }
+            )
+          );
+          artifact = "${key}-${name}.ninfer";
+        in
+        {
+          inherit artifact;
+          command = utils.escapeSystemdExecArgs (
+            [
+              (lib.getExe convertWeights)
+              artifact
+              (toString (builtins.length downloads))
+            ]
+            ++ lib.concatMap (file: [
+              file.sha256
+              file.url
+              file.path
+            ]) downloads
+            ++ convertArgs
+          );
+        };
+      uncensored = conversion uncensoredName uncensoredDownloads uncensoredConvertArgs;
+
+      loopedDir = "/var/lib/qwen4-looped";
+      loopedName = "Looped-Qwen4-35B-A3B-adapter";
+      loopedRepo = "${hf}/sliderforthewin/Looped-Qwen4-35B-A3B/resolve/7b08957d6bf36562a825e3c248285c37f6c361b6";
+      # ckpt_best (krok 40), checkpoint z bloga i tabeli wyników autora;
+      # konwerter czyta metadane pętli z .json o tej samej nazwie obok.
+      looped =
+        conversion loopedName
+          [
+            {
+              url = "${loopedRepo}/ckpt_best.safetensors";
+              sha256 = "ba5ee7d8219bcbca4ae50aa15405a8ff9cdf52abfd52511e089ec7565721e20f";
+              path = "ckpt_best.safetensors";
+            }
+            {
+              url = "${loopedRepo}/ckpt_best.json";
+              sha256 = "a17cbf4c04aecccf315464d60720276f9b1759c5372fbf0a3e8f586b00433c44";
+              path = "ckpt_best.json";
+            }
+            {
+              url = "${hf}/Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/config.json";
+              sha256 = "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba";
+              path = "hf/config.json";
+            }
+          ]
+          [
+            "--model"
+            "hf"
+            "--recipe"
+            "loop_adapter"
+            "--components"
+            "loop"
+            "--source"
+            "loop=ckpt_best.safetensors"
+            "--name"
+            loopedName
+            "--device"
+            "cpu"
+          ];
 
       servers = {
         qwen4 = {
@@ -227,6 +310,7 @@ _: {
           provider = config.ai.providers.ninfer-qwen4;
           port = 8085;
           artifact = pathOf weights.base;
+          extraArgs = [ ];
           weightsUnits = [ "qwen4-weights.service" ];
           stateDirectories = [ "qwen4" ];
         };
@@ -234,7 +318,8 @@ _: {
           model = config.ai.models.qwen4-35b-a3b-uncensored;
           provider = config.ai.providers.ninfer-qwen4-uncensored;
           port = 8086;
-          artifact = "${uncensoredDir}/${uncensoredArtifact}";
+          artifact = "${uncensoredDir}/${uncensored.artifact}";
+          extraArgs = [ ];
           weightsUnits = [
             "qwen4-weights.service"
             "qwen4-uncensored-weights.service"
@@ -244,10 +329,27 @@ _: {
             "qwen4-uncensored"
           ];
         };
+        qwen4-looped = {
+          model = config.ai.models.qwen4-35b-a3b-looped;
+          provider = config.ai.providers.ninfer-qwen4-looped;
+          port = 8087;
+          artifact = pathOf weights.base;
+          extraArgs = [
+            "--loop-adapter"
+            "${loopedDir}/${looped.artifact}"
+          ];
+          weightsUnits = [
+            "qwen4-weights.service"
+            "qwen4-looped-weights.service"
+          ];
+          stateDirectories = [
+            "qwen4"
+            "qwen4-looped"
+          ];
+        };
       };
       # Serwery NInfer na tym samym GPU, z których działa najwyżej jeden.
       ninferServers = [
-        "looped-bonsai.service"
         "inkling-unbound.service"
       ]
       ++ map (name: "${name}.service") (lib.attrNames servers);
@@ -345,7 +447,8 @@ _: {
       systemd = {
         timers = {
           qwen4-weights = weightsTimer "Pobranie wag Qwen4-35B-A3B w tle" fetchCommand;
-          qwen4-uncensored-weights = weightsTimer "Przygotowanie wag Qwen4-35B-A3B Uncensored w tle" convertCommand;
+          qwen4-uncensored-weights = weightsTimer "Przygotowanie wag Qwen4-35B-A3B Uncensored w tle" uncensored.command;
+          qwen4-looped-weights = weightsTimer "Przygotowanie adaptera pętli Looped Qwen4-35B-A3B w tle" looped.command;
         };
 
         services = lib.mkMerge (
@@ -355,8 +458,11 @@ _: {
                 weightsService "Wagi Qwen4-35B-A3B i tablica n-gramów w ${weightsDir}" fetchCommand
                   "qwen4";
               qwen4-uncensored-weights =
-                weightsService "Wagi Qwen4-35B-A3B Uncensored w ${uncensoredDir}" convertCommand
+                weightsService "Wagi Qwen4-35B-A3B Uncensored w ${uncensoredDir}" uncensored.command
                   "qwen4-uncensored";
+              qwen4-looped-weights =
+                weightsService "Adapter pętli Looped Qwen4-35B-A3B w ${loopedDir}" looped.command
+                  "qwen4-looped";
             }
           ]
           ++ lib.mapAttrsToList (name: server: {
@@ -377,28 +483,31 @@ _: {
                 // localhostOnly
                 // {
                   Type = "exec";
-                  ExecStart = utils.escapeSystemdExecArgs [
-                    (lib.getExe' pkgs.ninfer "ninfer-serve")
-                    server.artifact
-                    "--ngram-table"
-                    (pathOf weights.ngramTable)
-                    "--host"
-                    "127.0.0.1"
-                    "--port"
-                    (toString (backendPort server))
-                    "--model-id"
-                    server.model.id
-                    "--max-context"
-                    (toString server.model.context)
-                    "--max-concurrency"
-                    "1"
-                    "--expert-residency"
-                    "host"
-                    "--kv-dtype"
-                    "int8"
-                    "--host-cache-mib"
-                    "2048"
-                  ];
+                  ExecStart = utils.escapeSystemdExecArgs (
+                    [
+                      (lib.getExe' pkgs.ninfer "ninfer-serve")
+                      server.artifact
+                      "--ngram-table"
+                      (pathOf weights.ngramTable)
+                      "--host"
+                      "127.0.0.1"
+                      "--port"
+                      (toString (backendPort server))
+                      "--model-id"
+                      server.model.id
+                      "--max-context"
+                      (toString server.model.context)
+                      "--max-concurrency"
+                      "1"
+                      "--expert-residency"
+                      "host"
+                      "--kv-dtype"
+                      "int8"
+                      "--host-cache-mib"
+                      "2048"
+                    ]
+                    ++ server.extraArgs
+                  );
                   ExecStartPost = lib.getExe (waitReady name server);
                   TimeoutStartSec = "15min";
                   StateDirectory = server.stateDirectories;
