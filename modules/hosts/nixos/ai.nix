@@ -2,7 +2,7 @@
 # programem, nixos-system z faktami o hoście, brulion z brulion-cli,
 # claude-usage z limitami subskrypcji Claude), ub-mode, skille projektowania
 # UI (web-design-guidelines, ui-ux-pro-max, impeccable z silnikiem tylko dla
-# Claude Code), paczki tstack i frontend-design oraz lokalne modele na GPU:
+# Claude Code), paczka frontend-design oraz lokalne modele na GPU:
 # dwa warianty Qwen4-35B-A3B z adapterem pętli (looped i looped OBLITERATED,
 # 131072 tokeny) z serwerów NInfer usługi nixos-qwen4; looped jest domyślnym
 # modelem opencode2. Tylko wybór; definicje są w modules/ai/.
@@ -23,7 +23,6 @@ _: {
       };
       skillPacks = {
         frontend-design.enable = true;
-        tstack.enable = true;
       };
       models = {
         # Porty NInfer 8086 i 8087 są tylko lokalne (gniazda na 127.0.0.1),
