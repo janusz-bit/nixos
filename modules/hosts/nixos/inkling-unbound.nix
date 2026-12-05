@@ -1,10 +1,10 @@
 # Inkling 2 Mini Unbound v3.1 (fine-tune nokeepai bez odmów, GGUF Q4_K_M,
-# okno 131072 tokeny) jako usługa na żądanie w układzie nixos-looped-bonsai:
+# okno 131072 tokeny) jako usługa na żądanie w układzie nixos-qwen4:
 # port ai.providers.ninfer-inkling nasłuchuje zawsze, pierwsze połączenie
 # ładuje model na GPU (ok. 6 s), a po 30 minutach bez połączeń serwer kończy
 # pracę i zwalnia VRAM i przypiętą RAM.
 #
-# Czym różni się od looped-bonsai:
+# Szczegóły:
 # - Wagi powstają na hoście. NInfer czyta Inkling 2 tylko z własnej konwersji
 #   GGUF, a artefaktu Unbound w tym formacie nikt nie publikuje (ten na
 #   Hugging Face jest dla NInfer Neroueda). inkling-unbound-weights pobiera
@@ -21,12 +21,12 @@
 #   zwalnia z głębokością kontekstu (40 tok/s na krótkim prompcie,
 #   2026-12-04). Większego okna silnik nie przyjmuje.
 # - Serwer zajmuje 7,2 z 8 GiB VRAM i ok. 19 GiB RAM, czyli nie mieści się
-#   obok looped-bonsai. Conflicts= zatrzymuje więc tamten model, gdy przyjdzie
-#   zapytanie do tego, i odwrotnie (zależność działa w obie strony); trwająca
-#   odpowiedź zatrzymywanego modelu zostaje przerwana. Strata i gry nie są
-#   jednostkami systemd: przy zajętym VRAM start kończy się błędem jak tam.
+#   obok serwerów nixos-qwen4. Ich Conflicts= (zależność działa w obie strony)
+#   zatrzymuje tamten model, gdy przyjdzie zapytanie do tego, i odwrotnie;
+#   trwająca odpowiedź zatrzymywanego modelu zostaje przerwana. Strata i gry
+#   nie są jednostkami systemd: przy zajętym VRAM start kończy się błędem.
 #
-# Jednostki jak w looped-bonsai: inkling-unbound-weights (oneshot z timerem
+# Jednostki jak w nixos-qwen4: inkling-unbound-weights (oneshot z timerem
 # przy starcie i po zmianie pinów; pierwszy przebieg to ok. 5 min pobierania
 # 18 GB i pół minuty konwersji), inkling-unbound (ninfer-serve na porcie
 # wewnętrznym, gotowy, gdy /health odpowiada 200; pierwszy start kalibruje
@@ -43,8 +43,9 @@
 # Sprawdzenie: `systemctl status inkling-unbound-proxy.socket`, `journalctl -fu
 # inkling-unbound-weights` (pobranie i konwersja), `curl
 # http://127.0.0.1:8083/v1/models` (ładuje model), `nvidia-smi` i `systemctl
-# status inkling-unbound looped-bonsai` (działa najwyżej jeden); zwolnienie
-# GPU od razu: `sudo systemctl stop inkling-unbound-proxy.service`.
+# status inkling-unbound qwen4 qwen4-uncensored qwen4-looped` (działa najwyżej
+# jeden); zwolnienie GPU od razu: `sudo systemctl stop
+# inkling-unbound-proxy.service`.
 _: {
   flake.modules.nixos.nixos-inkling-unbound =
     {
@@ -240,13 +241,7 @@ _: {
           inkling-unbound = {
             description = "Inkling 2 Mini Unbound v3.1 (ninfer-serve)";
             requires = [ "inkling-unbound-weights.service" ];
-            # Kolejność względem looped-bonsai: systemd kończy zatrzymywanie
-            # jednego modelu, zanim zacznie ładować drugi w zwolniony VRAM.
-            after = [
-              "inkling-unbound-weights.service"
-              "looped-bonsai.service"
-            ];
-            conflicts = [ "looped-bonsai.service" ];
+            after = [ "inkling-unbound-weights.service" ];
             unitConfig.StopWhenUnneeded = true;
             # Profil GPU z kalibracji: $XDG_CACHE_HOME/ninfer/device-profiles.json.
             environment.XDG_CACHE_HOME = "/var/cache/inkling-unbound";

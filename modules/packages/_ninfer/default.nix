@@ -1,5 +1,5 @@
 # NInfer (iamwavecut/ninfer-all): silnik inferencji CUDA dla artefaktów
-# .ninfer, m.in. Ternary Bonsai 2.5 z adapterem pętli i draftami MTP;
+# .ninfer, m.in. Qwen4-35B-A3B z adapterem pętli i draftami MTP;
 # `ninfer-serve` wystawia API OpenAI i Anthropic, `ninfer` to jednorazowe
 # CLI. W nixpkgs go nie ma.
 #
@@ -18,7 +18,7 @@
 #
 # Aktualizacja ręczna (bez updateScript): nazwa assetu zawiera wersję CUDA
 # i skrót commita, których nix-update nie wyprowadzi z tagu, a nowy silnik
-# trzeba sprawdzić z wagami (format `-ninfer-v3` w nazwie artefaktu, hosts/nixos/looped-bonsai.nix).
+# trzeba sprawdzić z wagami (format `-ninfer-v3` w nazwie artefaktu, hosts/nixos/qwen4.nix).
 # Upstream trzyma na GitHubie tylko najnowsze wydanie, więc przy bumpie
 # trzeba wziąć bieżące: version, passthru.rev (commit z opisu wydania), hash
 # archiwum i hash konwertera. Suma archiwum: SHA256SUMS wydania, `nix hash

@@ -3,10 +3,9 @@
 # zapisuje wybrane w konfiguracji Prime Agenta, Pi i opencode2. Zdalne: lokalna
 # Ollama (także modele chmurowe przez nią), Ollama Cloud i OpenRouter. Lokalne
 # na GPU: Qwen3.8-Flash-Next (Coder IQ1_M i Gyro-M) i Inkling-2-Mini z serwera
-# Strata (tylko NVIDIA) oraz modele z serwerów NInfer na żądanie: Looped
-# Ternary Bonsai 2.5 27B PTQ1_0 (adapter v3.1.2, T=3 + LoopCD, drafty MTP) na
-# 8081, Inkling 2 Mini Unbound v3.1 na 8083 i Qwen4-35B-A3B (base na 8085,
-# uncensored na 8086), wszystkie z oknem 131072 tokeny.
+# Strata (tylko NVIDIA) oraz modele z serwerów NInfer na żądanie: Inkling 2
+# Mini Unbound v3.1 na 8083 i Qwen4-35B-A3B (base na 8085, uncensored na 8086,
+# looped z adapterem pętli T=3 na 8087), wszystkie z oknem 131072 tokeny.
 #
 # Klucze API wstrzykują wrappery fish z agenix (base/agenix.nix); tu są tylko
 # nazwy zmiennych env.
@@ -112,27 +111,18 @@ _: {
           baseUrl = "http://127.0.0.1:8080/v1";
           reasoningField = "reasoning_content";
         };
-        # Serwer NInfer z wag Bonsai i adapterem loop na localhost:8081,
-        # uruchamiany na żądanie przez nixos-looped-bonsai (hosts/nixos).
-        # Bez --api-key, więc klucz jest formalny; tok myślenia oddaje
-        # w reasoning_content. Nie mylić ze Stratą na 8080.
-        ninfer = {
-          name = "NInfer (local)";
-          apiKey = "ninfer";
-          baseUrl = "http://127.0.0.1:8081/v1";
-          reasoningField = "reasoning_content";
-        };
-        # Drugi serwer NInfer, z wagami Inkling 2 Mini Unbound, na żądanie
-        # przez nixos-inkling-unbound (hosts/nixos). Osobny provider, bo
-        # ninfer-serve obsługuje jeden model na port; oba serwery wymieniają
-        # się na GPU.
+        # Serwer NInfer z wagami Inkling 2 Mini Unbound, na żądanie przez
+        # nixos-inkling-unbound (hosts/nixos). Bez --api-key, więc klucz jest
+        # formalny; tok myślenia oddaje w reasoning_content. Osobny provider
+        # na każdy serwer, bo ninfer-serve obsługuje jeden model na port;
+        # serwery wymieniają się na GPU.
         ninfer-inkling = {
           name = "NInfer Inkling (local)";
           apiKey = "ninfer";
           baseUrl = "http://127.0.0.1:8083/v1";
           reasoningField = "reasoning_content";
         };
-        # Serwery NInfer obu wariantów Qwen4-35B-A3B, na żądanie przez
+        # Serwery NInfer wariantów Qwen4-35B-A3B, na żądanie przez
         # nixos-qwen4 (hosts/nixos); jak wyżej jeden model na port.
         ninfer-qwen4 = {
           name = "NInfer Qwen4 (local)";
@@ -144,6 +134,12 @@ _: {
           name = "NInfer Qwen4 Uncensored (local)";
           apiKey = "ninfer";
           baseUrl = "http://127.0.0.1:8086/v1";
+          reasoningField = "reasoning_content";
+        };
+        ninfer-qwen4-looped = {
+          name = "NInfer Looped Qwen4 (local)";
+          apiKey = "ninfer";
+          baseUrl = "http://127.0.0.1:8087/v1";
           reasoningField = "reasoning_content";
         };
       };
@@ -195,28 +191,6 @@ _: {
           output = 16384;
         };
 
-        # Jedyny wariant Bonsai w konfiguracji: adapter loop v3.1.2 (T=3
-        # + LoopCD) z draftami MTP. Serwer, jego flagi, pobieranie wag
-        # i pomiary prędkości: nixos-looped-bonsai (hosts/nixos), który bierze
-        # stąd id i okno. Bez --vision, więc obrazy dają HTTP 400.
-        # NInfer przyjmuje standardowe poziomy effort i mapuje nieobsługiwane
-        # przez szablon na najbliższy; "none" wyłącza myślenie.
-        looped-bonsai-mtp = {
-          provider = "ninfer";
-          id = "looped-bonsai";
-          name = "Looped Ternary Bonsai 2.5 27B (local)";
-          context = 131072;
-          output = 16384;
-          reasoning = {
-            efforts = [
-              "xhigh"
-              "medium"
-              "low"
-            ];
-            offEffort = "none";
-          };
-        };
-
         # Fine-tune nokeepai bez odmów: odpowiada także na prośby, które
         # oryginał odrzuca, więc tylko do agentów pod własną kontrolą.
         # Serwer, konwersja wag i flagi: nixos-inkling-unbound (hosts/nixos),
@@ -256,6 +230,11 @@ _: {
           // {
             provider = "ninfer-qwen4-uncensored";
           };
+        # Base z adapterem pętli (T=3, rdzeń warstw 12-27 trzy razy na token):
+        # lepszy w kodzie i matematyce, wolniejszy od base.
+        qwen4-35b-a3b-looped = qwen4Model "qwen4-35b-a3b-looped" "Looped Qwen4-35B-A3B (local)" // {
+          provider = "ninfer-qwen4-looped";
+        };
       };
 
       assertions = lib.mapAttrsToList (name: model: {
