@@ -17,7 +17,6 @@ let
     llama-cpp-prism = pkgs.callPackage ./_llama-cpp-prism { };
     ninfer = pkgs.callPackage ./_ninfer { };
     opencharts = pkgs.callPackage ./_opencharts { };
-    strata = pkgs.callPackage ./_strata { };
     thedarkmod = pkgs.callPackage ./_thedarkmod { };
     unsloth-desktop = pkgs.callPackage ./_unsloth-desktop { };
     waywallen = pkgs.callPackage ./_waywallen { };

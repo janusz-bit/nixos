@@ -401,8 +401,8 @@ Prime Agent i Pi: wartość effort, która wyłącza myślenie (razem z efforts)
 ### `ai.opencode.settings`
 
 opencode2: pozostałe pola zarządzanego opencode.json w schemacie v2
-(np. model, agents, compaction, share, update), nie v1 z `strata
-connect opencode` (provider, small_model, autoupdate). Pole
+(np. model, agents, compaction, share, update), nie v1 (provider,
+small_model, autoupdate). Pole
 providers buduje ai-harness z włączonych ai.models.
 
 - Type: attribute set of anything

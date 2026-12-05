@@ -13,8 +13,8 @@
 #
 # passthru.converter (`ninfer-convert`) to konwerter wag tools/convert z tej
 # samej rewizji co silnik: artefakt, który zapisze, czyta ta wersja
-# `ninfer-serve`. Python z torch na CPU (z cache.nixos.org) jest tylko
-# w domknięciu usług, które konwertują wagi na hoście.
+# `ninfer-serve`. Python z torch na CPU (z cache.nixos.org) potrzebny jest
+# tylko przy budowie derywacji, które konwertują wagi.
 #
 # Aktualizacja ręczna (bez updateScript): nazwa assetu zawiera wersję CUDA
 # i skrót commita, których nix-update nie wyprowadzi z tagu, a nowy silnik
@@ -22,9 +22,8 @@
 # Upstream trzyma na GitHubie tylko najnowsze wydanie, więc przy bumpie
 # trzeba wziąć bieżące: version, passthru.rev (commit z opisu wydania), hash
 # archiwum i hash konwertera. Suma archiwum: SHA256SUMS wydania, `nix hash
-# convert --hash-algo sha256 --to sri`. Nowy konwerter zmienia nazwy
-# artefaktów konwertowanych na hoście (np. hosts/nixos/inkling-unbound.nix),
-# więc pierwsze uruchomienie po bumpie konwertuje je od nowa.
+# convert --hash-algo sha256 --to sri`. Konwersje wag zależą od konwertera
+# (hosts/nixos/qwen4.nix), więc budowa systemu po bumpie konwertuje je od nowa.
 #
 # Sprawdzenie: `nix build .#ninfer .#ninfer.converter` (installCheck
 # uruchamia `ninfer --version`, co działa bez sterownika), `result-1/bin/ninfer-convert
