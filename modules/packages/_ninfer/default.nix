@@ -1,126 +1,146 @@
 # NInfer (iamwavecut/ninfer-all): silnik inferencji CUDA dla artefaktów
-# .ninfer, m.in. Qwen4-35B-A3B z adapterem pętli i draftami MTP;
+# .ninfer, m.in. Qwen4-35B-A3B w kwantyzacji GSQ-RCO z draftami MTP;
 # `ninfer-serve` wystawia API OpenAI i Anthropic, `ninfer` to jednorazowe
 # CLI. W nixpkgs go nie ma.
 #
-# Gotowy pakiet wydania (CUDA 13.4, sm_75/80/86/89/120a, z dołączonymi cudart
-# i cuBLAS), bo build ze źródeł to lokalna kompilacja CUDA. Polecenia szukają
-# backendu w backends/ obok własnego pliku, więc całe wydanie leży w
-# libexec/ninfer, a bin/ to dowiązania. libcuda.so.1 (sterownik) dochodzi
-# przez runpath do katalogu sterownika. sources/ (źródła statycznie
-# linkowanych ffmpeg, dav1d i mbedtls) zostaje w pakiecie: wymaga ich LGPL,
-# gdy binarka trafia do publicznego cache.
+# Budowa ze źródeł tagu wydania, tylko dla sm_120a: jedyny host z tym
+# pakietem to laptop nixos z RTX 5060 (Blackwell). Każda dodatkowa
+# architektura to drugi obraz kerneli w binarce (ok. 0,5 GB) i druga
+# kompilacja ok. 550 jednostek .cu. CUDA z nixpkgs (13.5): upstream odrzuca
+# dla 120a CUDA 12.x oraz 13.2.0 i 13.2.1, które źle kompilują kernele
+# (artefakt z IQ3_S odpowiada bełkotem), a pełne buildy 120a z 13.5.0
+# sprawdził (docs/build-linux.md). Kompilator hosta z backendStdenv, bo nvcc
+# ogranicza z góry wersję gcc.
 #
-# passthru.converter (`ninfer-convert`) to konwerter wag tools/convert z tej
-# samej rewizji co silnik: artefakt, który zapisze, czyta ta wersja
-# `ninfer-serve`. Python z torch na CPU (z cache.nixos.org) potrzebny jest
-# tylko przy budowie derywacji, które konwertują wagi.
+# ffmpeg, dav1d i Mbed TLS upstream kompiluje z archiwów wydań przypiętych
+# w cmake/MediaSources.cmake i linkuje statycznie; budowa niczego nie
+# pobiera, tylko czyta je z NINFER_MEDIA_SOURCES_DIR i sprawdza ich sumy.
+# mediaSources to te same archiwa z tymi samymi sumami.
 #
-# Aktualizacja ręczna (bez updateScript): nazwa assetu zawiera wersję CUDA
-# i skrót commita, których nix-update nie wyprowadzi z tagu, a nowy silnik
-# trzeba sprawdzić z wagami (format `-ninfer-v3` w nazwie artefaktu, hosts/nixos/qwen4.nix).
-# Upstream trzyma na GitHubie tylko najnowsze wydanie, więc przy bumpie
-# trzeba wziąć bieżące: version, passthru.rev (commit z opisu wydania), hash
-# archiwum i hash konwertera. Suma archiwum: SHA256SUMS wydania, `nix hash
-# convert --hash-algo sha256 --to sri`. Konwersje wag zależą od konwertera
-# (hosts/nixos/qwen4.nix), więc budowa systemu po bumpie konwertuje je od nowa.
+# NINFER_MULTICALL: jedna binarka ninfer-multicall niesie kernele raz,
+# a programy to dowiązania pod ich nazwami (wybiera po argv[0]); osobne
+# binarki niosłyby po kopii kerneli każda.
 #
-# Sprawdzenie: `nix build .#ninfer .#ninfer.converter` (installCheck
-# uruchamia `ninfer --version`, co działa bez sterownika), `result-1/bin/ninfer-convert
-# --help`, na laptopie `ninfer-serve --help`.
+# Aktualizacja ręczna, bez flake-update: upstream wydaje kilka razy
+# dziennie, a każdy bump to lokalna kompilacja CUDA i sprawdzenie z wagami
+# (format `-ninfer-v3` w nazwie artefaktu, hosts/nixos/qwen4.nix).
+# `nix-update -F ninfer --version <tag>` podbija version i hash src; potem
+# porównać mediaSources z cmake/MediaSources.cmake nowego tagu.
+#
+# Sprawdzenie: `nix build .#nixosConfigurations.nixos.pkgs.ninfer`
+# (installCheck uruchamia `ninfer --version`), na laptopie `ninfer-serve
+# --version` pokazuje wersję i `(nvcc 13.5.x, 120a)`.
 {
   lib,
-  stdenv,
-  fetchurl,
+  autoAddDriverRunpath,
+  cmake,
+  cudaPackages,
   fetchFromGitHub,
-  python3,
-  writeShellApplication,
-  autoPatchelfHook,
-  addDriverRunpath,
+  fetchurl,
+  linkFarm,
+  meson,
+  nasm,
+  ninja,
+  pkg-config,
   versionCheckHook,
   zlib,
 }:
 
-stdenv.mkDerivation (finalAttrs: {
+cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
   pname = "ninfer";
-  version = "2026-12-04.4";
+  version = "2026-12-06.3";
 
-  src = fetchurl {
-    url = "https://github.com/iamwavecut/ninfer-all/releases/download/${finalAttrs.version}/ninfer-linux-x64-cuda13.4-sm75-80-86-89-120a-${
-      builtins.substring 0 12 finalAttrs.passthru.rev
-    }.tar.gz.001";
-    hash = "sha256-9TZcDyMJtu1OuOgwMvQIsl7WGhz+TEvHJG1Zn8MiBBI=";
+  __structuredAttrs = true;
+  strictDeps = true;
+
+  src = fetchFromGitHub {
+    owner = "iamwavecut";
+    repo = "ninfer-all";
+    tag = finalAttrs.version;
+    hash = "sha256-0hC0ZJYwRoZSXpsqnT+6qgoPtpFrXaeHsVacly6lEj8=";
   };
 
-  # Jednoczęściowe archiwum dzielone: stdenv nie zna rozszerzenia .001.
-  unpackCmd = "tar -xzf $curSrc";
+  mediaSources = linkFarm "ninfer-media-sources" [
+    {
+      name = "ffmpeg-9.0.2.tar.xz";
+      path = fetchurl {
+        url = "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz";
+        hash = "sha256-jDhQKD6yX6AmSCB4oEBR4L4XNHsJ74GghJvsFaluAC4=";
+      };
+    }
+    {
+      name = "dav1d-1.5.4.tar.xz";
+      path = fetchurl {
+        url = "https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz";
+        hash = "sha256-aGYWt8aeuI1ERZORqyXKwTtmR6OyiINcV4TnHBUUpcU=";
+      };
+    }
+    {
+      name = "mbedtls-4.3.0.tar.bz2";
+      path = fetchurl {
+        url = "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.3.0/mbedtls-4.3.0.tar.bz2";
+        hash = "sha256-HIfLoJTLQPCX6+DrpECnSTm3HatOHQ1Wa8kHSf84HRg=";
+      };
+    }
+  ];
 
-  nativeBuildInputs = [ autoPatchelfHook ];
+  nativeBuildInputs = [
+    autoAddDriverRunpath
+    cmake
+    cudaPackages.cuda_nvcc
+    # meson i nasm budują dav1d wewnątrz budowy CMake.
+    meson
+    nasm
+    ninja
+    pkg-config
+  ];
+
   buildInputs = [
-    (lib.getLib stdenv.cc.cc)
+    cudaPackages.cccl
+    cudaPackages.cuda_cudart
+    cudaPackages.libcublas
+    cudaPackages.nvtx
     zlib
   ];
 
-  dontConfigure = true;
-  dontBuild = true;
-  dontStrip = true;
-  autoPatchelfIgnoreMissingDeps = [ "libcuda.so.1" ];
-  appendRunpaths = [ "${addDriverRunpath.driverLink}/lib" ];
+  # Hook mesona przejąłby fazę konfiguracji od CMake.
+  dontUseMesonConfigure = true;
+
+  # Upstream bierze je z `git describe`, a źródło jest bez .git; na tagu
+  # wydania oba są nazwą tagu. Trafiają do `--version` i logu startowego.
+  env = {
+    NINFER_VERSION = finalAttrs.version;
+    NINFER_BUILD_ID = finalAttrs.version;
+  };
+
+  cmakeFlags = [
+    (lib.cmakeFeature "CMAKE_CUDA_ARCHITECTURES" "120a")
+    (lib.cmakeBool "NINFER_MULTICALL" true)
+    (lib.cmakeFeature "NINFER_MEDIA_SOURCES_DIR" "${finalAttrs.mediaSources}")
+  ];
+
+  # Tylko programy; domyślny cel buduje też sondy multi-GPU z tools/.
+  ninjaFlags = [ "ninfer-multicall" ];
 
   installPhase = ''
     runHook preInstall
 
-    # Skrypty obrazu kontenera upstreamu (zakładają /opt/ninfer).
-    rm Dockerfile entrypoint.sh run.sh download-model.sh
-    mkdir -p $out/libexec $out/bin
-    cp -r . $out/libexec/ninfer
-    for command in ninfer ninfer-serve ninfer-calibrate ninfer-perplexity ninfer-ngram-profile ninfer_bench; do
-      ln -s $out/libexec/ninfer/$command $out/bin/$command
+    install -Dm755 apps/ninfer-multicall -t $out/bin
+    for program in ninfer ninfer-serve ninfer-calibrate ninfer-perplexity ninfer-ngram-profile; do
+      ln -s ninfer-multicall $out/bin/$program
     done
 
     runHook postInstall
   '';
 
+  # Binarka linkuje libcuda.so.1 sterownika, którego w sandboksie nie ma;
+  # `--version` nie woła CUDA, więc wystarcza mu stub z cudart.
   nativeInstallCheckInputs = [ versionCheckHook ];
   doInstallCheck = true;
-
-  passthru = {
-    rev = "e98053ac2687b037d86894f488d467c5231f48a2";
-    converter = writeShellApplication {
-      name = "ninfer-convert";
-      runtimeInputs = [
-        (python3.withPackages (ps: [
-          ps.torch
-          ps.numpy
-          ps.gguf
-          ps.safetensors
-        ]))
-      ];
-      # -P: pakiet tools tylko z PYTHONPATH, nie z bieżącego katalogu, więc
-      # ścieżki w argumentach mogą być względne.
-      text = ''
-        export PYTHONPATH=${
-          fetchFromGitHub {
-            owner = "iamwavecut";
-            repo = "ninfer-all";
-            inherit (finalAttrs.passthru) rev;
-            # Konwerter importuje tylko tools/convert i tools/artifact;
-            # --proposal czyta ranking tokenów i listę dołączanych tokenów
-            # z freq_corpus. Reszta tools/ to korpusy i narzędzia pomiarowe.
-            nonConeMode = true;
-            sparseCheckout = [
-              "/tools/convert/"
-              "/tools/artifact/"
-              "/tools/freq_corpus/fixtures/ranking/ranking.train.counts.i64"
-              "/tools/freq_corpus/fixtures/ranking/proposal.include.ru.json"
-            ];
-            hash = "sha256-YtSBS4b4cLhTS0mEza8Mv6WDpYyQ7zO1FvpRG9Lkdiw=";
-          }
-        }
-        exec python -P -m tools.convert "$@"
-      '';
-    };
-  };
+  preInstallCheck = ''
+    export LD_LIBRARY_PATH=${lib.getOutput "stubs" cudaPackages.cuda_cudart}/lib/stubs
+  '';
+  versionCheckKeepEnvironment = [ "LD_LIBRARY_PATH" ];
 
   meta = {
     description = "CUDA inference engine for .ninfer model artifacts with an OpenAI-compatible server";
@@ -128,14 +148,11 @@ stdenv.mkDerivation (finalAttrs: {
     changelog = "https://github.com/iamwavecut/ninfer-all/releases/tag/${finalAttrs.version}";
     license = [
       lib.licenses.asl20
-      # cudart i cuBLAS dołączone do wydania
-      lib.licenses.nvidiaCudaRedist
       # statycznie linkowane ffmpeg i dav1d
       lib.licenses.lgpl21Plus
       lib.licenses.bsd2
     ];
     platforms = [ "x86_64-linux" ];
     mainProgram = "ninfer";
-    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
 })

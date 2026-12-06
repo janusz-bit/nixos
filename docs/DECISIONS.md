@@ -26,6 +26,9 @@ user decides something new, add a line here in the same commit.
 - **herdr and orca** (2026-12-03); the Qt skills pack and the `reverse-engineer-anything` and
   `trilium-notes` skills (2026-11-16); the Trilium server (2026-10-22; the app stays on the laptop).
 - **Ternary Bonsai models** (2026-11-10, the looped one on 2026-12-05).
+- **The loop adapter on Qwen4-35B-A3B and its OBLITERATED variant** (2026-12-06): the
+  GSQ-RCO IQ3_S quantization without the loop replaced them; OBLITERATED is out for now.
+- **The prebuilt NInfer release** (2026-12-06): NInfer is built from source.
 - **Agents reading the RPi's logs over SSH** (a separate read-only key, proposed 2026-12-06): not wanted. The user runs commands on the RPi and pastes the output.
 
 ## Stays
@@ -35,7 +38,8 @@ user decides something new, add a line here in the same commit.
 - **T3 Code** on the laptop, and on the RPi behind Tailscale Serve (after several rounds of adding
   and removing it, 2026-11-02 to 2026-11-05).
 - **Snapper:** one daily and one weekly snapshot of `/` and `/home` (2026-12-04).
-- **Local models:** the looped Qwen4-35B-A3B, served on demand (2026-12-05).
+- **Local models:** Qwen4-35B-A3B in the GSQ-RCO IQ3_S quantization, served on demand
+  (2026-12-06).
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
 - **No CPU undervolting** on host `nixos`: the LOQ firmware locks the voltage offsets (tested on
   2026-12-05); GPU clock offsets and power limits remain possible.
