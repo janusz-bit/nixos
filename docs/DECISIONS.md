@@ -26,6 +26,7 @@ user decides something new, add a line here in the same commit.
 - **herdr and orca** (2026-12-03); the Qt skills pack and the `reverse-engineer-anything` and
   `trilium-notes` skills (2026-11-16); the Trilium server (2026-10-22; the app stays on the laptop).
 - **Ternary Bonsai models** (2026-11-10, the looped one on 2026-12-05).
+- **Agents reading the RPi's logs over SSH** (a separate read-only key, proposed 2026-12-06): not wanted. The user runs commands on the RPi and pastes the output.
 
 ## Stays
 
