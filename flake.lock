@@ -40,14 +40,15 @@
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
-        ]
+        ],
+        "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796332649,
-        "narHash": "sha256-pQDpqVHkEw13e7t7LAhgN8C6IlfREuBAiuGwR+IIMrY=",
+        "lastModified": 1796543802,
+        "narHash": "sha256-xl/KT4QnGDGgpWnrhhU8lzMIu7yQLZTPFTMkIHsxYm0=",
         "owner": "janusz-bit",
         "repo": "brulion",
-        "rev": "3fff84a1c5be80ed31bc23be733a5ca0a2e37d8b",
+        "rev": "f68ca06d18726f7e59c8b092a0246ed269965f5f",
         "type": "github"
       },
       "original": {
@@ -697,6 +698,27 @@
         "ub-mode": "ub-mode",
         "ui-ux-pro-max": "ui-ux-pro-max",
         "vercel-agent-skills": "vercel-agent-skills"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "brulion",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795946696,
+        "narHash": "sha256-B/eSq/sL/JDRiuIJ9gm/SbcbWR+e637Rq1VoD1mBy84=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "2218bb2a9ebb59adb5280d7be8e67ac792d26a01",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
       }
     },
     "systems": {
