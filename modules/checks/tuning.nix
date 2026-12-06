@@ -4,7 +4,6 @@
 # moduł też oblewa test), a dla zmian przejętych z CachyOS mierzy efekt.
 #
 # Podtesty:
-# - THP max_ptes_none 409 vs 511 (A/B): rzadkie THP pod presją pamięci,
 # - zRAM 100% vs 50% RAM (A/B): czy nadmiar trafia na swap dyskowy,
 # - DefaultTimeoutStopSec: czas stopu jednostki ignorującej SIGTERM,
 # - kernel.sysrq 244 vs 16 (A/B): Alt+SysRq+R,
@@ -29,62 +28,11 @@
             "kernel.sysrq"
           ] hostCfg.boot.kernel.sysctl
         );
-        max_ptes_none = toString hostCfg.boot.kernel.sysfs.kernel.mm.transparent_hugepage.khugepaged.max_ptes_none;
         zswap_off = builtins.elem "zswap.enabled=0" hostCfg.boot.kernelParams;
         zram = { inherit (hostCfg.zramSwap) algorithm priority memoryPercent; };
         stop = hostCfg.systemd.settings.Manager.DefaultTimeoutStopSec;
         stop_user = hostCfg.systemd.user.settings.Manager.DefaultTimeoutStopSec;
       };
-
-      # N MiB rzadkich THP (1 bajt na 2 MiB, cały czas „gorące”) + D MiB
-      # gęstego bufora (domyślnie D = N); wynik: RSS/Swap obu obszarów.
-      thpProbe = pkgs.writeText "thp-probe.py" ''
-        import ctypes, json, mmap, re, sys
-        MB = 1 << 20
-        HP = 2 * MB
-        N = int(sys.argv[1])
-        D = int(sys.argv[2]) if len(sys.argv) > 2 else N
-
-
-        def addr_of(m):
-            b = (ctypes.c_char * 1).from_buffer(m)
-            a = ctypes.addressof(b)
-            del b
-            return a
-
-
-        def smaps(addr):
-            out, cur = {}, False
-            for line in open("/proc/self/smaps"):
-                m = re.match(r"^([0-9a-f]+)-([0-9a-f]+) ", line)
-                if m:
-                    cur = int(m.group(1), 16) <= addr < int(m.group(2), 16)
-                    continue
-                if cur:
-                    k, v = line.split(":", 1)
-                    if k in ("Rss", "AnonHugePages", "Swap"):
-                        out[k] = int(v.split()[0])
-            return out
-
-
-        flags = mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS
-        sp = mmap.mmap(-1, (N + 2) * MB, flags=flags)
-        base = addr_of(sp)
-        off = (-base) % HP
-        # osobny VMA, żeby rzadki i gęsty obszar się nie scaliły
-        guard = mmap.mmap(-1, 4096, flags=flags, prot=mmap.PROT_READ)
-        sparse = range(off, off + N * MB, HP)
-        for i in sparse:
-            sp[i] = 1
-        de = mmap.mmap(-1, D * MB, flags=flags | mmap.MAP_NORESERVE)
-        for r in range(3):
-            for i in range(0, D * MB, 4096):
-                de[i] = (r + 2) & 255
-                if i % (64 * 4096) == 0:
-                    for j in sparse:
-                        sp[j] = 1
-        print(json.dumps({"sparse": smaps(base + off), "dense": smaps(addr_of(de))}))
-      '';
 
       # Trzyma podaną liczbę MiB anonimowej pamięci (~8:1 kompresowalnej) i czeka.
       memHog = pkgs.writeText "mem-hog.py" ''
@@ -118,9 +66,6 @@
             cores = 2;
           };
           environment.systemPackages = [ pkgs.python3 ];
-          # test-instrumentation.nix: mkDefault 2 (panika przy każdym OOM,
-          # także w memcg) — scenariusz THP bez swapu celowo wywołuje OOM kill.
-          boot.kernel.sysctl."vm.panic_on_oom" = 0;
           users.users.alice = {
             isNormalUser = true;
             linger = true;
@@ -141,9 +86,6 @@
 
           def sh(cmd):
               return machine.succeed(cmd).strip()
-
-          def vmstat(key):
-              return int(sh(f"awk '$1==\"{key}\"{{print $2}}' /proc/vmstat"))
 
           def settle():
               # Po ciężkiej presji wszystkie generacje MGLRU są młodsze niż
@@ -169,8 +111,6 @@
                   got = sh(f"sysctl -n {key}")
                   assert got == val, f"{key}={got}, want {val}"
               assert want["zswap_off"] and sh("cat /sys/module/zswap/parameters/enabled") == "N"
-              assert sh("cat /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none") == want["max_ptes_none"]
-              assert "[always]" in sh("cat /sys/kernel/mm/transparent_hugepage/enabled")
               zram = want["zram"]
               assert f"[{zram['algorithm']}]" in sh("cat /sys/block/zram0/comp_algorithm")
               disksize = int(sh("cat /sys/block/zram0/disksize"))
@@ -205,51 +145,6 @@
               print(f"sysrq=16: {off!r}; sysrq={want['sysctl']['kernel.sysrq']}: {on!r}")
               assert "disabled" in off, off
               assert "disabled" not in on and "Keyboard mode" in on, on
-
-          def thp_probe(max_ptes_none, scenario, props, args):
-              machine.succeed(f"echo {max_ptes_none} > /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none")
-              settle()
-              split, fault = vmstat("thp_underused_split_page"), vmstat("thp_fault_alloc")
-              rc, out = machine.execute(f"systemd-run --scope --quiet {props} python3 ${thpProbe} {args}")
-              r = json.loads(out.splitlines()[-1]) if rc == 0 else {"killed": rc}
-              r["underused_split"] = vmstat("thp_underused_split_page") - split
-              r["thp_alloc"] = vmstat("thp_fault_alloc") - fault
-              print(f"THP {scenario}, max_ptes_none={max_ptes_none}: {r}")
-              return r
-
-          with subtest("THP: 511 vs 409 w trzech scenariuszach presji"):
-              scenarios = {
-                  # memcg 64M ze swapem: reclaim ma co wypchnąć do zRAM
-                  "memcg+swap": (20, "-p MemoryMax=64M", "40"),
-                  # memcg 64M bez swapu: reclaim schodzi do niskich priorytetów
-                  "memcg-noswap": (20, "-p MemoryMax=64M -p MemorySwapMax=0", "40"),
-                  # cała VM: 200 rzadkich, gorących THP + gęste dane ponad RAM
-                  "global": (200, "", f"400 {memtotal * 12 // 10 >> 20}"),
-              }
-              res = {
-                  name: {v: thp_probe(v, name, *cfg[1:]) for v in (511, int(want["max_ptes_none"]))}
-                  for name, cfg in scenarios.items()
-              }
-              new = int(want["max_ptes_none"])
-              for name, (n_thp, _, _) in scenarios.items():
-                  r = res[name]
-                  # warunek wstępny: rzadkie THP naprawdę powstały przy fault
-                  assert r[511]["thp_alloc"] >= n_thp, ("THP nie powstały przy fault", name, r)
-                  assert r[511]["underused_split"] == 0, (name, r)
-              ns = res["memcg-noswap"]
-              # 511: 20 THP po 1 bajcie (~40 MiB) + 40 MiB danych > 64M → OOM kill;
-              # 409: shrinker dzieli rzadkie THP i proces się mieści
-              assert "killed" in ns[511], ns
-              assert "killed" not in ns[new] and ns[new]["underused_split"] >= 10, ns
-              # globalna presja: 511 trzyma ~400 MiB zer w RAM i wypycha zamiast
-              # nich prawdziwe dane; 409 oddaje te strony (zmierzone 400–426 MiB)
-              gl = res["global"]
-              assert gl[new]["underused_split"] >= 100, gl
-              assert gl[511]["dense"]["Swap"] - gl[new]["dense"]["Swap"] >= 200 * 1024, gl
-              # memcg ze swapem: reclaim zwykle kończy się na wysokim priorytecie,
-              # a shrinker skanuje licznik >> priority — przy 409 w 8 z 12
-              # przebiegów 0, w pozostałych 20/20, więc tu bez asercji dla 409
-              no_global_oom("THP")
 
           def disk_swap_kib():
               return int(sh("awk '$1==\"/swapfile\"{print $4}' /proc/swaps"))

@@ -1,10 +1,10 @@
 # Strojenie pamięci i systemd wzorowane na CachyOS (CachyOS-Settings e27ea45,
 # 2026-10-04): zRAM zstd na cały RAM bez zswap, swappiness/page-cluster, limity
-# dirty, THP max_ptes_none 409, SysRq, bez watchdoga NMI, stop jednostek 10 s, oomd.
+# dirty, SysRq, bez watchdoga NMI, stop jednostek 10 s, oomd.
 #
 # Są tu tylko ustawienia z efektem pokazanym w teście VM z kernelem hosta
-# (checks.tuning) albo w journalu hosta; THP 409 i zRAM = RAM na samym laptopie
-# nie były jeszcze mierzone. Pominięte z cachyos-settings:
+# (checks.tuning) albo w journalu hosta; zRAM = RAM na samym laptopie nie był
+# jeszcze mierzony. Pominięte z cachyos-settings:
 # - już domyślne: thp.conf (defer+madvise z CONFIG_CACHY; kernel ma też
 #   watermark_boost 0, compaction_proactiveness 0, MGLRU min_ttl 100 ms),
 #   resolved (włącza go mullvad-vpn), ntsync (gaming/steam.nix), runtime PM
@@ -16,12 +16,14 @@
 #   NVreg_InitializeSystemMemoryAllocations=0 (init_on_alloc i tak zeruje, a
 #   przepadłby wyczyszczony pool NVIDII), blacklist iTCO_wdt (systemd uzbraja
 #   go tylko przy wyłączaniu: RebootWatchdogSec=10min);
+# - niestabilne: thp-shrinker.conf (khugepaged max_ptes_none 409) — w teście
+#   VM przy globalnej presji proces z rzadkimi THP raz się mieścił, a raz ginął
+#   od OOM killa, a na hoście efektu nie zmierzono;
 # - czeka na A/B na hoście: scheduler NVMe kyber, power_save snd_hda_intel;
 # - DefaultTimeoutStartSec=15s: nic tu nie skraca.
 #
 # Sprawdzenie: `nix build -L .#checks.x86_64-linux.tuning` (test VM, A/B
-# każdej zmiany); na hoście `zramctl`, `sysctl vm.swappiness kernel.sysrq`,
-# `cat /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none` (409).
+# każdej zmiany); na hoście `zramctl`, `sysctl vm.swappiness kernel.sysrq`.
 _: {
   flake.modules.nixos.desktop-tuning = _: {
     boot = {
@@ -47,18 +49,6 @@ _: {
         # zrzutów debug (8); domyślne 16 z systemd pozwala tylko na sync.
         "kernel.sysrq" = 244;
       };
-
-      # thp-shrinker.conf z CachyOS. Przy domyślnym 511 shrinker niedopełnionych
-      # THP nigdy nie dzieli (thp_underused()), więc hugepage z jednym gorącym
-      # bajtem trzyma 2 MiB, a pod presją do swapu idą prawdziwe dane. Przy 409
-      # THP z >409 zerowymi podstronami jest dzielony (thp_underused_split_page
-      # w /proc/vmstat); khugepaged składa THP dopiero przy ≥103 zajętych stronach.
-      # Zmierzone w VM (checks.tuning, 200 rzadkich gorących THP): przy 511 400 MiB
-      # zer w RAM i ~1,1 GiB w swapie, przy 409 0,8 MiB i ~0,7 GiB. Przy lekkiej
-      # presji w memcg zwykle bez podziału (0 w 8 z 12 przebiegów): shrinker rusza
-      # dopiero, gdy reclaim się męczy. THP przeskanowane wcześniej przy 511 wypadły
-      # z kolejki deferred split — pełny efekt po restarcie.
-      kernel.sysfs.kernel.mm.transparent_hugepage.khugepaged.max_ptes_none = 409;
     };
 
     # zRAM zstd (priorytet 100 > swap dyskowy -1) na cały RAM jak w CachyOS: przy
