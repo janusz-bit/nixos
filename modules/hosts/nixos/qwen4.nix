@@ -33,8 +33,18 @@
 # KV int8 (perplexity jak bf16 w pomiarach autora silnika, połowa pamięci): na
 # karcie ostatnie 32768 pozycji, reszta okna w przypiętej RAM. Cache prefiksów
 # w RAM 2 GiB zamiast domyślnych 8, które razem z ekspertami zostawiłyby
-# hostowi za mało pamięci. Flagi to `./qwen4.sh` z ~/workspace/bonsai, który
-# słucha na 8084 (własny runtime i kopia wag).
+# hostowi za mało pamięci.
+#
+# Temperatura: 0,9 w myśleniu i 0,6 od pierwszej rundy po </think>
+# (post-thinking sampling NInfer) zamiast domyślnych 1,0 przez całe
+# zapytanie. Pomiar raspy135 (x.com/raspy135/status/2129447779777015836,
+# inna kwantyzacja i silnik): GPQA Diamond 87,88% przy 86,90% oficjalnego
+# BF16 i brak zapętleń w 228 pytaniach; niższa temperatura odpowiedzi ma
+# ograniczać błędy, wyższa w myśleniu jego utykanie. --temperature dotyczy też
+# zapytań bez myślenia (domyślnie 0,7), a temperatura z zapytania klienta
+# wygrywa z obiema flagami; użytą wartość podaje log zapytania w
+# `journalctl -u qwen4`. Pozostałe flagi to `./qwen4.sh` z ~/workspace/bonsai,
+# który słucha na 8084 (własny runtime i kopia wag).
 #
 # Dlaczego na żądanie, a nie stale: działający bez przerwy serwer blokowałby
 # gry i usypianie dGPU.
@@ -162,6 +172,10 @@ _: {
                   "int8"
                   "--host-cache-mib"
                   "2048"
+                  "--temperature"
+                  "0.9"
+                  "--post-thinking-temperature"
+                  "0.6"
                 ];
                 ExecStartPost = lib.getExe waitReady;
                 TimeoutStartSec = "15min";
