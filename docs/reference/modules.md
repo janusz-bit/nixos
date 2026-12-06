@@ -62,7 +62,7 @@ Every `.nix` file under `modules/` (except paths with a `_`-prefixed segment) is
 ## modules/hardware/LOQ-15IRX10/
 
 - **[hardware/LOQ-15IRX10/default.nix](../../modules/hardware/LOQ-15IRX10/default.nix)** (`hardware-LOQ-15IRX10`) · hosts: `nixos` — Sprzęt laptopa Lenovo LOQ 15IRX10: i5-13450HX (Intel UHD Graphics) + RTX 5060 Laptop w PRIME offload (domyślnie iGPU, `nvidia-offload <cmd>` na dGPU), otwarty sterownik NVIDIA z runtime PM i Dynamic Boost, raport nixos-facter.
-- **[hardware/LOQ-15IRX10/thermal.nix](../../modules/hardware/LOQ-15IRX10/thermal.nix)** (`hardware-LOQ-15IRX10-thermal`) · hosts: `nixos` — Limity cieplne CPU laptopa LOQ 15IRX10 (i5-13450HX): długoterminowy limit mocy pakietu PL1 85 -> 60 W i próg throttlingu TCC 97 -> 90 °C, w każdym profilu power-profiles-daemon. Zastępuje undervolting, którego firmware nie pozwala zrobić (OC Lock, MSR 0x194 bit 20; zapis offsetu do MSR 0x150 wraca jako 0 mV). Legion Space też tego nie obchodzi: jego undervolt idzie przez Intel XTU SDK do tego samego MSR 0x150.
+- **[hardware/LOQ-15IRX10/thermal.nix](../../modules/hardware/LOQ-15IRX10/thermal.nix)** (`hardware-LOQ-15IRX10-thermal`) · hosts: `nixos` — Limity cieplne laptopa LOQ 15IRX10, w każdym profilu power-profiles-daemon: CPU (i5-13450HX) długoterminowy limit mocy pakietu PL1 85 -> 60 W i próg throttlingu TCC 97 -> 90 °C, dGPU (RTX 5060 Laptop) maksymalny zegar rdzenia 2300 MHz. Zastępuje undervolting, którego firmware nie pozwala zrobić (OC Lock, MSR 0x194 bit 20; zapis offsetu do MSR 0x150 wraca jako 0 mV). Legion Space też tego nie obchodzi: jego undervolt CPU idzie przez Intel XTU SDK do tego samego MSR 0x150, a „OC” GPU to same offsety zegara (NVAPI).
 
 ## modules/hardware/raspberry-pi-4/
 
