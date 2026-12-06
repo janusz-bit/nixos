@@ -23,9 +23,10 @@
 #
 # Sprawdzenie: w menu Limine „Generation N” → „performance”, po starcie
 # `cat /sys/class/powercap/intel-rapl{,-mmio}:0/constraint_0_power_limit_uw`
-# (oba 85000000), `cat /sys/bus/pci/devices/0000:00:04.0/tcc_offset_degree_celsius`
-# (3), `systemctl status nvidia-clock-limit` (brak jednostki), pod obciążeniem
-# GPU `nvidia-smi --query-gpu=clocks.gr --format=csv` powyżej 2300 MHz.
+# (oba 85000000, także po `powerprofilesctl set performance`),
+# `cat /sys/bus/pci/devices/0000:00:04.0/tcc_offset_degree_celsius` (3),
+# `systemctl status nvidia-clock-limit` (brak jednostki), pod obciążeniem GPU
+# `nvidia-smi --query-gpu=clocks.gr --format=csv` powyżej 2300 MHz.
 _: {
   flake.modules.nixos.nixos-performance = {
     specialisation.performance.configuration.customBot.thermalLimits = {
