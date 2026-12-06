@@ -2,10 +2,10 @@
 # programem, nixos-system z faktami o hoście, brulion z brulion-cli,
 # claude-usage z limitami subskrypcji Claude), ub-mode, skille projektowania
 # UI (web-design-guidelines, ui-ux-pro-max, impeccable z silnikiem tylko dla
-# Claude Code), paczka frontend-design oraz lokalne modele na GPU:
-# dwa warianty Qwen4-35B-A3B z adapterem pętli (looped i looped OBLITERATED,
-# 131072 tokeny) z serwerów NInfer usługi nixos-qwen4; looped jest domyślnym
-# modelem opencode2. Tylko wybór; definicje są w modules/ai/.
+# Claude Code), paczka frontend-design oraz lokalny model na GPU:
+# Qwen4-35B-A3B w kwantyzacji GSQ-RCO IQ3_S (131072 tokeny) z serwera NInfer
+# usługi nixos-qwen4, domyślny model opencode2. Tylko wybór; definicje są
+# w modules/ai/.
 #
 # Sprawdzenie: `nix eval --raw .#nixosConfigurations.nixos.config.environment.etc.\"opencode/opencode.json\".text`.
 _: {
@@ -25,13 +25,12 @@ _: {
         frontend-design.enable = true;
       };
       models = {
-        # Porty NInfer 8086 i 8087 są tylko lokalne (gniazda na 127.0.0.1),
-        # więc nie potrzebują reguły w firewallu ani tailnetu.
-        qwen4-35b-a3b-looped.enable = true;
-        qwen4-35b-a3b-obliterated-looped.enable = true;
+        # Port NInfer 8087 jest tylko lokalny (gniazdo na 127.0.0.1), więc nie
+        # potrzebuje reguły w firewallu ani tailnetu.
+        qwen4-35b-a3b.enable = true;
       };
       opencode.settings = {
-        model = "ninfer-qwen4-looped/qwen4-35b-a3b-looped";
+        model = "ninfer-qwen4/qwen4-35b-a3b";
         update = "disable";
         share = "disabled";
       };
