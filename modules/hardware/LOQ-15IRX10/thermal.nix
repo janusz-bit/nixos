@@ -20,10 +20,15 @@
 # Profil balanced firmware i tak trzyma CPU w ~60 W, więc limit CPU działa
 # głównie w performance (GameMode na czas gry, Fn+Q).
 #
-# Dlaczego tak: profile (platform_profile) nie zmieniają ani limitów RAPL, ani
-# TCC, więc zapis przetrwa Fn+Q i GameMode. CPU bierze mniejszy z limitów MSR
-# (intel-rapl:0) i MMIO (intel-rapl-mmio:0), więc ustawione są oba: MMIO bywał
-# 55, 80 albo 85 W zależnie od tego, kto pisał ostatni, a 55 W to już 88 %.
+# Dlaczego tak: CPU bierze mniejszy z limitów MSR (intel-rapl:0) i MMIO
+# (intel-rapl-mmio:0), więc ustawione są oba: MMIO bywał 55, 80 albo 85 W
+# zależnie od tego, kto pisał ostatni, a 55 W to już 88 %. Wejście w profil
+# performance (platform_profile: power-profiles-daemon, GameMode) każe firmware
+# wpisać do MMIO PL1 80 W i PL2 152 W (zmierzone 2026-12-06; MSR i TCC bez
+# zmian, pozostałe profile niczego nie piszą). Firmware pisze synchronicznie,
+# ok. 4 ms przed zdarzeniem change urządzenia platform-profile, więc reguła
+# udev na to zdarzenie wpisuje PL1 ponownie; PL2 zostaje taki, jaki wybrał
+# firmware.
 # thermald jest wyłączony: z `--adaptive` (hardware-lenovo) wykonuje politykę
 # Intel DPTF z BIOS-u (`thermald --no-daemon --adaptive --loglevel=info`: cele
 # „Performance mode UMA” PL1 85 W, „... DIS” i „Balance” 55 W, tablice PSVT
@@ -57,7 +62,12 @@
 # uśpieniu, hibernacji i zmianie profilu (`powerprofilesctl set …`).
 _: {
   flake.modules.nixos.hardware-LOQ-15IRX10-thermal =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       cfg = config.customBot.thermalLimits;
       raplZones = [
@@ -65,6 +75,21 @@ _: {
         "intel-rapl-mmio:0"
       ];
       packagePowerLimitMicrowatts = toString (cfg.cpuPowerLimitWatts * 1000000);
+      # Ponowny zapis PL1 po zmianie profilu i po wybudzeniu (nagłówek).
+      applyPackagePowerLimit = pkgs.writeShellApplication {
+        name = "apply-package-power-limit";
+        text = lib.concatMapStrings (
+          zone:
+          let
+            limitFile = lib.escapeShellArg "/sys/class/powercap/${zone}/constraint_0_power_limit_uw";
+          in
+          ''
+            if [ -w ${limitFile} ]; then
+              echo ${packagePowerLimitMicrowatts} > ${limitFile}
+            fi
+          ''
+        ) raplZones;
+      };
       nvidiaSmi = lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi";
     in
     {
@@ -105,6 +130,7 @@ _: {
           '') raplZones
           + ''
             ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="proc_thermal_pci", ATTR{tcc_offset_degree_celsius}="${toString cfg.tccOffsetCelsius}"
+            ACTION=="change", SUBSYSTEM=="platform-profile", RUN+="${lib.getExe applyPackagePowerLimit}"
           '';
 
         # Nadpisuje `services.thermald.enable = true` z hardware-lenovo: jego
@@ -136,15 +162,12 @@ _: {
 
         # sleep.target wciągają suspend, hibernate i hybrid-sleep, więc to
         # (preStop sleep-actions) działa po każdym wybudzeniu.
-        powerManagement.resumeCommands =
-          lib.concatMapStrings (zone: ''
-            if [ -w /sys/class/powercap/${zone}/constraint_0_power_limit_uw ]; then
-              echo ${packagePowerLimitMicrowatts} > /sys/class/powercap/${zone}/constraint_0_power_limit_uw
-            fi
-          '') raplZones
-          + lib.optionalString (cfg.gpuMaxClockMhz != null) ''
-            systemctl restart --no-block nvidia-clock-limit.service
-          '';
+        powerManagement.resumeCommands = ''
+          ${lib.getExe applyPackagePowerLimit}
+        ''
+        + lib.optionalString (cfg.gpuMaxClockMhz != null) ''
+          systemctl restart --no-block nvidia-clock-limit.service
+        '';
       };
     };
 }
