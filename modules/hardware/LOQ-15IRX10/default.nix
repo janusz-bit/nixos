@@ -16,6 +16,7 @@
     {
       imports = [
         self.modules.nixos.hardware-lenovo
+        self.modules.nixos.hardware-LOQ-15IRX10-thermal
         # Importuje też common-gpu-intel (sterowniki VA-API/OpenCL iGPU).
         inputs.nixos-hardware.nixosModules.common-cpu-intel
         inputs.nixos-hardware.nixosModules.common-gpu-nvidia
@@ -68,7 +69,28 @@
           # Power Limit ponad bazowe TGP). Nie blokuje D3cold (sprawdzone
           # 2026-09-29, także z monitorem na DisplayPort).
           dynamicBoost.enable = true;
-          package = config.boot.kernelPackages.nvidiaPackages.latest;
+          # Tymczasowe (temporary-fixes.md nr 19): na jądrze 7.3 wątek nv-probe
+          # działa w pustym roocie (nullfs) i nie otwiera
+          # /sys/bus/pci/…/config, więc sterownik < 620.85.02 po cichu wyłącza
+          # RTD3 („Runtime D3 status: Not supported” w
+          # /proc/driver/nvidia/gpus/0000:01:00.0/power) i dGPU nigdy nie
+          # zasypia (~4,5 W w spoczynku). 620.85.02 sprawdza runtime PM bez
+          # tego pliku. Warunek nie cofa sterownika, gdy nixpkgs (input
+          # nix-cachyos-kernel) dogoni tę wersję.
+          package =
+            let
+              inherit (config.boot.kernelPackages) nvidiaPackages;
+            in
+            if lib.versionOlder nvidiaPackages.latest.version "620.85.02" then
+              nvidiaPackages.mkDriver {
+                version = "620.85.02";
+                sha256_64bit = "sha256-fk2KHmkMo9S5vVZQ0ZRQuGTvlw600Kizp038uEOV5TQ=";
+                openSha256 = "sha256-pMAfJikevW482raBJdRBfqMwP9tJemA2znTVJRumPCo=";
+                settingsSha256 = "sha256-FNI2CPrH4Bwde4lHH4jiR8veuZLkz9mzJqnYfRRkMws=";
+                persistencedSha256 = "sha256-VpnStvOPKS7teaUY3enObBuDSaS4F1p71ZyXBV8T8as=";
+              }
+            else
+              nvidiaPackages.latest;
           # Tryb offload i polecenie nvidia-offload włącza common-gpu-nvidia
           # (nixos-hardware).
           prime.intelBusId = "PCI:0:2:0";

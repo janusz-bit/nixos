@@ -39,3 +39,8 @@ user decides something new, add a line here in the same commit.
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
 - **No CPU undervolting** on host `nixos`: the LOQ firmware locks the voltage offsets (tested on
   2026-12-05); GPU clock offsets and power limits remain possible.
+- **Thermal limits instead** (2026-12-06): CPU PL1 60 W with throttling at 90 °C and the dGPU
+  core clock locked at 2300 MHz, chosen to keep at least 90 % of the performance
+  (`hardware-LOQ-15IRX10-thermal`).
+- **Fixes in the base configuration, specialisation `stock` as the boot-menu fallback**
+  (2026-12-06): picked over making a specialisation the default Limine entry.

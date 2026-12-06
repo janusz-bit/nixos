@@ -158,6 +158,32 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `nix build .#nixosConfigurations.raspberry-pi-4.pkgs.python3Packages.lgpio`
   przechodzi; wtedy wrócić do `pkgs.python3.withPackages`.
 
+### 19. Sterownik NVIDIA 620.85.02 — RTD3 na jądrze 7.3
+
+- **Od:** 2026-12-06.
+- **Plik:** `modules/hardware/LOQ-15IRX10/default.nix`
+  (`hardware.nvidia.package` = `nvidiaPackages.mkDriver` 620.85.02, tylko gdy
+  `nvidiaPackages.latest` jest starszy); specjalizacja `stock`
+  (`modules/hosts/nixos/stock.nix`) wraca do sterownika z nixpkgs.
+- **Objaw:** `/proc/driver/nvidia/gpus/0000:01:00.0/power` pokazuje
+  `Runtime D3 status: Not supported` mimo `DynamicPowerManagement: 2`,
+  `runtime_suspended_time` stoi na 0, a RTX 5060 nie wychodzi z D0
+  (~4,5 W w spoczynku). Na 620.73.04 + jądrze 7.3.7.
+- **Przyczyna:** od jądra 7.3 wątki jądra działają w pustym roocie (nullfs),
+  więc `nv_get_pci_sysfs_config()` (wątek `nv-probe`) nie otwiera
+  `/sys/bus/pci/devices/…/config`, a bez tego pliku
+  `nv_dynamic_power_available()` zwraca fałsz i sterownik wyłącza RTD3 przy
+  probe. 620.85.02 sprawdza runtime PM bez tego pliku
+  (`nv_pm_runtime_available`).
+  https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1507 (NVIDIA bug
+  7039712).
+- **Kiedy usunąć:** gdy `nvidiaPackages.latest` w nixpkgs inputu
+  `nix-cachyos-kernel` będzie >= 620.85.02 (warunek w kodzie już wtedy wybiera
+  nixpkgs). Sprawdzenie: `nix eval --raw
+  .#nixosConfigurations.nixos.config.boot.kernelPackages.nvidiaPackages.latest.version`;
+  usunąć `mkDriver`, wrócić do `nvidiaPackages.latest`, `mkForce`
+  w specjalizacji `stock` też stanie się zbędny.
+
 ## Zamknięte
 
 - **nix-update — kopia flake'a przez `nix flake archive` (wpis 16)** —
