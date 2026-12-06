@@ -48,7 +48,7 @@
 
 cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
   pname = "ninfer";
-  version = "2026-12-06.3";
+  version = "2026-12-06.4";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -57,7 +57,7 @@ cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
     owner = "iamwavecut";
     repo = "ninfer-all";
     tag = finalAttrs.version;
-    hash = "sha256-0hC0ZJYwRoZSXpsqnT+6qgoPtpFrXaeHsVacly6lEj8=";
+    hash = "sha256-Lce/bauMKVx1Nel7M2bdjxfM/jyuLnbSBYztFhGRyQ0=";
   };
 
   mediaSources = linkFarm "ninfer-media-sources" [
