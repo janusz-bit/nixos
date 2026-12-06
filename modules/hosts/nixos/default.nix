@@ -26,6 +26,7 @@
         self.modules.nixos.nixos-disko
         self.modules.nixos.nixos-snapper
         self.modules.nixos.nixos-stock
+        self.modules.nixos.nixos-performance
         self.modules.nixos.base-agenix
         self.modules.nixos.base-ssh-lan
         self.modules.nixos.nixos-ssh

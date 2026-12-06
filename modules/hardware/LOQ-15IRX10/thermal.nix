@@ -20,9 +20,16 @@
 # Profil balanced firmware i tak trzyma CPU w ~60 W, więc limit CPU działa
 # głównie w performance (GameMode na czas gry, Fn+Q).
 #
-# Dlaczego tak: profile (platform_profile) nie zmieniają ani limitów RAPL w MSR,
-# ani TCC, więc zapis przetrwa Fn+Q i GameMode; CPU bierze mniejszy z limitów
-# MSR (intel-rapl:0) i MMIO (intel-rapl-mmio:0, 80 W), stąd wystarczy MSR.
+# Dlaczego tak: profile (platform_profile) nie zmieniają ani limitów RAPL, ani
+# TCC, więc zapis przetrwa Fn+Q i GameMode. CPU bierze mniejszy z limitów MSR
+# (intel-rapl:0) i MMIO (intel-rapl-mmio:0), więc ustawione są oba: MMIO bywał
+# 55, 80 albo 85 W zależnie od tego, kto pisał ostatni, a 55 W to już 88 %.
+# thermald jest wyłączony: z `--adaptive` (hardware-lenovo) wykonuje politykę
+# Intel DPTF z BIOS-u (`thermald --no-daemon --adaptive --loglevel=info`: cele
+# „Performance mode UMA” PL1 85 W, „... DIS” i „Balance” 55 W, tablice PSVT
+# tną do 35-50 W przy gorących czujnikach SEN3/SEN5) i przy każdym starcie oraz
+# zmianie warunków nadpisuje oba limity (sprawdzone: 60 W -> 85 W kilka sekund
+# po `systemctl restart thermald`). Temperaturę rdzenia trzyma tu TCC 90 °C.
 # Atrybuty lenovo-wmi-other (ppt_pl1_spl, cpu_temp, gpu_nv_ctgp, gpu_temp)
 # działają tylko w profilu custom, którego power-profiles-daemon nie obsługuje.
 # PL2 zostaje fabryczne: krótki boost trzyma TCC. Na GPU limit zegara zamiast
@@ -37,8 +44,13 @@
 # GPU też ponawiają, bo nie sprawdzono, czy sterownik odtwarza ją po uśpieniu
 # (RTD3 nie działało w czasie pomiaru, więc runtime D3 też nie był testowany).
 #
-# Sprawdzenie: `sudo cat /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw`
-# (60000000), `cat /sys/bus/pci/devices/0000:00:04.0/tcc_offset_degree_celsius`
+# Wartości wyżej są domyślne (opcje customBot.thermalLimits.*): specjalizacja
+# performance (hosts/nixos/performance.nix) podnosi PL1 do 85 W, przywraca
+# fabryczne TCC i zdejmuje blokadę zegara GPU, a `stock` wyłącza moduł
+# i zostawia limity firmware z thermald.
+#
+# Sprawdzenie: `cat /sys/class/powercap/intel-rapl{,-mmio}:0/constraint_0_power_limit_uw`
+# (oba 60000000), `systemctl is-active thermald` (inactive), `cat /sys/bus/pci/devices/0000:00:04.0/tcc_offset_degree_celsius`
 # (10), `systemctl status nvidia-clock-limit` i pod obciążeniem GPU
 # `nvidia-smi --query-gpu=clocks.gr --format=csv` (najwyżej 2300 MHz; bez
 # blokady ok. 2500; `-q -d PERFORMANCE` blokady nie pokazuje); także po
@@ -47,35 +59,62 @@ _: {
   flake.modules.nixos.hardware-LOQ-15IRX10-thermal =
     { config, lib, ... }:
     let
-      raplPackageLimit = "/sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw";
-      packagePowerLimitMicrowatts = toString (60 * 1000000);
-      # Tjmax tego CPU to 100 °C; offset 10 = throttling od 90 °C
-      # (fabrycznie 3, czyli 97 °C).
-      tccOffsetCelsius = "10";
-      gpuMaxClockMhz = "2300";
+      cfg = config.customBot.thermalLimits;
+      raplZones = [
+        "intel-rapl:0"
+        "intel-rapl-mmio:0"
+      ];
+      packagePowerLimitMicrowatts = toString (cfg.cpuPowerLimitWatts * 1000000);
       nvidiaSmi = lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi";
     in
     {
-      # Wyłącza je specjalizacja stock (hosts/nixos/stock.nix).
-      options.customBot.thermalLimits.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Limity cieplne CPU i dGPU laptopa LOQ 15IRX10 (PL1, TCC, zegar GPU).";
+      # Wyłącza je specjalizacja stock (hosts/nixos/stock.nix), wartości
+      # podnosi specjalizacja performance (hosts/nixos/performance.nix).
+      options.customBot.thermalLimits = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Limity cieplne CPU i dGPU laptopa LOQ 15IRX10 (PL1, TCC, zegar GPU).";
+        };
+        cpuPowerLimitWatts = lib.mkOption {
+          type = lib.types.ints.between 15 162;
+          default = 60;
+          description = "Długoterminowy limit mocy pakietu CPU (PL1, RAPL MSR i MMIO) w watach; fabrycznie 85, PL2 162.";
+        };
+        tccOffsetCelsius = lib.mkOption {
+          type = lib.types.ints.between 0 63;
+          # Tjmax tego CPU to 100 °C; offset 10 = throttling od 90 °C
+          # (fabrycznie 3, czyli 97 °C).
+          default = 10;
+          description = "Offset TCC: throttling CPU od (100 - offset) °C.";
+        };
+        gpuMaxClockMhz = lib.mkOption {
+          type = lib.types.nullOr lib.types.ints.positive;
+          default = 2300;
+          description = "Maksymalny zegar rdzenia dGPU (nvidia-smi --lock-gpu-clocks) w MHz; null = bez blokady.";
+        };
       };
 
-      config = lib.mkIf config.customBot.thermalLimits.enable {
+      config = lib.mkIf cfg.enable {
         # Reguły udev zamiast tmpfiles: pliki pojawiają się dopiero po
         # załadowaniu intel_rapl_msr i związaniu proc_thermal_pci, a tmpfiles z
         # `w-` po cichu pominąłby brakującą ścieżkę.
-        services.udev.extraRules = ''
-          ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl:0", ATTR{constraint_0_power_limit_uw}="${packagePowerLimitMicrowatts}"
-          ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="proc_thermal_pci", ATTR{tcc_offset_degree_celsius}="${tccOffsetCelsius}"
-        '';
+        services.udev.extraRules =
+          lib.concatMapStrings (zone: ''
+            ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="${zone}", ATTR{constraint_0_power_limit_uw}="${packagePowerLimitMicrowatts}"
+          '') raplZones
+          + ''
+            ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="proc_thermal_pci", ATTR{tcc_offset_degree_celsius}="${toString cfg.tccOffsetCelsius}"
+          '';
+
+        # Nadpisuje `services.thermald.enable = true` z hardware-lenovo: jego
+        # polityka DPTF przestawia limity RAPL ustawione wyżej (nagłówek).
+        services.thermald.enable = lib.mkForce false;
 
         # Dolna granica 0: w spoczynku karta dalej schodzi do najniższego zegara.
         # Sterownik nvidia ładuje udev, więc przy starcie /dev/nvidia* może
         # jeszcze nie istnieć: stąd ponawianie.
-        systemd.services.nvidia-clock-limit = {
+        systemd.services.nvidia-clock-limit = lib.mkIf (cfg.gpuMaxClockMhz != null) {
           description = "Limit zegara rdzenia dGPU NVIDIA";
           wantedBy = [ "multi-user.target" ];
           after = [ "systemd-modules-load.service" ];
@@ -84,7 +123,7 @@ _: {
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = "${nvidiaSmi} --lock-gpu-clocks=0,${gpuMaxClockMhz}";
+            ExecStart = "${nvidiaSmi} --lock-gpu-clocks=0,${toString cfg.gpuMaxClockMhz}";
             ExecStop = "${nvidiaSmi} --reset-gpu-clocks";
             Restart = "on-failure";
             RestartSec = 5;
@@ -97,12 +136,15 @@ _: {
 
         # sleep.target wciągają suspend, hibernate i hybrid-sleep, więc to
         # (preStop sleep-actions) działa po każdym wybudzeniu.
-        powerManagement.resumeCommands = ''
-          if [ -w ${raplPackageLimit} ]; then
-            echo ${packagePowerLimitMicrowatts} > ${raplPackageLimit}
-          fi
-          systemctl restart --no-block nvidia-clock-limit.service
-        '';
+        powerManagement.resumeCommands =
+          lib.concatMapStrings (zone: ''
+            if [ -w /sys/class/powercap/${zone}/constraint_0_power_limit_uw ]; then
+              echo ${packagePowerLimitMicrowatts} > /sys/class/powercap/${zone}/constraint_0_power_limit_uw
+            fi
+          '') raplZones
+          + lib.optionalString (cfg.gpuMaxClockMhz != null) ''
+            systemctl restart --no-block nvidia-clock-limit.service
+          '';
       };
     };
 }

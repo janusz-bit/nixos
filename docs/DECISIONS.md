@@ -29,6 +29,7 @@ user decides something new, add a line here in the same commit.
 - **The loop adapter on Qwen4-35B-A3B and its OBLITERATED variant** (2026-12-06): the
   GSQ-RCO IQ3_S quantization without the loop replaced them; OBLITERATED is out for now.
 - **The prebuilt NInfer release** (2026-12-06): NInfer is built from source.
+- **thermald on host `nixos`** (2026-12-06): its adaptive Intel DPTF policy overrode the measured static limits (PL1 60 W, TCC 90 °C); the user chose the static limits. It stays on in specialisation `stock`.
 - **Agents reading the RPi's logs over SSH** (a separate read-only key, proposed 2026-12-06): not wanted. The user runs commands on the RPi and pastes the output.
 
 ## Stays
@@ -46,5 +47,7 @@ user decides something new, add a line here in the same commit.
 - **Thermal limits instead** (2026-12-06): CPU PL1 60 W with throttling at 90 °C and the dGPU
   core clock locked at 2300 MHz, chosen to keep at least 90 % of the performance
   (`hardware-LOQ-15IRX10-thermal`).
+- **Specialisation `performance` for gaming** (2026-12-06): PL1 85 W, factory TCC, no dGPU clock
+  lock, thermald off; the base keeps the thermal limits (there is no undervolting to switch to).
 - **Fixes in the base configuration, specialisation `stock` as the boot-menu fallback**
   (2026-12-06): picked over making a specialisation the default Limine entry.

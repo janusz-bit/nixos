@@ -13,13 +13,28 @@
 # `sudo "$(nix build --no-link --print-out-paths nixpkgs#scx.rustscheds)/bin/scx_lavd"`
 # (Ctrl+C wraca do BORE).
 #
-# Sprawdzenie: `uname -r` kończy się na -cachyos.
+# Domyślne linux-cachyos z repozytoriów CachyOS ma EEVDF bez BORE
+# (`_cpusched=cachyos` w PKGBUILD), poza tym ten sam config i łatki co ten
+# wariant (nix-cachyos-kernel, ta sama wersja i config CachyOS). A/B w grze bez
+# przebudowy: `sudo sysctl kernel.sched_bore=0` (EEVDF), `=1` wraca do BORE.
+#
+# Profilowanie alokacji pamięci: common-config z nixpkgs włącza
+# MEM_ALLOC_PROFILING z ENABLED_BY_DEFAULT (CachyOS ma je wyłączone), więc
+# każda alokacja strony i slab dopisuje licznik /proc/allocinfo, a page_ext
+# zajmuje pamięć na każdą stronę. `never` wyłącza je przed alokacją page_ext
+# i blokuje włączenie w biegu; wyłączenie w configu wymagałoby przebudowy.
+#
+# Sprawdzenie: `uname -r` kończy się na -cachyos, `cat /proc/sys/vm/mem_profiling`
+# daje 0 (zapis odmawia).
 { inputs, ... }:
 {
   flake.modules.nixos.desktop-kernel =
     { pkgs, ... }:
     {
       nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
-      boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-bore-lto-x86_64-v3;
+      boot = {
+        kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-bore-lto-x86_64-v3;
+        kernelParams = [ "sysctl.vm.mem_profiling=never" ];
+      };
     };
 }
