@@ -184,6 +184,27 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   usunąć `mkDriver`, wrócić do `nvidiaPackages.latest`, `mkForce`
   w specjalizacji `stock` też stanie się zbędny.
 
+### 20. KWin — `KWIN_RENDER_NODES` tylko z iGPU
+
+- **Od:** 2026-12-06.
+- **Plik:** `modules/hardware/LOQ-15IRX10/default.nix`
+  (`environment.sessionVariables.KWIN_RENDER_NODES` = `/dev/igpu-render`,
+  symlink z reguły udev dla `0000:00:02.0`).
+- **Objaw:** przy `Runtime D3 status: Enabled (fine-grained)` dGPU i tak stoi
+  w D0: `power/runtime_usage` = 1, `runtime_suspended_time` = 0, a
+  `nvidia-smi` pokazuje `kwin_wayland` (C+G, 7 MiB) bez żadnego ekranu na dGPU.
+  Zatrzymanie `nvidia-powerd` i zdjęcie blokady zegara nic nie zmieniają.
+- **Przyczyna:** od Plasmy 6.7 `GpuManager::scanForRenderDevices()` otwiera
+  render node'y wszystkich GPU i tworzy na nich `EglDisplay` i `VulkanDevice`;
+  `KWIN_RENDER_NODES` (lista rozdzielana `:`) ogranicza to do podanych.
+  https://bugs.kde.org/show_bug.cgi?id=521914 ,
+  https://bugs.kde.org/show_bug.cgi?id=521814
+- **Kiedy usunąć:** gdy KWin przestanie trzymać kontekst na dGPU bez ekranu.
+  Sprawdzenie: usunąć zmienną (symlink może zostać), przebudować, zalogować
+  się ponownie; po kilkunastu sekundach bez gier
+  `cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status` musi dać
+  `suspended`.
+
 ## Zamknięte
 
 - **nix-update — kopia flake'a przez `nix flake archive` (wpis 16)** —

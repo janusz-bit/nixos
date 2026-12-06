@@ -36,9 +36,21 @@
       # z power/control = on (domyślne PCI), więc nigdy nie zasypiało (D3cold).
       # Jak 71-nvidia.rules z CachyOS: także przy coldplug ("add"), gdy
       # sterownik jest już zbindowany.
+      # Druga reguła: stała nazwa render node'a iGPU (prime.intelBusId) dla
+      # KWIN_RENDER_NODES niżej; renderD128/129 zależą od kolejności ładowania
+      # sterowników, a ścieżka by-path ma dwukropki, którymi KWin rozdziela listę.
       services.udev.extraRules = lib.mkIf config.hardware.nvidia.powerManagement.finegrained ''
         ACTION=="add|bind", SUBSYSTEM=="pci", DRIVERS=="nvidia", ATTR{vendor}=="0x10de", ATTR{class}=="0x03[0-9]*", TEST=="power/control", ATTR{power/control}="auto"
+        SUBSYSTEM=="drm", KERNEL=="renderD*", KERNELS=="0000:00:02.0", SYMLINK+="igpu-render"
       '';
+
+      # Tymczasowe (temporary-fixes.md nr 20): od Plasmy 6.7 GpuManager KWin
+      # otwiera render node'y wszystkich GPU i trzyma na dGPU kontekst EGL/Vulkan
+      # (`nvidia-smi`: kwin_wayland C+G 7 MiB), więc runtime_usage stoi na 1 i
+      # dGPU nie zasypia mimo działającego RTD3. Tylko render node iGPU; węzły
+      # KMS obu kart KWin otwiera dalej (KWIN_DRM_DEVICES nieustawione), ale
+      # ekranu na wyjściu dGPU (HDMI) z tym ograniczeniem nie sprawdzano.
+      environment.sessionVariables.KWIN_RENDER_NODES = lib.mkIf config.hardware.nvidia.powerManagement.finegrained "/dev/igpu-render";
 
       hardware = {
         facter = {
