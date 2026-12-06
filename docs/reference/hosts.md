@@ -6,7 +6,7 @@ Declared in the host registry (`modules/hosts/registry.nix`); each host is `nixo
 
 | Host | Platform | CI build on `v*` tags | Modules |
 |---|---|---|---|
-| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 57 |
+| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 58 |
 | [`raspberry-pi-4`](#raspberry-pi-4) | `aarch64-linux` | yes | 36 |
 | [`wsl`](#wsl) | `x86_64-linux` | yes | 16 |
 
@@ -73,6 +73,7 @@ flowchart LR
   gaming --> gaming_dbd[gaming-dbd]
   gaming --> gaming_thedarkmod[gaming-thedarkmod]
   hardware_LOQ_15IRX10 --> hardware_lenovo[hardware-lenovo]
+  hardware_LOQ_15IRX10 --> hardware_LOQ_15IRX10_thermal[hardware-LOQ-15IRX10-thermal]
 ```
 
 - `ai` — [ai/default.nix](../../modules/ai/default.nix)
@@ -121,6 +122,7 @@ flowchart LR
 - `gaming-steam` — [gaming/steam.nix](../../modules/gaming/steam.nix)
 - `gaming-thedarkmod` — [gaming/thedarkmod.nix](../../modules/gaming/thedarkmod.nix)
 - `hardware-LOQ-15IRX10` — [hardware/LOQ-15IRX10/default.nix](../../modules/hardware/LOQ-15IRX10/default.nix)
+- `hardware-LOQ-15IRX10-thermal` — [hardware/LOQ-15IRX10/thermal.nix](../../modules/hardware/LOQ-15IRX10/thermal.nix)
 - `hardware-lenovo` — [hardware/lenovo.nix](../../modules/hardware/lenovo.nix)
 - `nixos` — [hosts/nixos/default.nix](../../modules/hosts/nixos/default.nix)
 - `nixos-ai` — [hosts/nixos/ai.nix](../../modules/hosts/nixos/ai.nix)

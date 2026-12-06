@@ -16,6 +16,7 @@
     {
       imports = [
         self.modules.nixos.hardware-lenovo
+        self.modules.nixos.hardware-LOQ-15IRX10-thermal
         # Importuje też common-gpu-intel (sterowniki VA-API/OpenCL iGPU).
         inputs.nixos-hardware.nixosModules.common-cpu-intel
         inputs.nixos-hardware.nixosModules.common-gpu-nvidia
