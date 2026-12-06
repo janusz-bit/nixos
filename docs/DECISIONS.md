@@ -1,0 +1,40 @@
+# Decisions
+
+What the user already tried in this flake and took out, and what stays. Read it before proposing
+any of it again; reopen a topic only when the user does. Dates are the commits (`git log`). When the
+user decides something new, add a line here in the same commit.
+
+## Taken out
+
+- **Notifications from agents to the phone or Matrix.** claude-notify through Hermes and Matrix
+  (removed 2026-11-05); the Hermes agent and the Matrix server (2026-11-13; bringing Matrix back for
+  agents was asked for and withdrawn on 2026-11-21); ntfy on the
+  RPi (2026-11-20); picoclaw (tried and reverted before a merge, 2026-11-19). Brulion now delivers notifications
+  from AI agents.
+- **Own Nix binary caches.** The tailnet cache on the RPi (2026-11-26), the own `janusz-bit`
+  cachix (2026-12-04), `nixos-raspberrypi.cachix.org` (2026-12-04), `attic.xuyh0120.win`
+  (2026-10-16), the numtide cache (2026-10-20). Attic inside the tailnet was asked about on
+  2026-11-26 and is not in the config.
+- **Publishing from the RPi to the internet.** Cloudflare Tunnel and ttyd (2026-11-06): every
+  service is reached only through the tailnet (Tailscale Serve). The home network is behind CGNAT
+  with no inbound ports, so headscale cannot run at home.
+- **impermanence** (asked for and withdrawn on 2026-11-18): fewer Btrfs snapshots instead.
+- **Home Manager**: asked about on 2026-10-30 and 2026-11-08; the flake stays without it, agents'
+  skills and models go through the `ai.*` modules.
+- **The offline installer ISO** (2026-11-05).
+- **THP `max_ptes_none` tuning** and its VM test (2026-12-06).
+- **herdr and orca** (2026-12-03); the Qt skills pack and the `reverse-engineer-anything` and
+  `trilium-notes` skills (2026-11-16); the Trilium server (2026-10-22; the app stays on the laptop).
+- **Ternary Bonsai models** (2026-11-10, the looped one on 2026-12-05).
+
+## Stays
+
+- **The tailnet:** every device reaches every device (ACL, 2026-11-06); RPi services listen on
+  localhost and are published to the tailnet through `customBot.tailscaleServe`.
+- **T3 Code** on the laptop, and on the RPi behind Tailscale Serve (after several rounds of adding
+  and removing it, 2026-11-02 to 2026-11-05).
+- **Snapper:** one daily and one weekly snapshot of `/` and `/home` (2026-12-04).
+- **Local models:** the looped Qwen4-35B-A3B, served on demand (2026-12-05).
+- **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
+- **No CPU undervolting** on host `nixos`: the LOQ firmware locks the voltage offsets (tested on
+  2026-12-05); GPU clock offsets and power limits remain possible.
