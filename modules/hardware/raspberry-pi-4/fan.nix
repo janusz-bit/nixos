@@ -14,7 +14,21 @@ _: {
   flake.modules.nixos.hardware-raspberry-pi-4-fan =
     { pkgs, ... }:
     let
-      python = pkgs.python3.withPackages (ps: [ ps.rpi-lgpio ]);
+      # SWIG >= 4.3 nie ma już makr PyInt_*/PyString_* z Pythona 2, których
+      # używa interfejs lgpio.i, więc moduł się nie kompiluje
+      # (temporary-fixes.md nr 18).
+      python = pkgs.python3.override {
+        packageOverrides = _: prev: {
+          lgpio = prev.lgpio.overridePythonAttrs {
+            postPatch = ''
+              substituteInPlace PY_LGPIO/lgpio.i \
+                --replace-fail PyInt_ PyLong_ \
+                --replace-fail PyString_FromString PyUnicode_FromString
+            '';
+          };
+        };
+      };
+      pythonWithLgpio = python.withPackages (ps: [ ps.rpi-lgpio ]);
     in
     {
       systemd.services.pwm-fan = {
@@ -24,7 +38,7 @@ _: {
         # brakuje węzła system/ (temporary-fixes.md nr 7).
         environment.RPI_LGPIO_REVISION = "0xc03114"; # RPi4B Rev 1.4
         serviceConfig = {
-          ExecStart = "${python.interpreter} ${./_fan/pwm_fan.py}";
+          ExecStart = "${pythonWithLgpio.interpreter} ${./_fan/pwm_fan.py}";
           Restart = "always";
           RestartSec = "10";
           # lgpio tworzy w katalogu roboczym kolejki .lgd-nfy*; bez tego

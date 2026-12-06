@@ -140,6 +140,24 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
 - **Kiedy usunąć:** gdy overlay Chaotic-Nyx przestanie używać aliasu;
   wróć do `pkgs.proton-cachyos-bin_x86_64_v3` (ewaluacja bez ostrzeżenia).
 
+### 18. Wentylator RPi — lgpio (Python) nie kompiluje się ze SWIG >= 4.3
+
+- **Od:** 2026-12-06.
+- **Plik:** `modules/hardware/raspberry-pi-4/fan.nix` (`packageOverrides`
+  z `postPatch` dla `lgpio` w Pythonie usługi `pwm-fan`).
+- **Objaw:** `python3.14-lgpio-0.2.2` pada na `implicit declaration of
+  function 'PyInt_Check'` (także `PyInt_FromLong`, `PyString_FromString`)
+  w `lgpio_wrap.c`, więc system RPi się nie buduje.
+- **Przyczyna:** `PY_LGPIO/lgpio.i` (joan2937/lg, także na master) używa
+  w typemapach funkcji `PyInt_*` i `PyString_FromString` z Pythona 2; SWIG
+  do 4.2 dawał dla nich makra zgodności, nowszy (nixpkgs ma 4.5.1) już nie.
+  Obejście: podmiana na `PyLong_*` i `PyUnicode_FromString` w `lgpio.i`
+  przed `swig -python` (te same odpowiedniki, co dawne makra).
+- **Kiedy usunąć:** gdy nixpkgs `python3Packages.lgpio` zbuduje się sam
+  (poprawka w nixpkgs albo nowe wydanie lg bez `PyInt_`). Sprawdzenie:
+  `nix build .#nixosConfigurations.raspberry-pi-4.pkgs.python3Packages.lgpio`
+  przechodzi; wtedy wrócić do `pkgs.python3.withPackages`.
+
 ## Zamknięte
 
 - **nix-update — kopia flake'a przez `nix flake archive` (wpis 16)** —
