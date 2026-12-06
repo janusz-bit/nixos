@@ -56,44 +56,53 @@ _: {
       nvidiaSmi = lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi";
     in
     {
-      # Reguły udev zamiast tmpfiles: pliki pojawiają się dopiero po
-      # załadowaniu intel_rapl_msr i związaniu proc_thermal_pci, a tmpfiles z
-      # `w-` po cichu pominąłby brakującą ścieżkę.
-      services.udev.extraRules = ''
-        ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl:0", ATTR{constraint_0_power_limit_uw}="${packagePowerLimitMicrowatts}"
-        ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="proc_thermal_pci", ATTR{tcc_offset_degree_celsius}="${tccOffsetCelsius}"
-      '';
-
-      # Dolna granica 0: w spoczynku karta dalej schodzi do najniższego zegara.
-      # Sterownik nvidia ładuje udev, więc przy starcie /dev/nvidia* może
-      # jeszcze nie istnieć: stąd ponawianie.
-      systemd.services.nvidia-clock-limit = {
-        description = "Limit zegara rdzenia dGPU NVIDIA";
-        wantedBy = [ "multi-user.target" ];
-        after = [ "systemd-modules-load.service" ];
-        startLimitIntervalSec = 120;
-        startLimitBurst = 10;
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          ExecStart = "${nvidiaSmi} --lock-gpu-clocks=0,${gpuMaxClockMhz}";
-          ExecStop = "${nvidiaSmi} --reset-gpu-clocks";
-          Restart = "on-failure";
-          RestartSec = 5;
-          NoNewPrivileges = true;
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          PrivateTmp = true;
-        };
+      # Wyłącza je specjalizacja stock (hosts/nixos/stock.nix).
+      options.customBot.thermalLimits.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Limity cieplne CPU i dGPU laptopa LOQ 15IRX10 (PL1, TCC, zegar GPU).";
       };
 
-      # sleep.target wciągają suspend, hibernate i hybrid-sleep, więc to
-      # (preStop sleep-actions) działa po każdym wybudzeniu.
-      powerManagement.resumeCommands = ''
-        if [ -w ${raplPackageLimit} ]; then
-          echo ${packagePowerLimitMicrowatts} > ${raplPackageLimit}
-        fi
-        systemctl restart --no-block nvidia-clock-limit.service
-      '';
+      config = lib.mkIf config.customBot.thermalLimits.enable {
+        # Reguły udev zamiast tmpfiles: pliki pojawiają się dopiero po
+        # załadowaniu intel_rapl_msr i związaniu proc_thermal_pci, a tmpfiles z
+        # `w-` po cichu pominąłby brakującą ścieżkę.
+        services.udev.extraRules = ''
+          ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl:0", ATTR{constraint_0_power_limit_uw}="${packagePowerLimitMicrowatts}"
+          ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="proc_thermal_pci", ATTR{tcc_offset_degree_celsius}="${tccOffsetCelsius}"
+        '';
+
+        # Dolna granica 0: w spoczynku karta dalej schodzi do najniższego zegara.
+        # Sterownik nvidia ładuje udev, więc przy starcie /dev/nvidia* może
+        # jeszcze nie istnieć: stąd ponawianie.
+        systemd.services.nvidia-clock-limit = {
+          description = "Limit zegara rdzenia dGPU NVIDIA";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "systemd-modules-load.service" ];
+          startLimitIntervalSec = 120;
+          startLimitBurst = 10;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${nvidiaSmi} --lock-gpu-clocks=0,${gpuMaxClockMhz}";
+            ExecStop = "${nvidiaSmi} --reset-gpu-clocks";
+            Restart = "on-failure";
+            RestartSec = 5;
+            NoNewPrivileges = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+          };
+        };
+
+        # sleep.target wciągają suspend, hibernate i hybrid-sleep, więc to
+        # (preStop sleep-actions) działa po każdym wybudzeniu.
+        powerManagement.resumeCommands = ''
+          if [ -w ${raplPackageLimit} ]; then
+            echo ${packagePowerLimitMicrowatts} > ${raplPackageLimit}
+          fi
+          systemctl restart --no-block nvidia-clock-limit.service
+        '';
+      };
     };
 }
