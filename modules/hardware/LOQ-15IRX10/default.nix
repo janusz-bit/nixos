@@ -12,7 +12,12 @@
 { inputs, self, ... }:
 {
   flake.modules.nixos.hardware-LOQ-15IRX10 =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       imports = [
         self.modules.nixos.hardware-lenovo
@@ -44,15 +49,38 @@
         SUBSYSTEM=="drm", KERNEL=="renderD*", KERNELS=="0000:00:02.0", SYMLINK+="igpu-render"
       '';
 
-      # Tymczasowe (temporary-fixes.md nr 20): od Plasmy 6.7 GpuManager KWin
-      # otwiera render node'y wszystkich GPU i trzyma na dGPU kontekst EGL/Vulkan
-      # (`nvidia-smi`: kwin_wayland C+G 7 MiB), więc runtime_usage stoi na 1 i
-      # dGPU nie zasypia mimo działającego RTD3. Tylko render node iGPU; węzły
-      # KMS obu kart KWin otwiera dalej (KWIN_DRM_DEVICES nieustawione), ale
-      # ekranu na wyjściu dGPU (HDMI) z tym ograniczeniem nie sprawdzano.
-      environment.sessionVariables.KWIN_RENDER_NODES = lib.mkIf (
-        config.hardware.nvidia.powerManagement.finegrained && config.customBot.kwinIgpuRenderOnly
-      ) "/dev/igpu-render";
+      environment = {
+        # Tymczasowe (temporary-fixes.md nr 20): od Plasmy 6.7 GpuManager KWin
+        # otwiera render node'y wszystkich GPU i trzyma na dGPU kontekst EGL/Vulkan
+        # (`nvidia-smi`: kwin_wayland C+G 7 MiB), więc runtime_usage stoi na 1 i
+        # dGPU nie zasypia mimo działającego RTD3. Tylko render node iGPU; węzły
+        # KMS obu kart KWin otwiera dalej (KWIN_DRM_DEVICES nieustawione), ale
+        # ekranu na wyjściu dGPU (HDMI) z tym ograniczeniem nie sprawdzano.
+        sessionVariables.KWIN_RENDER_NODES = lib.mkIf (
+          config.hardware.nvidia.powerManagement.finegrained && config.customBot.kwinIgpuRenderOnly
+        ) "/dev/igpu-render";
+
+        # Nakładka na `nvidia-offload` z nixpkgs (hiPrio wygrywa ze skryptem
+        # modułu nvidia): wyłącza VK_LAYER_MESA_device_select, która stoi nad
+        # VK_LAYER_NV_optimus, ignoruje __NV_PRIME_RENDER_OFFLOAD i cofa iGPU
+        # (domyślne urządzenie Waylanda / boot_vga) na indeks Vulkan 0 (jak
+        # w gaming/steam.nix i gaming/gamemode.nix).
+        systemPackages = lib.optional config.hardware.nvidia.prime.offload.enableOffloadCmd (
+          lib.hiPrio (
+            pkgs.writeShellApplication {
+              name = config.hardware.nvidia.prime.offload.offloadCmdMainProgram;
+              text = ''
+                export __NV_PRIME_RENDER_OFFLOAD=1
+                export __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0
+                export __GLX_VENDOR_LIBRARY_NAME=nvidia
+                export __VK_LAYER_NV_optimus=NVIDIA_only
+                export NODEVICE_SELECT=1
+                exec "$@"
+              '';
+            }
+          )
+        );
+      };
 
       hardware = {
         facter = {

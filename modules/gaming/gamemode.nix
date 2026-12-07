@@ -48,10 +48,15 @@ _: {
       };
 
       # PRIME render offload dla gier: GLX i Vulkan na dGPU NVIDII.
+      # NODEVICE_SELECT=1 wyłącza VK_LAYER_MESA_device_select, która stoi nad
+      # VK_LAYER_NV_optimus, ignoruje __NV_PRIME_RENDER_OFFLOAD i cofa iGPU
+      # (domyślne urządzenie Waylanda / boot_vga) na indeks Vulkan 0 (jak
+      # w gaming/steam.nix).
       primeOffloadEnv = lib.optionals config.hardware.nvidia.prime.offload.enable [
         "__NV_PRIME_RENDER_OFFLOAD=1"
         "__VK_LAYER_NV_optimus=NVIDIA_only"
         "__GLX_VENDOR_LIBRARY_NAME=nvidia"
+        "NODEVICE_SELECT=1"
       ];
       protonEnv = [
         "PROTON_ENABLE_WAYLAND=1"
