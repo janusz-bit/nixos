@@ -31,8 +31,6 @@ _: {
       };
       opencode.settings = {
         model = "ninfer-qwen4/qwen4-35b-a3b";
-        update = "disable";
-        share = "disabled";
       };
     };
   };

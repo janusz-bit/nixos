@@ -26,16 +26,37 @@
       "Read(//run/agenix/**)",
       "Read(//run/agenix.d/**)",
       "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
       "Read(~/.config/nix/nix.conf)",
-      "Bash(git push *--force*)",
-      "Bash(git push -f*)",
-      "Bash(git push * -f*)",
+      "Read(~/.claude/.credentials.json)",
+      "Grep(//run/agenix/**)",
+      "Grep(//run/agenix.d/**)",
+      "Grep(~/.ssh/**)",
+      "Grep(~/.gnupg/**)",
+      "Grep(~/.config/nix/nix.conf)",
+      "Grep(~/.claude/.credentials.json)",
+      "Bash(nix eval *--expr*)",
+      "Bash(nix eval *--impure*)",
+      "Bash(nix eval *--file*)",
+      "Bash(nix eval *readFile*)",
+      "Bash(nix build *--impure*)",
+      "Bash(nix build *-o *)",
+      "Bash(nix build *--out-link*)",
+      "Bash(git diff *--output*)",
+      "Bash(git *push *--force*)",
+      "Bash(git *push -f*)",
+      "Bash(git *push * -f*)",
+      "Bash(git *push * +*)",
       "Bash(dd *)",
-      "Bash(sudo dd *)",
-      "Bash(sudo wipefs *)",
-      "Bash(sudo sbctl *)",
-      "Bash(sudo efi-updatevar *)",
-      "Bash(sudo efibootmgr *)"
+      "Bash(wipefs *)",
+      "Bash(sbctl *)",
+      "Bash(efi-updatevar *)",
+      "Bash(efibootmgr *)",
+      "Bash(sudo *dd *)",
+      "Bash(sudo *wipefs *)",
+      "Bash(sudo *sbctl *)",
+      "Bash(sudo *efi-updatevar *)",
+      "Bash(sudo *efibootmgr *)"
     ]
   },
   "hooks": {
@@ -46,7 +67,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-edit.sh",
-            "timeout": 300
+            "timeout": 30
           }
         ]
       }

@@ -17,7 +17,8 @@
     }:
     let
       user = config.customBot.defaultUser;
-      agentDir = "${config.users.users.${user}.home}/.prime/agent";
+      primeDir = "${config.users.users.${user}.home}/.prime";
+      agentDir = "${primeDir}/agent";
 
       settings = {
         defaultProvider = "ollama-cloud";
@@ -58,6 +59,7 @@
       };
 
       systemd.tmpfiles.rules = [
+        "d ${primeDir} 0700 ${user} users - -"
         "d ${agentDir} 0700 ${user} users - -"
         "L+ ${agentDir}/models.json - - - - /etc/prime-agent/models.json"
         "L+ ${agentDir}/settings.json - - - - /etc/prime-agent/settings.json"

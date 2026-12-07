@@ -9,9 +9,12 @@
 set -uo pipefail
 
 root=${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
+root=$(realpath -m "$root")
 
 command -v jq >/dev/null || exit 0
 file=$(jq -r '.tool_input.file_path // empty')
+[[ -n $file ]] || exit 0
+file=$(realpath -m "$file")
 [[ $file == "$root"/*.nix ]] || exit 0
 
 if command -v nixfmt >/dev/null && ! out=$(nixfmt "$file" 2>&1); then
