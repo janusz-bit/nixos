@@ -2,8 +2,8 @@
 # repozytorium zna, bez włączania ich: host wybiera je w swoim ai.nix, a ai-harness
 # zapisuje wybrane w konfiguracji Prime Agenta, Pi i opencode2. Zdalne: lokalna
 # Ollama (także modele chmurowe przez nią), Ollama Cloud i OpenRouter. Lokalny
-# na GPU: Qwen4-35B-A3B w kwantyzacji GSQ-RCO IQ3_S z serwera NInfer na
-# żądanie (8087), z oknem 131072 tokeny.
+# na GPU: Qwen4-35B-A3B w kwantyzacji GSQ-RCO IQ3_S z adapterem pętli v2.2
+# (T=3, bez LoopCD) z serwera NInfer na żądanie (8087), z oknem 131072 tokeny.
 #
 # Klucze API wstrzykują wrappery fish z agenix (base/agenix.nix); tu są tylko
 # nazwy zmiennych env.
@@ -51,11 +51,11 @@ _: {
           baseUrl = "https://openrouter.ai/api/v1";
           apiKeyEnv = "OPENROUTER_API_KEY";
         };
-        # Serwer NInfer Qwen4-35B-A3B, na żądanie przez nixos-qwen4
-        # (hosts/nixos). Bez --api-key, więc klucz jest formalny; tok myślenia
-        # oddaje w reasoning_content.
+        # Serwer NInfer Looped Qwen4-35B-A3B (v2.2, T=3), na żądanie przez
+        # nixos-qwen4 (hosts/nixos). Bez --api-key, więc klucz jest formalny;
+        # tok myślenia oddaje w reasoning_content.
         ninfer-qwen4 = {
-          name = "NInfer Qwen4 (local)";
+          name = "NInfer Looped Qwen4 (local)";
           apiKey = "ninfer";
           baseUrl = "http://127.0.0.1:8087/v1";
           reasoningField = "reasoning_content";
@@ -89,15 +89,17 @@ _: {
             };
           };
 
-        # Qwen4-35B-A3B w kwantyzacji GSQ-RCO IQ3_S. Serwer, wagi i flagi
-        # w nixos-qwen4 (hosts/nixos), który bierze stąd id, nazwę i okno. Bez
-        # --vision (wieża wizyjna zabrałaby VRAM cache'owi ekspertów), więc
-        # obrazy dają HTTP 400. Poziomy to te, które przyjmuje szablon czatu
-        # modelu; bez effort myśli na "high", "off" wyłącza myślenie.
+        # Qwen4-35B-A3B w kwantyzacji GSQ-RCO IQ3_S z adapterem pętli v2.2
+        # (zero-LoRA, T=3, rdzeń warstw 12-27 trzy razy na token, bez LoopCD).
+        # Serwer, wagi i flagi w nixos-qwen4 (hosts/nixos), który bierze stąd
+        # id, nazwę i okno. Bez --vision (wieża wizyjna zabrałaby VRAM
+        # cache'owi ekspertów), więc obrazy dają HTTP 400. Poziomy to te,
+        # które przyjmuje szablon czatu modelu; bez effort myśli na "high",
+        # "off" wyłącza myślenie.
         qwen4-35b-a3b = {
           provider = "ninfer-qwen4";
           id = "qwen4-35b-a3b";
-          name = "Qwen4-35B-A3B GSQ-RCO IQ3_S (local)";
+          name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_S (local)";
           context = 131072;
           output = 16384;
           reasoning = {

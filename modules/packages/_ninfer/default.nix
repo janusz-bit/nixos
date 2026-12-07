@@ -21,6 +21,12 @@
 # a programy to dowiązania pod ich nazwami (wybiera po argv[0]); osobne
 # binarki niosłyby po kopii kerneli każda.
 #
+# passthru.converter (`ninfer-convert`) uruchamia tools/convert z tej samej
+# rewizji źródeł (finalAttrs.src): artefakt albo nakładka pętli, którą zapisze,
+# pasuje do tej wersji `ninfer-serve`. Python z torch na CPU (z cache.nixos.org)
+# potrzebny jest tylko przy budowie derywacji konwertujących wagi i nie wpływa
+# na derywację samego pakietu (brak przebudowy CUDA).
+#
 # Aktualizacja ręczna, bez flake-update: upstream wydaje kilka razy
 # dziennie, a każdy bump to lokalna kompilacja CUDA i sprawdzenie z wagami
 # (format `-ninfer-v3` w nazwie artefaktu, hosts/nixos/qwen4.nix).
@@ -28,7 +34,8 @@
 # porównać mediaSources z cmake/MediaSources.cmake nowego tagu.
 #
 # Sprawdzenie: `nix build .#nixosConfigurations.nixos.pkgs.ninfer`
-# (installCheck uruchamia `ninfer --version`), na laptopie `ninfer-serve
+# (installCheck uruchamia `ninfer --version`), `nix build
+# .#nixosConfigurations.nixos.pkgs.ninfer.converter`, na laptopie `ninfer-serve
 # --version` pokazuje wersję i `(nvcc 13.5.x, 120a)`.
 {
   lib,
@@ -42,7 +49,9 @@
   nasm,
   ninja,
   pkg-config,
+  python3,
   versionCheckHook,
+  writeShellApplication,
   zlib,
 }:
 
@@ -151,6 +160,24 @@ cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
     export LD_LIBRARY_PATH=${lib.getOutput "stubs" cudaPackages.cuda_cudart}/lib/stubs
   '';
   versionCheckKeepEnvironment = [ "LD_LIBRARY_PATH" ];
+
+  passthru.converter = writeShellApplication {
+    name = "ninfer-convert";
+    runtimeInputs = [
+      (python3.withPackages (ps: [
+        ps.torch
+        ps.numpy
+        ps.gguf
+        ps.safetensors
+      ]))
+    ];
+    # -P: pakiet tools tylko z PYTHONPATH, nie z bieżącego katalogu, więc
+    # ścieżki w argumentach mogą być względne.
+    text = ''
+      export PYTHONPATH=${finalAttrs.src}
+      exec python -P -m tools.convert "$@"
+    '';
+  };
 
   meta = {
     description = "CUDA inference engine for .ninfer model artifacts with an OpenAI-compatible server";

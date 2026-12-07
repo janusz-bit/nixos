@@ -3,9 +3,9 @@
 # claude-usage z limitami subskrypcji Claude), ub-mode, skille projektowania
 # UI (web-design-guidelines, ui-ux-pro-max, impeccable z silnikiem tylko dla
 # Claude Code), paczka frontend-design oraz lokalny model na GPU:
-# Qwen4-35B-A3B w kwantyzacji GSQ-RCO IQ3_S (131072 tokeny) z serwera NInfer
-# usługi nixos-qwen4, domyślny model opencode2. Tylko wybór; definicje są
-# w modules/ai/.
+# Looped Qwen4-35B-A3B v2.2 w kwantyzacji GSQ-RCO IQ3_S (T=3, 131072 tokeny)
+# z serwera NInfer usługi nixos-qwen4, domyślny model opencode2. Tylko wybór;
+# definicje są w modules/ai/.
 #
 # Sprawdzenie: `nix eval --raw .#nixosConfigurations.nixos.config.environment.etc.\"opencode/opencode.json\".text`.
 _: {

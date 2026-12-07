@@ -26,8 +26,9 @@ user decides something new, add a line here in the same commit.
 - **herdr and orca** (2026-12-03); the Qt skills pack and the `reverse-engineer-anything` and
   `trilium-notes` skills (2026-11-16); the Trilium server (2026-10-22; the app stays on the laptop).
 - **Ternary Bonsai models** (2026-11-10, the looped one on 2026-12-05).
-- **The loop adapter on Qwen4-35B-A3B and its OBLITERATED variant** (2026-12-06): the
-  GSQ-RCO IQ3_S quantization without the loop replaced them; OBLITERATED is out for now.
+- **The v1.0 loop adapter on Qwen4-35B-A3B and its OBLITERATED variant** (2026-12-06): the
+  GSQ-RCO IQ3_S quantization replaced them (v1.0 had layer LoRAs that kept loop gates < 2%; the
+  controlled zero-LoRA v2.2 adapter was re-enabled on 2026-12-07); OBLITERATED stays out for now.
 - **The prebuilt NInfer release** (2026-12-06): NInfer is built from source.
 - **thermald on host `nixos`** (2026-12-06): its adaptive Intel DPTF policy overrode the measured static limits (PL1 60 W, TCC 90 °C); the user chose the static limits. It stays on in specialisation `stock`.
 - **Agents reading the RPi's logs over SSH** (a separate read-only key, proposed 2026-12-06): not wanted. The user runs commands on the RPi and pastes the output.
@@ -42,8 +43,8 @@ user decides something new, add a line here in the same commit.
 - **T3 Code** on the laptop, and on the RPi behind Tailscale Serve (after several rounds of adding
   and removing it, 2026-11-02 to 2026-11-05).
 - **Snapper:** one daily and one weekly snapshot of `/` and `/home` (2026-12-04).
-- **Local models:** Qwen4-35B-A3B in the GSQ-RCO IQ3_S quantization, served on demand
-  (2026-12-06).
+- **Local models:** Qwen4-35B-A3B in the GSQ-RCO IQ3_S quantization with the v2.2 zero-LoRA loop
+  adapter (T=3, LoopCD off), served on demand (2026-12-06; v2.2 loop added 2026-12-07).
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
 - **No CPU undervolting** on host `nixos`: the LOQ firmware locks the voltage offsets (tested on
   2026-12-05); GPU clock offsets and power limits remain possible.
