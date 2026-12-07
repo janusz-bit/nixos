@@ -27,7 +27,7 @@ Every `.nix` file under `modules/` (except paths with a `_`-prefixed segment) is
 
 ## modules/desktop/
 
-- **[desktop/ai.nix](../../modules/desktop/ai.nix)** (`desktop-ai`) · hosts: `nixos` — Narzędzia AI stacji roboczej: lokalna Ollama, llama.cpp, agenty kodujące (Codex, Claude Code, opencode, Pi, Antigravity), ChatGPT oraz alias claude-nixos. Klucze API wstrzykują wrappery fish (base/agenix.nix).
+- **[desktop/ai.nix](../../modules/desktop/ai.nix)** (`desktop-ai`) · hosts: `nixos` — Narzędzia AI stacji roboczej: lokalna Ollama, llama.cpp i Strata, agenty kodujące (Codex, Claude Code, opencode, Pi, Antigravity), ChatGPT oraz alias claude-nixos. Klucze API wstrzykują wrappery fish (base/agenix.nix).
 - **[desktop/android.nix](../../modules/desktop/android.nix)** (`desktop-android`) · hosts: `nixos` — Android SDK z emulatorem (androidenv z nixpkgs) dla urządzeń T3 Code i pracy z aplikacjami na Androida. ANDROID_HOME w sesji wskazuje SDK w sklepie, po nim T3 (Settings -> Devices) znajduje emulator i AVD z ~/.android/avd.
 - **[desktop/apps.nix](../../modules/desktop/apps.nix)** (`desktop-apps`) · hosts: `nixos` — Aplikacje graficzne stacji roboczej (biuro, multimedia, komunikatory, grafika, notatki), Flatpak, AppImage, Mullvad VPN, Syncthing i reguły udev klawiatury Wooting.
 - **[desktop/audio.nix](../../modules/desktop/audio.nix)** (`desktop-audio`) · hosts: `nixos` — Dźwięk: PipeWire z warstwami ALSA (także 32-bit dla gier) i PulseAudio; rtkit daje PipeWire priorytet czasu rzeczywistego.

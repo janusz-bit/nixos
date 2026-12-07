@@ -53,6 +53,12 @@ nix-update --commit --system x86_64-linux -F waywallen-kde-plugin
 nix-update --system aarch64-linux -F waywallen-kde-plugin --version skip
 amend_package waywallen-kde-plugin modules/packages/_waywallen-kde-plugin
 
+echo "Updating strata..."
+# engineTag/engineVersion i q4LiteTag/q4LiteVersion podbija się RĘCZNIE
+# w modules/packages/_strata/default.nix (SHA256SUMS.txt / strata-feed.json;
+# potem --custom-dep engine --custom-dep inkling --custom-dep q4Lite);
+# nix-update podbija tylko version i src.
+nix-update --commit -F strata
 echo "Updating unsloth-desktop..."
 # Wszystkie wydania maja sufiks -beta, wiec nix-update wymaga --version=unstable.
 nix-update --commit --system x86_64-linux -F unsloth-desktop --version=unstable
