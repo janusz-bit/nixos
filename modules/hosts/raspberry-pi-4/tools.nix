@@ -12,7 +12,8 @@
         ffmpeg
         python311
         tea # CLI Gitei
-        antigravity-cli
+        # Z llm-agents razem z t3code (>= 1.5.22 dla `agy usage --json`).
+        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli
         claude-code
         # Binarka opencode2 (obok opencode v1).
         inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.opencode2

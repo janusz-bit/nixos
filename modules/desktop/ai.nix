@@ -58,7 +58,9 @@
           # importuje. Fine-tuning w projekcie uv z kołami torch+CUDA.
           (python3.withPackages (python-pkgs: [ python-pkgs.pip ]))
           antigravity-ide-fhs
-          antigravity-cli
+          # Z llm-agents razem z t3code: natywne limity Antigravity w t3code
+          # >= 0.1.14 wymagają `agy usage --json` (od 1.5.22), a nixpkgs zostaje w tyle.
+          inputs.llm-agents.packages.${system}.antigravity-cli
           inputs.llm-agents.packages.${system}.opencode2
           pi-coding-agent
           (llama-cpp.override { cudaSupport = config.hardware.nvidia.enabled; })
