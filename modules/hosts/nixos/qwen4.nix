@@ -134,6 +134,14 @@ _: {
     {
       assertions = [
         {
+          assertion = model.enable;
+          message = "nixos-qwen4 wymaga ai.models.qwen4-35b-a3b.enable = true (hosts/nixos/ai.nix).";
+        }
+        {
+          assertion = model.context != null;
+          message = "nixos-qwen4 wymaga ustawionego ai.models.qwen4-35b-a3b.context.";
+        }
+        {
           assertion = config.ai.providers.${model.provider}.baseUrl == "http://127.0.0.1:${toString port}/v1";
           message = "nixos-qwen4: gniazdo qwen4-proxy nasłuchuje na 127.0.0.1:${toString port}, a ai.providers.${model.provider}.baseUrl wskazuje inny adres.";
         }
@@ -194,12 +202,16 @@ _: {
 
           qwen4-proxy = {
             description = "${model.name}: port ${toString port} -> ninfer-serve";
-            requires = [ "qwen4.service" ];
+            # BindsTo zamiast Requires: jeśli qwen4 padnie (CUDA/OOM), proxy
+            # też kończy pracę i oddaje gniazdo qwen4-proxy.socket do kolejnego
+            # uruchomienia na żądanie.
+            bindsTo = [ "qwen4.service" ];
             after = [ "qwen4.service" ];
             serviceConfig =
               hardening
               // localhostOnly
               // {
+                Type = "notify";
                 ExecStart = utils.escapeSystemdExecArgs [
                   "${config.systemd.package}/lib/systemd/systemd-socket-proxyd"
                   "--exit-idle-time=30min"

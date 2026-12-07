@@ -31,13 +31,8 @@
             "...." = "cd ../../..";
             grep = "grep --color=auto";
             cat = "bat";
-            hw = "hwinfo --short";
           };
           interactiveShellInit = ''
-            # Ustawienia wtyczki 'done' (-g: bez zapisu fish_variables przy każdym starcie)
-            set -g __done_min_cmd_duration 10000
-            set -g __done_notification_urgency_level low
-
             # Powitanie fastfetch
             ${lib.optionalString config.customBot.enableFastfetch ''
               function fish_greeting
@@ -48,9 +43,6 @@
             # Kolorowe man pages przy użyciu bat
             set -x MANROFFOPT "-c"
             set -x MANPAGER "sh -c 'col -bx | bat -l man -p'"
-
-            # Fix dla Javy (jeśli używasz)
-            set -x _JAVA_AWT_WM_NONREPARENTING 1
           '';
         };
 
@@ -73,11 +65,9 @@
       };
 
       environment.systemPackages = with pkgs; [
-        fishPlugins.done
         eza
         bat
         fastfetch
-        p7zip # wymagany m.in. przez reshadelinux
         chafa
       ];
     };

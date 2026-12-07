@@ -11,6 +11,9 @@ _: {
       boot.loader = {
         limine = {
           enable = true;
+          # Przy dwóch specjalizacjach (stock, performance) każda generacja
+          # kopiuje do /boot po kilka kerneli/initrd; limit chroni ESP między GC.
+          maxGenerations = 20;
           # Podpis kluczami sbctl (/var/lib/sbctl/keys) i suma kontrolna
           # konfiguracji wbudowana w binarkę.
           secureBoot = {

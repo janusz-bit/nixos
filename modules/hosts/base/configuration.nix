@@ -38,16 +38,13 @@
           nixfmt-tree
           uv
           statix
-          inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
           nix-update
           tlrc
           fzf
-          hw-probe
           htop
           vulnix
         ];
         sessionVariables = {
-          NIXOS_OZONE_WL = "1";
           VISUAL = "micro";
           EDITOR = "micro";
         };

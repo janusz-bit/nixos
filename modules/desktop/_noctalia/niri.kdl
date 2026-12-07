@@ -31,9 +31,9 @@ window-rule {
     default-window-height { fixed 920; }
 }
 
-// alacritty, fuzzel, swaylock, playerctl i brightnessctl z domyślnej
-// konfiguracji nie są zainstalowane; głośność i jasność przez Noctalię
-// pokazują też jej OSD.
+// fuzzel, swaylock, playerctl i brightnessctl z domyślnej konfiguracji nie są
+// zainstalowane; jako terminal pod Mod+T wolimy Konsole, a głośność i jasność
+// przez Noctalię pokazują też jej OSD.
 binds {
     Mod+T hotkey-overlay-title="Open a Terminal: Konsole" { spawn "konsole"; }
     Mod+D hotkey-overlay-title="Run an Application: Noctalia" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }

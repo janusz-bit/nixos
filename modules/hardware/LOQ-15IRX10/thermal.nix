@@ -66,6 +66,7 @@ _: {
       config,
       lib,
       pkgs,
+      utils,
       ...
     }:
     let
@@ -76,6 +77,7 @@ _: {
       ];
       packagePowerLimitMicrowatts = toString (cfg.cpuPowerLimitWatts * 1000000);
       # Ponowny zapis PL1 po zmianie profilu i po wybudzeniu (nagłówek).
+      # Błąd na jednej strefie nie przerywa drugiej ani resumeCommands (set -e).
       applyPackagePowerLimit = pkgs.writeShellApplication {
         name = "apply-package-power-limit";
         text = lib.concatMapStrings (
@@ -85,89 +87,76 @@ _: {
           in
           ''
             if [ -w ${limitFile} ]; then
-              echo ${packagePowerLimitMicrowatts} > ${limitFile}
+              if ! echo ${packagePowerLimitMicrowatts} > ${limitFile}; then
+                echo "apply-package-power-limit: nie udało się zapisać ${zone}" >&2
+              fi
             fi
           ''
         ) raplZones;
       };
       nvidiaSmi = lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi";
+      systemctl = lib.getExe' config.systemd.package "systemctl";
     in
-    {
-      # Wyłącza je specjalizacja stock (hosts/nixos/stock.nix), wartości
-      # podnosi specjalizacja performance (hosts/nixos/performance.nix).
-      options.customBot.thermalLimits = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Limity cieplne CPU i dGPU laptopa LOQ 15IRX10 (PL1, TCC, zegar GPU).";
-        };
-        cpuPowerLimitWatts = lib.mkOption {
-          type = lib.types.ints.between 15 162;
-          default = 60;
-          description = "Długoterminowy limit mocy pakietu CPU (PL1, RAPL MSR i MMIO) w watach; fabrycznie 85, PL2 162.";
-        };
-        tccOffsetCelsius = lib.mkOption {
-          type = lib.types.ints.between 0 63;
-          # Tjmax tego CPU to 100 °C; offset 10 = throttling od 90 °C
-          # (fabrycznie 3, czyli 97 °C).
-          default = 10;
-          description = "Offset TCC: throttling CPU od (100 - offset) °C.";
-        };
-        gpuMaxClockMhz = lib.mkOption {
-          type = lib.types.nullOr lib.types.ints.positive;
-          default = 2300;
-          description = "Maksymalny zegar rdzenia dGPU (nvidia-smi --lock-gpu-clocks) w MHz; null = bez blokady.";
-        };
-      };
-
-      config = lib.mkIf cfg.enable {
-        # Reguły udev zamiast tmpfiles: pliki pojawiają się dopiero po
-        # załadowaniu intel_rapl_msr i związaniu proc_thermal_pci, a tmpfiles z
-        # `w-` po cichu pominąłby brakującą ścieżkę.
-        services.udev.extraRules =
-          lib.concatMapStrings (zone: ''
-            ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="${zone}", ATTR{constraint_0_power_limit_uw}="${packagePowerLimitMicrowatts}"
-          '') raplZones
-          + ''
-            ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="proc_thermal_pci", ATTR{tcc_offset_degree_celsius}="${toString cfg.tccOffsetCelsius}"
-            ACTION=="change", SUBSYSTEM=="platform-profile", RUN+="${lib.getExe applyPackagePowerLimit}"
-          '';
-
-        # Nadpisuje `services.thermald.enable = true` z hardware-lenovo: jego
-        # polityka DPTF przestawia limity RAPL ustawione wyżej (nagłówek).
-        services.thermald.enable = lib.mkForce false;
-
-        # Dolna granica 0: w spoczynku karta dalej schodzi do najniższego zegara.
-        # Sterownik nvidia ładuje udev, więc przy starcie /dev/nvidia* może
-        # jeszcze nie istnieć: stąd ponawianie.
-        systemd.services.nvidia-clock-limit = lib.mkIf (cfg.gpuMaxClockMhz != null) {
-          description = "Limit zegara rdzenia dGPU NVIDIA";
-          wantedBy = [ "multi-user.target" ];
-          after = [ "systemd-modules-load.service" ];
-          startLimitIntervalSec = 120;
-          startLimitBurst = 10;
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            ExecStart = "${nvidiaSmi} --lock-gpu-clocks=0,${toString cfg.gpuMaxClockMhz}";
-            ExecStop = "${nvidiaSmi} --reset-gpu-clocks";
-            Restart = "on-failure";
-            RestartSec = 5;
-            NoNewPrivileges = true;
-            ProtectSystem = "strict";
-            ProtectHome = true;
-            PrivateTmp = true;
-          };
-        };
-
-        # sleep.target wciągają suspend, hibernate i hybrid-sleep, więc to
-        # (preStop sleep-actions) działa po każdym wybudzeniu.
-        powerManagement.resumeCommands = ''
-          ${lib.getExe applyPackagePowerLimit}
-        ''
-        + lib.optionalString (cfg.gpuMaxClockMhz != null) ''
-          systemctl restart --no-block nvidia-clock-limit.service
+    lib.mkIf cfg.enable {
+      # Reguły udev zamiast tmpfiles: pliki pojawiają się dopiero po
+      # załadowaniu intel_rapl_msr i związaniu proc_thermal_pci, a tmpfiles z
+      # `w-` po cichu pominąłby brakującą ścieżkę.
+      services.udev.extraRules =
+        lib.concatMapStrings (zone: ''
+          ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="${zone}", ATTR{constraint_0_power_limit_uw}="${packagePowerLimitMicrowatts}"
+        '') raplZones
+        + ''
+          ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="proc_thermal_pci", ATTR{tcc_offset_degree_celsius}="${toString cfg.tccOffsetCelsius}"
+          ACTION=="change", SUBSYSTEM=="platform-profile", RUN+="${lib.getExe applyPackagePowerLimit}"
         '';
+
+      # Nadpisuje mkDefault z hardware-lenovo: polityka DPTF thermald przestawia
+      # limity RAPL ustawione wyżej (nagłówek).
+      services.thermald.enable = false;
+
+      # Dolna granica 0: w spoczynku karta dalej schodzi do najniższego zegara.
+      # Sterownik nvidia ładuje udev, więc przy starcie /dev/nvidia* może
+      # jeszcze nie istnieć: stąd ponawianie. Bez ExecStop (--reset-gpu-clocks):
+      # wywoływałby zbędne wybudzenie dGPU z D3cold przy wyłączaniu systemu
+      # i podwójne nvidia-smi przy restart w resumeCommands.
+      systemd.services.nvidia-clock-limit = lib.mkIf (cfg.gpuMaxClockMhz != null) {
+        description = "Limit zegara rdzenia dGPU NVIDIA";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "systemd-modules-load.service" ];
+        startLimitIntervalSec = 120;
+        startLimitBurst = 10;
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = utils.escapeSystemdExecArgs [
+            nvidiaSmi
+            "--lock-gpu-clocks=0,${toString cfg.gpuMaxClockMhz}"
+          ];
+          Restart = "on-failure";
+          RestartSec = 5;
+          LockPersonality = true;
+          NoNewPrivileges = true;
+          PrivateNetwork = true;
+          PrivateTmp = true;
+          ProtectClock = true;
+          ProtectControlGroups = true;
+          ProtectHome = true;
+          ProtectHostname = true;
+          ProtectKernelTunables = true;
+          ProtectSystem = "strict";
+          RestrictNamespaces = true;
+          RestrictSUIDSGID = true;
+          SystemCallArchitectures = "native";
+        };
       };
+
+      # sleep.target wciągają suspend, hibernate i hybrid-sleep, więc to
+      # (preStop sleep-actions) działa po każdym wybudzeniu.
+      powerManagement.resumeCommands = ''
+        ${lib.getExe applyPackagePowerLimit}
+      ''
+      + lib.optionalString (cfg.gpuMaxClockMhz != null) ''
+        ${systemctl} restart --no-block nvidia-clock-limit.service
+      '';
     };
 }

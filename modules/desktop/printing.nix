@@ -14,6 +14,11 @@ _: {
     {
       services.printing = {
         enable = true;
+        # Bez cups-browsed: w obcych sieciach Wi-Fi robił wychodzące połączenia
+        # IPP po sfałszowanych ogłoszeniach mDNS (CVE-2024-47176) i jako jedyny
+        # wieszał wyłączanie na 90 s (desktop/tuning.nix); print-manager wykrywa
+        # drukarki bezpośrednio przez backend dnssd CUPS-a.
+        browsed.enable = false;
         drivers = [
           pkgs.brlaser
           pkgs.splix

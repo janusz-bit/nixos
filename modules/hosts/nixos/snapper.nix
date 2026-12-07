@@ -1,16 +1,21 @@
 # Snapper na laptopie: dzienne snapshoty timeline podwolumenów btrfs / i
 # /home (układ z disko.nix), z których zostaje tylko najnowszy dzienny i tygodniowy;
-# customBot.defaultUser obsługuje je z CLI bez roota (ALLOW_USERS), a GUI to
-# btrfs-assistant (startuje przez pkexec, pyta o hasło).
+# customBot.defaultUser obsługuje snapshoty /home z CLI bez roota (ALLOW_USERS),
+# a snapshoty / wymagają roota (`sudo snapper -c root …` lub btrfs-assistant przez
+# pkexec).
 #
-# Sprawdzenie: `snapper -c root list`, `snapper -c home list`,
+# Uwaga przy reinstalacji: podwolumeny /.snapshots i /home/.snapshots są
+# zagnieżdżone w /root i /home (obecny układ dysku); przy nowym formatowaniu
+# w disko.nix lepiej wydzielić je jako płaskie podwolumeny top-level, żeby
+# rollback w btrfs-assistant nie musiał migrować zagnieżdżonych podwolumenów.
+#
+# Sprawdzenie: `sudo snapper -c root list`, `snapper -c home list`,
 # `systemctl status snapper-timeline.timer snapper-cleanup.timer`.
 _: {
   flake.modules.nixos.nixos-snapper =
     { config, pkgs, ... }:
     let
       commonConfig = {
-        ALLOW_USERS = [ config.customBot.defaultUser ];
         TIMELINE_CREATE = true;
         TIMELINE_CLEANUP = true;
         # Najwyżej 2 snapshoty: najnowszy dzienny i pierwszy z bieżącego tygodnia
@@ -42,10 +47,14 @@ _: {
         persistentTimer = true;
 
         configs = {
+          # Bez ALLOW_USERS na root: snapperd działa jako root przez D-Bus, więc
+          # ALLOW_USERS pozwoliłoby procesom użytkownika (w tym agentom AI) na
+          # `snapper -c root undochange/delete` na plikach roota bez sudo.
           root = commonConfig // {
             SUBVOLUME = "/";
           };
           home = commonConfig // {
+            ALLOW_USERS = [ config.customBot.defaultUser ];
             SUBVOLUME = "/home";
           };
         };

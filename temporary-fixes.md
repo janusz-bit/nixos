@@ -127,19 +127,6 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `nix eval .#nixosConfigurations.raspberry-pi-4.config.boot.kernelPackages.kernel.buildDTBs`
   zwraca `true` — wtedy usunąć obie linie i ewaluacja musi przejść.
 
-### 17. Ostrzeżenie Chaotic-Nyx o aliasie proton-cachyos
-
-- **Od:** 2026-11-25.
-- **Plik:** `modules/gaming/steam.nix` (`extraCompatPackages`).
-- **Objaw:** `evaluation warning: Chaotic-Nyx's proton-cachyos was renamed to
-  proton-cachyos-bin_edge` przy każdej ewaluacji.
-- **Przyczyna:** `overlays/default.nix` Chaotic-Nyx definiuje
-  `proton-cachyos-bin_x86_64_v3` przez `final.proton-cachyos.override`,
-  czyli przez własny przestarzały alias.
-- **Obejście:** ten sam override na `proton-cachyos-bin_edge` w module.
-- **Kiedy usunąć:** gdy overlay Chaotic-Nyx przestanie używać aliasu;
-  wróć do `pkgs.proton-cachyos-bin_x86_64_v3` (ewaluacja bez ostrzeżenia).
-
 ### 18. Wentylator RPi — lgpio (Python) nie kompiluje się ze SWIG >= 4.3
 
 - **Od:** 2026-12-06.
@@ -206,6 +193,12 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `suspended`.
 
 ## Zamknięte
+
+- **Ostrzeżenie Chaotic-Nyx o aliasie `proton-cachyos` (wpis 17)** — zamknięte
+  2026-12-07. Przypięty `chaotic` (`overlays/default.nix`) definiuje już
+  `proton-cachyos-bin_x86_64_v3` przez `final.proton-cachyos-bin_edge.override`,
+  więc ewaluacja nie wypisuje ostrzeżenia; `modules/gaming/steam.nix` wróciło
+  do `pkgs.proton-cachyos-bin_x86_64_v3`.
 
 - **nix-update — kopia flake'a przez `nix flake archive` (wpis 16)** —
   zamknięte 2026-12-02. Przypięty nix-update 1.17.0 sam pobiera ścieżkę

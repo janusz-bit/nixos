@@ -28,7 +28,6 @@
         self.modules.nixos.nixos-stock
         self.modules.nixos.nixos-performance
         self.modules.nixos.base-agenix
-        self.modules.nixos.base-ssh-lan
         self.modules.nixos.nixos-ssh
         self.modules.nixos.nixos-brulion-agent
         self.modules.nixos.desktop
@@ -50,18 +49,15 @@
         triliumMcpUrl = "http://127.0.0.1:37840/mcp";
       };
 
-      # Hasła początkowe install-system zmienia od razu przy instalacji.
-      users.users = {
-        ${user} = {
-          initialPassword = user;
-          isNormalUser = true;
-          description = user;
-          extraGroups = [
-            "networkmanager"
-            "wheel"
-          ];
-        };
-        root.initialPassword = "root";
+      # Hasła roota i użytkownika ustawia `passwd` w install-system (brak
+      # initialPassword: oba konta zostają zablokowane, dopóki hasło nie padnie).
+      users.users.${user} = {
+        isNormalUser = true;
+        description = user;
+        extraGroups = [
+          "networkmanager"
+          "wheel"
+        ];
       };
     };
 

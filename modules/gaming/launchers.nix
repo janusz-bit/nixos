@@ -17,6 +17,7 @@ _: {
           ];
         })
         lutris
+        p7zip # wymagany m.in. przez reshadelinux
       ];
     };
 }
