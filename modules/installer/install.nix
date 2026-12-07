@@ -21,7 +21,12 @@
 { self, ... }:
 {
   perSystem =
-    { pkgs, lib, ... }:
+    {
+      pkgs,
+      lib,
+      system,
+      ...
+    }:
     let
       # Host instalowany przez install-system.
       installHost = "nixos";
@@ -50,7 +55,7 @@
           usage = ''
             Użycie: install-system [--disk URZĄDZENIE]
 
-            Instaluje host nixos (rewizja ${rev}).
+            Instaluje host ${installHost} (rewizja ${rev}).
             CAŁY wybrany dysk zostanie wyczyszczony.
 
               --disk URZĄDZENIE  dysk docelowy, np. /dev/disk/by-id/nvme-…; bez tej opcji
@@ -61,8 +66,9 @@
           prepareRepo = ''
             git clone ${lib.escapeShellArg url} "$work/repo"
             origin_rev="$(git -C "$work/repo" rev-parse HEAD)"
+            rev=${lib.escapeShellArg rev}
             if [[ "$origin_rev" != ${lib.escapeShellArg (self.rev or "")} ]]; then
-              echo "UWAGA: instalowana jest rewizja ${rev}, a $place dostanie origin ($origin_rev)."
+              echo "UWAGA: instalowana jest rewizja $rev, a $place dostanie origin ($origin_rev)."
             fi
           '';
           nixosInstall = ''
@@ -82,6 +88,9 @@
             disk_link=${lib.escapeShellArg diskLink}
             mnt=${lib.escapeShellArg config.disko.rootMountPoint}
             place=${lib.escapeShellArg place}
+            sw=${lib.escapeShellArg sw}
+            user=${lib.escapeShellArg user}
+            user_group=${lib.escapeShellArg config.users.users.${user}.group}
 
             usage() { printf '%s' ${lib.escapeShellArg usage}; }
             die() {
@@ -169,6 +178,7 @@
             [[ -d /sys/firmware/efi ]] || die "system nie jest uruchomiony w trybie UEFI"
             [[ -n "$disk" ]] || choose_disk
             [[ -b "$disk" ]] || die "nie ma dysku $disk"
+            [[ "$(lsblk -dno TYPE "$disk")" == disk ]] || die "$disk nie jest całym dyskiem (podaj dysk, nie partycję)"
             disk_dev="$(readlink -f "$disk")"
             while read -r mountpoint; do
               if [[ -n "$mountpoint" && "$mountpoint" != "$mnt" && "$mountpoint" != "$mnt"/* ]]; then
@@ -195,7 +205,7 @@
             mkdir -p "$(dirname "$disk_link")"
             ln -sfn "$disk_dev" "$disk_link"
             echo "Podaj to samo hasło dla obu wolumenów LUKS (swap i crypted) — initrd zapyta wtedy raz."
-            ${disko}/bin/disko-destroy-format-mount --yes-wipe-all-disks
+            ${lib.getExe' disko "disko-destroy-format-mount"} --yes-wipe-all-disks
 
             mkdir -p "$mnt$(dirname "$place")"
             cp -a "$work/repo" "$mnt$place"
@@ -203,11 +213,11 @@
             ${nixosInstall}
 
             enter() { nixos-enter --root "$mnt" --silent -- "$@"; }
-            enter ${sw}/chown -R ${user}:${config.users.users.${user}.group} "$place"
-            # initialPassword z konfiguracji (root/root, ${user}/${user}) zastępujemy od razu.
-            for account in root ${user}; do
+            enter "$sw/chown" -R "$user:$user_group" "$place"
+            # Konta nie mają initialPassword — hasła roota i użytkownika ustawiamy od razu.
+            for account in root "$user"; do
               echo "Hasło dla $account:"
-              until enter ${sw}/passwd "$account"; do
+              until enter "$sw/passwd" "$account"; do
                 echo "Spróbuj ponownie."
               done
             done
@@ -216,7 +226,7 @@
             echo "Instalacja zakończona. Secure Boot w BIOS zostaw wyłączony."
             if [[ "$disk_dev" != "$(readlink -f "$configured_disk")" ]]; then
               echo "- disko.nix: ustaw disko.devices.disk.main.device = \"$disk\""
-              echo "  (modules/hosts/nixos/disko.nix) — system działa i bez tego, ale install-system"
+              echo "  (modules/hosts/${installHost}/disko.nix) — system działa i bez tego, ale install-system"
               echo "  proponuje dysk z disko.nix."
             fi
             echo "- Po uruchomieniu nowego systemu, z siecią: nix run $place#post-install"
@@ -234,15 +244,16 @@
     in
     {
       packages = {
-        install-system = installSystem;
-
         post-install = pkgs.writeShellApplication {
           name = "post-install";
           runtimeInputs = with pkgs; [
             coreutils
             efitools
+            gawk
+            gnugrep
             openssh
             sbctl
+            util-linux
           ];
           text = ''
             place=${lib.escapeShellArg place}
@@ -253,6 +264,12 @@
           # z prefiksu wyżej.
           + builtins.readFile ./_install/post-install.sh;
         };
+      }
+      # install-system buduje disko hosta installHost (x86_64-linux), więc nie
+      # trafia pod packages.aarch64-linux (psuje `nix flake check` na RPi).
+      // lib.optionalAttrs (system == host.pkgs.stdenv.hostPlatform.system) {
+        default = installSystem;
+        install-system = installSystem;
       };
     };
 }

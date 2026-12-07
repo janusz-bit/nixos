@@ -7,14 +7,15 @@ no Home Manager, secrets with [agenix](https://github.com/ryantm/agenix)).
 | Host | Machine | Role |
 |---|---|---|
 | `nixos` | Lenovo LOQ 15IRX10 laptop (x86_64, NVIDIA PRIME) | workstation: Plasma 6 and Niri with Noctalia, development, AI tools, games |
-| `raspberry-pi-4` | Raspberry Pi 4B (aarch64) | home server, services only in the tailnet (Tailscale Serve): Nextcloud, Gitea, T3 Code |
+| `raspberry-pi-4` | Raspberry Pi 4B (aarch64) | home server, services only in the tailnet (Tailscale Serve): Nextcloud, Gitea, T3 Code, Brulion AI agents, local Ollama |
 | `wsl` | NixOS-WSL on Windows (x86_64) | command-line environment |
 
 **Where to read next**
 
 - [`docs/reference/hosts.md`](docs/reference/hosts.md) — each host's modules, with diagrams (generated).
 - [`docs/reference/modules.md`](docs/reference/modules.md) — every module with its description (generated).
-- [`docs/reference/options.md`](docs/reference/options.md) — host registry and `customBot` options (generated).
+- [`docs/reference/options.md`](docs/reference/options.md) — host registry, `customTop`, `customBot` and `ai.*` options (generated).
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — architectural decisions (what was taken out and what stays).
 - [`AGENTS.md`](AGENTS.md) — rules, security invariants and verification steps for contributors and AI agents.
 - [`temporary-fixes.md`](temporary-fixes.md) — upstream workarounds and when to remove them.
 
@@ -23,16 +24,22 @@ no Home Manager, secrets with [agenix](https://github.com/ryantm/agenix)).
 ```
 flake.nix                 inputs, outputs = import-tree ./modules
 modules/
+  default.nix             systems, formatter, pre-commit hooks, dev shell
+  options.nix  args.nix   customTop repository constants (declaration and values)
+  docs.nix                docs/reference/* generator
+  github-actions.nix      .github/workflows/* generator
   hosts/registry.nix      host registry: hosts.<name> -> nixosConfigurations, CI
   hosts/base/             what every host gets (nix, shell, ssh, git, update aliases),
-                          plus opt-in user secrets, fail2ban, LAN-only SSH and lockdown
+                          plus opt-in secrets, fail2ban, LAN SSH, lockdown, T3 policy
   hosts/<host>/           what makes a machine itself: identity, disk, boot, host-only services
+  hosts/tailscale.nix     Tailscale + Tailscale Serve across laptop and RPi
   hosts/t3code-laptop.nix T3 Code sessions from the RPi: feature linking two hosts
   desktop/  gaming/       workstation features any desktop host can import
   hardware/<machine>/     drivers, firmware quirks, facter report of one machine
-  installer/              install-system, post-install
+  installer/              install-system (x86_64), post-install
   packages/               local packages (overlay local-packages), maintenance scripts (_scripts/)
-  skills/                 AI agent skills (Prime Agent, Claude Code, Codex, opencode)
+  ai/  skills/            AI agent options, catalogs, harness and skills (Prime Agent, Pi, Claude Code, Codex, opencode2)
+  templates/              `nix flake init` project template
   checks/                 NixOS VM tests
   _secrets/               agenix secrets and public keys
 docs/reference/           generated documentation
@@ -55,8 +62,9 @@ flake-update        # update flake.lock and local packages, commit
 
 Commits go through pre-commit hooks (gitleaks, nixfmt, statix, deadnix) that
 also regenerate `.github/workflows` and `docs/reference`; when a hook changes
-files, add them and commit again. CI evaluates every host on each push to
-`master` and builds them on pull requests.
+files, add them and commit again. CI evaluates every host and runs `lint` on
+each push to `master`, builds hosts on pull requests, and builds `raspberry-pi-4`,
+`raspberry-pi-4-sd-image` and `wsl` on `v*` release tags.
 
 ## Installing
 

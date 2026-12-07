@@ -21,10 +21,14 @@ _: {
       merkuro = false;
     };
 
-    # Num Lock w sesji Plasmy (0 = włącz); domyślne KDE czyta z /etc/xdg, nie z /etc.
-    environment.etc."xdg/kcminputrc".text = ''
-      [Keyboard]
-      NumLock=0
-    '';
+    environment = {
+      # Aplikacje Electron/Chromium na Waylandzie (zamiast XWayland).
+      sessionVariables.NIXOS_OZONE_WL = "1";
+      # Num Lock w sesji Plasmy (0 = włącz); domyślne KDE czyta z /etc/xdg, nie z /etc.
+      etc."xdg/kcminputrc".text = ''
+        [Keyboard]
+        NumLock=0
+      '';
+    };
   };
 }

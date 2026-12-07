@@ -1,6 +1,6 @@
 {
   lib,
-  stdenv,
+  stdenvNoCC,
   cacert,
   buildFHSEnv,
   nix-update-script,
@@ -12,7 +12,7 @@
 buildFHSEnv (
   finalAttrs:
   let
-    unsloth-desktop-unwrapped = stdenv.mkDerivation {
+    unsloth-desktop-unwrapped = stdenvNoCC.mkDerivation {
       pname = "unsloth-desktop-unwrapped";
       inherit (finalAttrs) version src;
 
@@ -67,7 +67,7 @@ buildFHSEnv (
     # którego NixOS nie ma.
     profile = ''
       export SSL_CERT_FILE="${cacert}/etc/ssl/certs/ca-bundle.crt"
-      export GIO_EXTRA_MODULES="${glib-networking}/lib/gio/modules:$GIO_EXTRA_MODULES"
+      export GIO_EXTRA_MODULES="${glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
       export WEBKIT_DISABLE_DMABUF_RENDERER=1
       export CC=gcc
     '';

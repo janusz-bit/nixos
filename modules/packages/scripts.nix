@@ -30,12 +30,20 @@
     in
     {
       packages = lib.mapAttrs script {
-        flake-update = [ pkgs.nix-update ];
-        repo-sync = [ ];
-        flake-release = [ pkgs.gnugrep ];
+        flake-update = with pkgs; [
+          git
+          nix-update
+        ];
+        repo-sync = [ pkgs.git ];
+        flake-release = with pkgs; [
+          git
+          gnugrep
+        ];
         package-import = with pkgs; [
           coreutils
           gawk
+          git
+          gnugrep
         ];
       };
     };

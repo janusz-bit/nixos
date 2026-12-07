@@ -10,7 +10,7 @@
 # Sprawdzenie: `ollama ps` (kolumna PROCESSOR: GPU przy NVIDII); `llama-prism
 # --version` (fork pod aliasem, stockowy `llama` zostaje w PATH); `pi --list-models`
 # (modele z ai.models), w sesji Pi `/skill:` podpowiada skille z ai.skills.
-{ inputs, self, ... }:
+{ inputs, ... }:
 {
   flake.modules.nixos.desktop-ai =
     {
@@ -69,8 +69,8 @@
             runtimeInputs = [ llamaCppPrism ];
             text = ''exec llama "$@"'';
           })
-          self.packages.${system}.unsloth-desktop
-          inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.t3code-desktop
+          unsloth-desktop
+          inputs.llm-agents.packages.${system}.t3code-desktop
         ];
 
         sessionVariables = {

@@ -17,17 +17,29 @@
 # Agenci AI -> agent „Na nixos” -> Dodaj.
 _: {
   flake.modules.nixos.nixos-brulion-agent =
-    { config, ... }:
+    { config, lib, ... }:
     let
       inherit (config.customTop.tailnet) phone;
-      interface = config.services.tailscale.interfaceName;
+      interface = lib.escapeShellArg config.services.tailscale.interfaceName;
       rule = cmd: address: ''
-        ${cmd} -A nixos-fw -i ${interface} -s ${address} -p tcp --dport 8790 -j nixos-fw-accept
+        ${cmd} -A nixos-fw -i ${interface} -s ${lib.escapeShellArg address} -p tcp --dport 8790 -j nixos-fw-accept
       '';
     in
     {
+      assertions = [
+        {
+          assertion = config.services.tailscale.enable;
+          message = "nixos-brulion-agent otwiera port 8790 na interfejsie Tailscale: zaimportuj nixos-tailscale.";
+        }
+        {
+          assertion = config.networking.firewall.enable && !config.networking.nftables.enable;
+          message = "nixos-brulion-agent dodaje reguły iptables w networking.firewall.extraCommands: wymaga networking.firewall.enable = true bez networking.nftables.enable.";
+        }
+      ];
+
       # nixos-fw jest czyszczony przy każdym reloadzie firewalla, więc reguły
-      # się nie mnożą (jak w nixos-ssh).
+      # się nie mnożą (jak w nixos-ssh). Lokalny ruch na adres tailnetu blokuje
+      # bezwarunkowo hosts/tailscale.nix (OUTPUT -o lo -d 100.64.0.0/10 REJECT).
       networking.firewall.extraCommands = rule "iptables" phone.ipv4 + rule "ip6tables" phone.ipv6;
     };
 }

@@ -38,15 +38,27 @@ _: {
         kdePackages.kdenlive
         losange
         freecad-qt6
+        fishPlugins.done
+        hw-probe
       ];
+
+      # Fix dla okien Javy na kompozytorach Wayland/tiling; wtyczka fish `done`
+      # wysyła powiadomienia desktopowe po długich poleceniach.
+      programs.fish.interactiveShellInit = ''
+        set -g __done_min_cmd_duration 10000
+        set -g __done_notification_urgency_level low
+        set -x _JAVA_AWT_WM_NONREPARENTING 1
+      '';
 
       services = {
         flatpak.enable = true;
 
         # Moduł daje demona (pkgs.mullvad); GUI (pkgs.mullvad-vpn) tylko z gui.enable.
+        # Bez mullvad-exclude (binarka setuid-root do split-tunnelingu).
         mullvad-vpn = {
           enable = true;
           gui.enable = true;
+          enableExcludeWrapper = false;
         };
 
         syncthing = {
@@ -58,10 +70,13 @@ _: {
         };
       };
 
-      # Syncthing sam łączy się z peerami, przekaźnikami i serwerami discovery,
-      # więc zamknięte porty go nie odcinają — lockdown (base-lockdown)
-      # zatrzymuje usługę.
-      customBot.lockdownServices = [ "syncthing" ];
+      # Syncthing (własne połączenia wychodzące / przekaźniki) i mullvad-daemon
+      # (tunel VPN i własne reguły nftables) działają poza portami nixos-fw,
+      # więc lockdown (base-lockdown) je zatrzymuje.
+      customBot.lockdownServices = [
+        "mullvad-daemon"
+        "syncthing"
+      ];
 
       programs.appimage = {
         enable = true;

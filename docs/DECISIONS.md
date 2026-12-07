@@ -31,6 +31,9 @@ user decides something new, add a line here in the same commit.
 - **The prebuilt NInfer release** (2026-12-06): NInfer is built from source.
 - **thermald on host `nixos`** (2026-12-06): its adaptive Intel DPTF policy overrode the measured static limits (PL1 60 W, TCC 90 °C); the user chose the static limits. It stays on in specialisation `stock`.
 - **Agents reading the RPi's logs over SSH** (a separate read-only key, proposed 2026-12-06): not wanted. The user runs commands on the RPi and pastes the output.
+- **`tstack` skill pack and `opencharts` local package** (2026-12-07): unused on all hosts (`tstack` disabled 2026-12-05).
+- **LAN SSH (`base-ssh-lan`) on host `nixos`** (2026-12-07): laptop SSH is accepted only from the phone over `tailscale0` (`nixos-ssh`); home LAN subnet overlapped with hotel/cafe networks and had no declarative LAN keys.
+- **`cups-browsed` and `mullvad-exclude` setuid wrapper** (2026-12-07): `cups-browsed` caused 90 s shutdown hangs and untrusted-LAN IPP exposure; `mullvad-exclude` added an unneeded setuid-root binary.
 
 ## Stays
 

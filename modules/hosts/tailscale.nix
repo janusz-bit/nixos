@@ -62,7 +62,7 @@ let
                 inherit cmd;
                 rule = lib.concatStringsSep " " (
                   [ "OUTPUT -o lo -p tcp --dport ${toString port} -m owner ! --uid-owner root" ]
-                  ++ map (user: "-m owner ! --uid-owner ${user}") users
+                  ++ map (user: "-m owner ! --uid-owner ${lib.escapeShellArg user}") users
                   ++ [ "-j REJECT" ]
                 );
               })
@@ -73,9 +73,11 @@ let
           )
         ) serve
       );
-      # Lokalny listener Serve (własne adresy tailnetu 100.64.0.0/10 i
-      # fd7a:115c:a1e0::/48, idą przez lo) łączy się z usługą jako root, więc
-      # omijałby reguły owner.
+      # Lokalny ruch na własne adresy tailnetu (100.64.0.0/10 i
+      # fd7a:115c:a1e0::/48, idą przez lo) odrzucany zawsze przy Tailscale,
+      # nie tylko gdy serve != {}: chroni zarówno listenery Serve (omijałyby
+      # reguły owner jako root), jak i usługi nasłuchujące na adresie tailnetu
+      # bez Serve (np. nixos-brulion-agent, parowanie --tailscale bez kodu).
       outputRules = ownerRules ++ [
         {
           cmd = "iptables";
@@ -90,9 +92,16 @@ let
       appendRule = { cmd, rule }: "${cmd} -A ${rule}";
     in
     {
+      assertions = [
+        {
+          assertion = config.networking.firewall.enable && !config.networking.nftables.enable;
+          message = "hosts/tailscale.nix dodaje reguły iptables OUTPUT w networking.firewall.extraCommands: wymaga networking.firewall.enable = true bez networking.nftables.enable.";
+        }
+      ];
+
       services.tailscale.enable = true;
 
-      networking.firewall = lib.mkIf (serve != { }) {
+      networking.firewall = {
         extraCommands = lib.concatMapStringsSep "\n" (rule: ''
           ${deleteRule rule}
           ${appendRule rule}
@@ -102,11 +111,16 @@ let
 
       # BindsTo z After: przy lockdown (tailscaled pominięty) też się nie
       # uruchamiają. Typ simple, bo `tailscale wait` czeka do zalogowania,
-      # a oneshot zatrzymałby na tym przełączanie konfiguracji.
+      # a oneshot zatrzymałby na tym przełączanie konfiguracji. RemainAfterExit
+      # + multi-user.target: switch-to-configuration przeładowuje jednostkę po
+      # zmianie setFlags także bez restartu tailscaled.
       systemd.services = {
         tailscale-prefs = {
           description = "Tailscale: ustawienia wymuszane po zalogowaniu";
-          wantedBy = [ "tailscaled.service" ];
+          wantedBy = [
+            "multi-user.target"
+            "tailscaled.service"
+          ];
           bindsTo = [ "tailscaled.service" ];
           after = [ "tailscaled.service" ];
           script = ''
@@ -114,6 +128,7 @@ let
             ${tailscale} set ${lib.escapeShellArgs setFlags}
           '';
           serviceConfig = {
+            RemainAfterExit = true;
             Restart = "on-failure";
             RestartSec = "1min";
           };

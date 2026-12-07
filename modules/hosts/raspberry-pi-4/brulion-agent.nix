@@ -141,7 +141,10 @@
 
       # Katalog notatnika tworzy StateDirectory jednostki brulion-acp, a bez
       # niego BindPaths brulion-mcp kończy start błędem.
-      systemd.services.brulion-mcp.after = [ "brulion-acp.service" ];
+      systemd.services.brulion-mcp = {
+        wants = [ "brulion-acp.service" ];
+        after = [ "brulion-acp.service" ];
+      };
 
       customBot = {
         tailscaleServe.${toString port} = {

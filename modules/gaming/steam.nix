@@ -38,17 +38,7 @@
         );
         protontricks.enable = true;
         remotePlay.openFirewall = true;
-        # Ten sam override co overlay Chaotic-Nyx (temporary-fixes.md): jego
-        # proton-cachyos-bin_x86_64_v3 woła przestarzały alias proton-cachyos
-        # i wypisuje ostrzeżenie przy każdej ewaluacji.
-        extraCompatPackages = [
-          (pkgs.proton-cachyos-bin_edge.override {
-            toolTitle = "Proton-CachyOS x86-64-v3";
-            toolArch = "x86_64_v3";
-            tarballSuffix = "-x86_64_v3.tar.xz";
-            manifestFilename = "cachyos-v3-manifest.json";
-          })
-        ];
+        extraCompatPackages = [ pkgs.proton-cachyos-bin_x86_64_v3 ];
       };
 
       # NTSYNC: Wine/Proton 11 używa /dev/ntsync, gdy istnieje, a kernel CachyOS ma

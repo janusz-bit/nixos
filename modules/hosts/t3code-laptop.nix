@@ -53,13 +53,19 @@ in
       # Bez stanu NEW reguła odcięłaby też odpowiedzi w połączeniach
       # przychodzących z tailnetu (SSH). OUTPUT nie jest czyszczony przy
       # reloadzie firewalla, więc reguła jest najpierw usuwana.
-      rule = "OUTPUT -o ${interfaceName} -m conntrack --ctstate NEW -m owner ! --uid-owner ${t3User} -j REJECT";
+      rule = "OUTPUT -o ${lib.escapeShellArg interfaceName} -m conntrack --ctstate NEW -m owner ! --uid-owner ${lib.escapeShellArg t3User} -j REJECT";
       commands = [
         "iptables"
         "ip6tables"
       ];
     in
     {
+      assertions = [
+        {
+          assertion = config.networking.firewall.enable && !config.networking.nftables.enable;
+          message = "rpi-t3code-laptop dodaje regułę iptables OUTPUT w networking.firewall.extraCommands: wymaga networking.firewall.enable = true bez networking.nftables.enable.";
+        }
+      ];
       networking = {
         hosts.${config.customTop.tailnet.laptop} = [ "${laptopHost}.${config.customTop.tailnet.domain}" ];
 

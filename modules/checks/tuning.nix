@@ -17,22 +17,31 @@
     { pkgs, system, ... }:
     let
       hostCfg = self.nixosConfigurations.nixos.config;
-      want = builtins.toJSON {
-        sysctl = lib.mapAttrs (_: toString) (
-          lib.getAttrs [
-            "vm.swappiness"
-            "vm.page-cluster"
-            "vm.dirty_bytes"
-            "vm.dirty_background_bytes"
-            "kernel.nmi_watchdog"
-            "kernel.sysrq"
-          ] hostCfg.boot.kernel.sysctl
-        );
-        zswap_off = builtins.elem "zswap.enabled=0" hostCfg.boot.kernelParams;
-        zram = { inherit (hostCfg.zramSwap) algorithm priority memoryPercent; };
-        stop = hostCfg.systemd.settings.Manager.DefaultTimeoutStopSec;
-        stop_user = hostCfg.systemd.user.settings.Manager.DefaultTimeoutStopSec;
-      };
+      wantFile = pkgs.writeText "tuning-want.json" (
+        builtins.toJSON {
+          sysctl = lib.mapAttrs (_: toString) (
+            lib.getAttrs [
+              "vm.swappiness"
+              "vm.page-cluster"
+              "vm.dirty_bytes"
+              "vm.dirty_background_bytes"
+              "kernel.nmi_watchdog"
+              "kernel.sysrq"
+            ] hostCfg.boot.kernel.sysctl
+          );
+          zswap_off = builtins.elem "zswap.enabled=0" hostCfg.boot.kernelParams;
+          zram = { inherit (hostCfg.zramSwap) algorithm priority memoryPercent; };
+          stop = hostCfg.systemd.settings.Manager.DefaultTimeoutStopSec;
+          stop_user = hostCfg.systemd.user.settings.Manager.DefaultTimeoutStopSec;
+          oomd = {
+            enableSystemSlice = hostCfg.systemd.oomd.enableSystemSlice;
+            userPressure = hostCfg.systemd.services."user@".serviceConfig.ManagedOOMMemoryPressure;
+            userLimit = hostCfg.systemd.services."user@".serviceConfig.ManagedOOMMemoryPressureLimit;
+            niriOmit = hostCfg.systemd.user.services.niri.serviceConfig.ManagedOOMPreference == "omit";
+            niriNoPath = !(lib.hasInfix ''Environment="PATH='' hostCfg.systemd.user.units."niri.service".text);
+          };
+        }
+      );
 
       # Trzyma podaną liczbę MiB anonimowej pamięci (~8:1 kompresowalnej) i czeka.
       memHog = pkgs.writeText "mem-hog.py" ''
@@ -44,6 +53,17 @@
             m[off : off + (1 << 20)] = chunk
         open(ready, "w").close()
         time.sleep(3600)
+      '';
+
+      # Generuje stabilną presję pamięci (full PSI > 80% z aktywnym pgscan)
+      # pod MemoryHigh + MemorySwapMax=0 bez thrashingu stron kodu przez virtiofs.
+      memPressure = pkgs.writeText "mem-pressure.py" ''
+        bufs = []
+        while True:
+            b = bytearray(1 << 20)
+            for off in range(0, len(b), 4096):
+                b[off] = 1
+            bufs.append(b)
       '';
 
       # Gotowość dopiero po trap, inaczej szybki stop wygrywa wyścig.
@@ -67,6 +87,7 @@
           };
           environment.systemPackages = [ pkgs.python3 ];
           users.users.alice = {
+            uid = 1000;
             isNormalUser = true;
             linger = true;
           };
@@ -82,7 +103,8 @@
         testScript = ''
           import json, time
 
-          want = json.loads('${want}')
+          with open("${wantFile}") as f:
+              want = json.load(f)
 
           def sh(cmd):
               return machine.succeed(cmd).strip()
@@ -120,19 +142,36 @@
               assert sh("systemctl show -p DefaultTimeoutStopUSec --value") == want["stop"]
               user = "systemctl --user --machine=alice@"
               assert sh(f"{user} show -p DefaultTimeoutStopUSec --value") == want["stop_user"]
+              oomd_want = want["oomd"]
+              assert oomd_want["enableSystemSlice"] and oomd_want["niriOmit"] and oomd_want["niriNoPath"], oomd_want
+              assert sh("systemctl show -p ManagedOOMMemoryPressure --value user@1000.service") == oomd_want["userPressure"]
+              got_limit = int(sh("systemctl show -p ManagedOOMMemoryPressureLimit --value user@1000.service"))
+              assert round(got_limit * 100 / 0xFFFFFFFF) == int(oomd_want["userLimit"].rstrip("%")), (got_limit, oomd_want["userLimit"])
               oomd = sh("oomctl")
               for cg in ("/system.slice", "/user.slice/user-1000.slice/user@1000.service"):
                   assert f"Path: {cg}\n" in oomd, oomd
+              # Rzeczywiste drop-iny ManagedOOMPreference z desktop-tuning (bez wstrzykniętego PATH dla KDE).
+              for unit, pref in (("plasma-kwin_wayland.service", "omit"), ("plasma-plasmashell.service", "avoid")):
+                  dropin = sh(f"cat /etc/systemd/user/{unit}.d/overrides.conf")
+                  assert f"ManagedOOMPreference={pref}" in dropin, dropin
+                  assert "PATH=" not in dropin, f"{unit} drop-in nadpisuje PATH:\n{dropin}"
+              assert sh(f"{user} show -p ManagedOOMPreference --value dbus-broker.service") == "omit"
+              for unit, pref in (("pipewire.service", "avoid"), ("wireplumber.service", "avoid")):
+                  conf = sh(f"cat /etc/systemd/user/{unit}.d/overrides.conf 2>/dev/null || cat /etc/systemd/user/{unit}")
+                  assert f"ManagedOOMPreference={pref}" in conf, conf
 
           with subtest("DefaultTimeoutStopSec=10s: jednostka ignorująca SIGTERM ginie po ~10 s (domyślnie 90 s)"):
+              stop_s = int(want["stop"].rstrip("s"))
               for name, ctl, ready in (("system", "systemctl", "/run/hang-ready"), ("user", user, "/run/user/1000/hang-ready")):
                   machine.succeed(f"{ctl} start hang")
                   machine.wait_for_file(ready)
                   t = time.monotonic()
-                  machine.execute(f"{ctl} stop hang")
+                  machine.succeed(f"{ctl} stop hang")
                   d = time.monotonic() - t
-                  print(f"{name}: stop took {d:.1f} s")
-                  assert 9 <= d <= 20, d
+                  res = sh(f"{ctl} show -p Result --value hang.service")
+                  print(f"{name}: stop took {d:.1f} s (Result={res})")
+                  assert res == "timeout", f"{name}: oczekiwano Result=timeout, dostano {res}"
+                  assert (stop_s - 1) <= d <= (stop_s + 10), d
 
           def sysrq_r(mask):
               machine.succeed(f"sysctl -w kernel.sysrq={mask}", "dmesg -C")
@@ -152,7 +191,7 @@
           def hog_disk_swap(mib):
               settle()
               before = disk_swap_kib()
-              machine.succeed(f"systemd-run --unit=hog python3 ${memHog} {mib} /run/hog-ready")
+              machine.succeed(f"systemd-run --unit=hog ${lib.getExe pkgs.python3} ${memHog} {mib} /run/hog-ready")
               machine.wait_until_succeeds("test -e /run/hog-ready || ! systemctl -q is-active hog")
               machine.succeed("test -e /run/hog-ready")  # hog nie może zginąć po drodze
               used = disk_swap_kib() - before
@@ -173,10 +212,10 @@
               machine.wait_until_fails("grep -q '^/dev/zram0 ' /proc/swaps")
               n = sh("cat /sys/class/zram-control/hot_add")
               machine.succeed(
-                  f"echo zstd > /sys/block/zram{n}/comp_algorithm",
+                  f"echo {want['zram']['algorithm']} > /sys/block/zram{n}/comp_algorithm",
                   f"echo {memtotal // 2} > /sys/block/zram{n}/disksize",
                   # -d: discard jak w zram-generator (options=discard)
-                  f"mkswap /dev/zram{n} && swapon -d -p 100 /dev/zram{n}",
+                  f"mkswap /dev/zram{n} && swapon -d -p {want['zram']['priority']} /dev/zram{n}",
               )
               print(sh("cat /proc/swaps"))
               half = hog_disk_swap(hog)
@@ -184,6 +223,13 @@
               assert full < 16 * 1024, f"100%: disk swap +{full} KiB"
               assert half > 64 * 1024, f"50%: disk swap +{half} KiB"
               no_global_oom("zRAM")
+              # Przywróć zram0 przed kolejnym podtestem.
+              machine.succeed(
+                  f"swapoff /dev/zram{n} && echo {n} > /sys/class/zram-control/hot_remove",
+                  "echo 1 > /sys/block/zram0/reset",
+                  "systemctl unmask --runtime dev-zram0.swap systemd-zram-setup@zram0.service",
+                  "systemctl start dev-zram0.swap",
+              )
 
           with subtest("oomd: kill pod presją w system.slice i user@1000.service, omit honorowany, -.slice bez kill"):
               # 30 s z hosta skrócone, żeby test nie czekał; limit 80% bez zmian
@@ -195,24 +241,24 @@
               # po restarcie oomd PID1 musi mu ponownie przekazać monitorowane cgroup
               for cg in ("/system.slice", "/user.slice/user-1000.slice/user@1000.service"):
                   machine.wait_until_succeeds(f"oomctl | grep -qx '\\s*Path: {cg}'")
-              # jak nixos/tests/systemd-oomd.nix, ale bez swapu: przy samym
-              # MemoryHigh zram tanio łyka zera i presja waha się 65–85%
-              # (poniżej/powyżej progu); bez swapu throttling memory.high
-              # trzyma proces w stallu ~100%, a reclaim skanuje strony plikowe
-              bloat = "-p MemoryHigh=5M -p MemorySwapMax=0 ${pkgs.coreutils}/bin/tail /dev/zero"
+              # Bez swapu i powyżej RSS interpretera (~12M): po przekroczeniu MemoryHigh
+              # throttling memory.high utrzymuje full PSI > 80% i ciągły pgscan.
+              bloat = "-p MemoryHigh=16M -p MemorySwapMax=0 ${lib.getExe pkgs.python3} ${memPressure}"
               urun = "systemd-run --user --machine=alice@"
 
-              def assert_oom_kill(run, unit, cmd):
+              def assert_oomd_kill(run, unit, cmd):
                   # --wait kończy się kodem ≠ 0, gdy jednostka padła — liczy się wynik
                   _, out = machine.execute(f"timeout 180 {run} --wait --unit={unit} {cmd} 2>&1")
                   assert "Finished with result: oom-kill" in out, (run, out, machine.execute("oomctl; cat /sys/fs/cgroup/system.slice/memory.pressure; swapon --show")[1])
+                  oomd_log = sh("journalctl -u systemd-oomd -b --no-pager")
+                  assert f"{unit}.service" in oomd_log, f"{unit}.service nie został zabity przez systemd-oomd:\n{oomd_log}"
 
-              for run in ("systemd-run", urun):
-                  assert_oom_kill(run, "bloat", bloat)
+              assert_oomd_kill("systemd-run", "bloat-sys", bloat)
+              assert_oomd_kill(urun, "bloat-usr", bloat)
               # omit w user@1000.service (ten sam właściciel cgroup): sprawca
               # presji z omit przeżywa, ginie inny kandydat (64 MiB > init.scope)
               machine.succeed(f"{urun} --unit=bloat-omit -p ManagedOOMPreference=omit {bloat}")
-              assert_oom_kill(urun, "victim", "${pkgs.python3}/bin/python3 ${memHog} 64 /tmp/victim-ready")
+              assert_oomd_kill(urun, "victim", "${lib.getExe pkgs.python3} ${memHog} 64 /tmp/victim-ready")
               # po kill oomd czeka 15 s (POST_ACTION_DELAY_USEC) — sprawdzić od razu
               machine.succeed(f"{user} is-active bloat-omit", f"{user} stop bloat-omit")
               # kontrola: -.slice nie jest monitorowany (enableRootSlice = false)
@@ -220,6 +266,7 @@
               time.sleep(20)
               machine.require_unit_state("bloat-nomon.service", "active")
               machine.succeed("systemctl stop bloat-nomon")
+              no_global_oom("oomd")
               print(sh("journalctl -u systemd-oomd -b --no-pager | grep -i 'for killing'"))
         '';
       };

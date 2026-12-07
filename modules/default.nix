@@ -65,7 +65,6 @@
       };
 
       formatter = pkgs.nixfmt-tree;
-      packages.default = config.packages.install-system;
 
       pre-commit.settings.hooks = {
         gitleaks.enable = true;

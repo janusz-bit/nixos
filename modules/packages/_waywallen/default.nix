@@ -20,6 +20,7 @@
   stdenvNoCC,
   fetchurl,
   makeWrapper,
+  nix-update-script,
   bintools, # readelf — offset payloadu squashfs w AppImage
   squashfsTools,
   unzip,
@@ -152,8 +153,19 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     # Rozpakuj AppImage: payload to squashfs doklejony do runtime'u ELF.
     # --appimage-extract nie działa w tym runtime'cie, więc offset liczymy
-    # tak samo jak appimage-exec.sh (e_shoff + e_shentsize * e_shnum).
-    offset=$(readelf -h $src | awk 'NR==13{e_shoff=$5} NR==18{e_shentsize=$5} NR==19{e_shnum=$5} END{print e_shoff+e_shentsize*e_shnum}')
+    # tak samo jak appimage-exec.sh (e_shoff + e_shentsize * e_shnum), po
+    # etykietach readelf (bez sztywnych numerów linii).
+    offset=$(
+      LC_ALL=C readelf -h $src | awk '
+        /Start of section headers:/ { e_shoff = $5 }
+        /Size of section headers:/ { e_shentsize = $5 }
+        /Number of section headers:/ { e_shnum = $5 }
+        END {
+          if (!e_shoff || !e_shentsize || !e_shnum) exit 1
+          print e_shoff + e_shentsize * e_shnum
+        }
+      '
+    )
     unsquashfs -q -d appdir -o "$offset" $src
 
     # Zachowujemy layout usr/ (AppRun: LD_LIBRARY_PATH=usr/lib,
@@ -161,6 +173,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # bo daemon szuka zasobów względem ścieżki binarki.
     cp -a appdir/usr $out/
     chmod -R u+w $out
+    # Ustaw interpreter ELF na dynamicLinker NixOS, żeby binarka nie polegała
+    # po cichu na nix-ld hosta.
+    patchelf --set-interpreter ${bintools.dynamicLinker} $out/usr/bin/waywallen
 
     # open-wallpaper-engine jako plugin daemona — dokładnie jak w flatpaku
     # upstreamu (kpackage z plugin.toml, id = org.waywallen.open-wallpaper-engine)
@@ -194,16 +209,20 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     substituteInPlace $out/share/applications/org.waywallen.waywallen.desktop \
       --replace-fail "Exec=waywallen" "Exec=$out/bin/waywallen"
 
-    # wrapper odtwarza env z AppRun + biblioteki, których nie ma w bundlu
+    # wrapper odtwarza env z AppRun + biblioteki, których nie ma w bundlu.
+    # Kolejność --prefix ma znaczenie: ostatni --prefix trafia na początek
+    # LD_LIBRARY_PATH, więc najpierw dodajemy fallback (deps), potem $out/usr/lib.
     makeWrapper $out/usr/bin/waywallen $out/bin/waywallen \
-      --prefix LD_LIBRARY_PATH : "$out/usr/lib" \
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath (deps ++ [ addDriverRunpath.driverLink ])}" \
+      --prefix LD_LIBRARY_PATH : "$out/usr/lib" \
       --prefix QT_PLUGIN_PATH : "$out/usr/plugins" \
       --prefix QML2_IMPORT_PATH : "$out/usr/qml" \
       --prefix QML_IMPORT_PATH : "$out/usr/qml"
 
     runHook postInstall
   '';
+
+  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "Wayland wallpaper app: daemon, Qt/QML UI, renderer plugins and Wallpaper Engine support";

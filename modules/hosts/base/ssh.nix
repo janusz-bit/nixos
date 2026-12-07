@@ -1,12 +1,11 @@
-# SSH na każdym hoście: sshd tylko z kluczami, root domyślnie bez logowania,
-# agent GnuPG i ssh-askpass.
+# SSH na każdym hoście: sshd tylko z kluczami, bez domyślnego otwierania portu
+# w firewallu, root domyślnie bez logowania, agent GnuPG i ssh-askpass.
 #
 # Wartości z mkDefault nadpisuje raspberry-pi-4: dopuszcza roota kluczem
 # ("prohibit-password", to jego ścieżka administracyjna) i wyłącza
 # ssh-askpass (headless, x11-ssh-askpass ciągnie zależności X11).
-# Laptop i RPi zawężają dodatkowo port 22 do domowego LAN-u (base-ssh-lan),
-# RPi otwiera go też w tailnecie (rpi-ssh), laptop tylko dla telefonu
-# (nixos-ssh).
+# Port sshd otwierają jawnie moduły dostępu: base-ssh-lan (domowy LAN na RPi),
+# rpi-ssh (tailscale0 na RPi) i nixos-ssh (tailscale0 tylko dla telefonu).
 #
 # Sprawdzenie: `sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication)'`.
 _: {
@@ -15,6 +14,9 @@ _: {
     {
       services.openssh = {
         enable = true;
+        # Domyślnie zamknięty globalnie: host otwiera port jawnie przez wąską
+        # regułę (base-ssh-lan, rpi-ssh, nixos-ssh) zamiast dla całego świata.
+        openFirewall = lib.mkDefault false;
         settings = {
           PasswordAuthentication = false;
           KbdInteractiveAuthentication = false;

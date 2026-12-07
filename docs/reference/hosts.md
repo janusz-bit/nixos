@@ -6,7 +6,7 @@ Declared in the host registry (`modules/hosts/registry.nix`); each host is `nixo
 
 | Host | Platform | CI build on `v*` tags | Modules |
 |---|---|---|---|
-| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 60 |
+| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 59 |
 | [`raspberry-pi-4`](#raspberry-pi-4) | `aarch64-linux` | yes | 36 |
 | [`wsl`](#wsl) | `x86_64-linux` | yes | 16 |
 
@@ -25,7 +25,6 @@ flowchart LR
   host_nixos --> nixos_stock[nixos-stock]
   host_nixos --> nixos_performance[nixos-performance]
   host_nixos --> base_agenix[base-agenix]
-  host_nixos --> base_ssh_lan[base-ssh-lan]
   host_nixos --> nixos_ssh[nixos-ssh]
   host_nixos --> nixos_brulion_agent[nixos-brulion-agent]
   host_nixos --> desktop[desktop]
@@ -97,7 +96,6 @@ flowchart LR
 - `base-secrets` — [hosts/base/secrets.nix](../../modules/hosts/base/secrets.nix)
 - `base-shell` — [hosts/base/shell.nix](../../modules/hosts/base/shell.nix)
 - `base-ssh` — [hosts/base/ssh.nix](../../modules/hosts/base/ssh.nix)
-- `base-ssh-lan` — [hosts/base/ssh-lan.nix](../../modules/hosts/base/ssh-lan.nix)
 - `base-t3code-policy` — [hosts/base/t3code-policy.nix](../../modules/hosts/base/t3code-policy.nix)
 - `desktop` — [desktop/default.nix](../../modules/desktop/default.nix)
 - `desktop-ai` — [desktop/ai.nix](../../modules/desktop/ai.nix)

@@ -109,6 +109,39 @@ in
             błędem.
           '';
         };
+        kwinIgpuRenderOnly = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Ogranicza KWIN_RENDER_NODES do iGPU (/dev/igpu-render,
+            temporary-fixes.md nr 20) na sprzęcie z NVIDIA PRIME finegrained,
+            żeby KWin nie trzymał kontekstu na dGPU. Wyłącza specjalizacja stock.
+          '';
+        };
+        thermalLimits = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Limity cieplne CPU i dGPU laptopa LOQ 15IRX10 (PL1, TCC, zegar GPU); czyta hardware-LOQ-15IRX10-thermal.";
+          };
+          cpuPowerLimitWatts = lib.mkOption {
+            type = lib.types.ints.between 15 162;
+            default = 60;
+            description = "Długoterminowy limit mocy pakietu CPU (PL1, RAPL MSR i MMIO) w watach; fabrycznie 85, PL2 162.";
+          };
+          tccOffsetCelsius = lib.mkOption {
+            type = lib.types.ints.between 0 63;
+            # Tjmax tego CPU to 100 °C; offset 10 = throttling od 90 °C
+            # (fabrycznie 3, czyli 97 °C).
+            default = 10;
+            description = "Offset TCC: throttling CPU od (100 - offset) °C.";
+          };
+          gpuMaxClockMhz = lib.mkOption {
+            type = lib.types.nullOr lib.types.ints.positive;
+            default = 2300;
+            description = "Maksymalny zegar rdzenia dGPU (nvidia-smi --lock-gpu-clocks) w MHz; null = bez blokady.";
+          };
+        };
       };
     };
 }

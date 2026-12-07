@@ -9,21 +9,22 @@ cd "$(git rev-parse --show-toplevel)"
 registry=modules/packages/packages.nix
 dest=modules/packages/_$name
 [[ -f flake.nix && -f "$registry" ]] || fail "Run package-import from the NixOS configuration repository."
+[[ -z "$(git status --porcelain)" ]] || fail "Commit or stash existing changes before running package-import."
 [[ ! -e "$dest" ]] || fail "$dest already exists."
+! grep -Eq "^    ${name} =" "$registry" || fail "$name is already registered in $registry."
 
 # --inputs-from: nixpkgs przypięty w flake.lock (ten sam, którego
 # używają hosty), nie wpis z rejestru. legacyPackages flake'a nixpkgs
 # odmawia pakietów niewolnych (CUDA), więc ewaluacja idzie przez
 # instancję z allowUnfree jak na hostach i w packages.<system>.
-upstream() {
+IFS=$'\t' read -r position upstream_drv < <(
   nix eval --inputs-from . --raw nixpkgs#pkgs --apply "pkgs:
-    (import pkgs.path {
+    let p = (import pkgs.path {
       inherit (pkgs.stdenv.hostPlatform) system;
       config.allowUnfree = true;
-    }).${name}.$1"
-}
-position=$(upstream meta.position)
-upstream_drv=$(upstream drvPath)
+    }).${name};
+    in \"\${p.meta.position}\t\${p.drvPath}\""
+)
 file=${position%:*}
 dir=$(dirname "$file")
 entry=$(basename "$file")
@@ -49,8 +50,8 @@ cp -r "$dir" "$dest"
 chmod -R u+w "$dest"
 [[ "$entry" == default.nix ]] || mv "$dest/$entry" "$dest/default.nix"
 printf '%s\n' "$registered" >"$registry"
-# Flake widzi tylko pliki śledzone przez git.
-git add -- "$dest"
+# Flake widzi tylko pliki śledzone przez git; rejestracja idzie do indeksu razem z nimi.
+git add -- "$dest" "$registry"
 echo "Copied $relative_dir to $dest and registered $name in $registry."
 
 local_drv=$(nix eval --raw ".#$name.drvPath") ||

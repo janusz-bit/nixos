@@ -51,6 +51,16 @@ in
         }
       ];
 
+      # Na ubuntu-latest domyślnie zostaje ok. 14–20 GB wolnego dysku — za mało
+      # na pełny build hosta nixos (~30 GB wag Qwen4 + kernel + CUDA).
+      freeDiskStep = {
+        name = "Free disk space";
+        run = ''
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+        '';
+      };
+
       mkWorkflow =
         name:
         {
@@ -65,12 +75,16 @@ in
           # Tanie sprawdzenia także na każdy push do master (commity trafiają
           # tam wprost).
           onMaster ? false,
+          freeDisk ? false,
         }:
         {
           inherit name runName;
           # Least privilege: buildy tylko czytają repo.
           permissions.contents = "read";
-          concurrency.group = "build-${name}-\${{ github.ref }}";
+          concurrency = {
+            group = "build-${name}-\${{ github.ref }}";
+            cancelInProgress = true;
+          };
           on = {
             push = lib.mkIf (tags || onMaster) {
               tags = lib.mkIf tags [ "v*" ];
@@ -81,12 +95,15 @@ in
           };
           jobs.build = {
             runsOn = archToRunner.${arch};
-            steps = baseSteps ++ [
-              {
-                inherit name;
-                run = command;
-              }
-            ];
+            steps =
+              lib.optional freeDisk freeDiskStep
+              ++ baseSteps
+              ++ [
+                {
+                  inherit name;
+                  run = command;
+                }
+              ];
           };
         };
     in
@@ -117,9 +134,10 @@ in
       githubActions = {
         enable = true;
         workflows = lib.mapAttrs mkWorkflow (
-          lib.mapAttrs (_: host: {
+          lib.mapAttrs (name: host: {
             arch = host.system;
             tags = host.buildOnTags;
+            freeDisk = name == "nixos";
           }) hosts
           // {
             raspberry-pi-4-sd-image = {

@@ -46,6 +46,16 @@
   zlib,
 }:
 
+assert lib.assertMsg
+  (
+    cudaPackages.cudaAtLeast "13.0"
+    && !(lib.elem cudaPackages.cudaMajorMinorPatchVersion [
+      "13.2.0"
+      "13.2.1"
+    ])
+  )
+  "ninfer: CUDA ${cudaPackages.cudaMajorMinorPatchVersion} źle kompiluje kernele IQ3_S dla sm_120a (wymagane >= 13.0 poza 13.2.0-13.2.1).";
+
 cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
   pname = "ninfer";
   version = "2026-12-06.4";

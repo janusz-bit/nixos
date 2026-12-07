@@ -1,6 +1,5 @@
 # Katalog skilli agentów AI: które skille repozytorium zna (ai.skills) i skąd
-# pochodzą paczki skilli z wejść flake'a (ai.skillPacks; tstack, czyli
-# prowadzenie PR przez review i CI do merge'a przez gh, i frontend-design
+# pochodzą paczki skilli z wejść flake'a (ai.skillPacks; frontend-design
 # z oficjalnego marketplace'u pluginów Claude Code). Same skille leżą
 # w modules/skills/<nazwa>/ (SKILL.md + references/; skill pythonowy też src/
 # i pyproject.toml), a skill z własnego repozytorium (ub-mode) albo pojedynczy
@@ -8,10 +7,8 @@
 # ui-ux-pro-max, impeccable) w wejściu flake'a; tu tylko wpisy, bez włączania: host wybiera je w swoim ai.nix,
 # a ai-harness linkuje wybrane do agentów.
 #
-# pr-wait z babysit-pr woła python3 (desktop-ai), skille tstack także gh
-# (base-git), skrypty ui-ux-pro-max python3 (w jego packages), launcher
-# impeccable jego silnik (impeccableEngine niżej); council i sol-loop potrzebują subagentów na modelach innych
-# dostawców.
+# Skrypty ui-ux-pro-max wołają python3 (w jego packages), a launcher
+# impeccable jego silnik (impeccableEngine niżej).
 #
 # Nowy skill: katalog w modules/skills/, wpis w ai.skills niżej (agents, gdy
 # działa tylko w jednym agencie; python = true dla skilla pythonowego;
@@ -20,7 +17,7 @@
 # `nix flake lock`, wpis w ai.skillPacks i enable; flake-update aktualizuje ją
 # z pozostałymi wejściami (jedną: `nix flake update <wejście>`).
 #
-# Sprawdzenie: `nix eval --json .#nixosConfigurations.<host>.config.environment.etc --apply 'e: builtins.filter (n: builtins.match "(ai-skills|claude-code/.claude/skills|codex/skills|opencode/skills)/.*" n != null) (builtins.attrNames e)'`;
+# Sprawdzenie: `nix eval --json .#nixosConfigurations.<host>.config.environment.etc --apply 'e: builtins.filter (n: builtins.match "(ai-skills|pi/skills|claude-code/.claude/skills|codex/skills|opencode/skills)/.*" n != null) (builtins.attrNames e)'`;
 # po aktywacji `/skills` w Claude Code i w Codexie, w opencode2
 # `opencode2 api skill.list` dwa razy (pierwsze wywołanie w nowym katalogu
 # zwraca pustą listę, zanim serwer wczyta skille).
@@ -125,6 +122,16 @@
         let
           nixLdLibs = lib.concatMapStringsSep ", " lib.getName config.programs.nix-ld.libraries;
           fact = cond: text: lib.optionalString cond "- ${text}\n";
+          servePorts = lib.concatMapStringsSep ", " (
+            httpsPort: "${httpsPort}->127.0.0.1:${toString config.customBot.tailscaleServe.${httpsPort}.port}"
+          ) (lib.attrNames config.customBot.tailscaleServe);
+          tsIface = config.services.tailscale.interfaceName;
+          sshOnWholeTailnet =
+            config.services.tailscale.enable
+            && config.networking.firewall.interfaces ? ${tsIface}
+            && lib.any (
+              p: lib.elem p config.networking.firewall.interfaces.${tsIface}.allowedTCPPorts
+            ) config.services.openssh.ports;
         in
         "\n## This host\n\n"
         + "Generated from the flake at build time (`modules/ai/skills.nix`).\n\n"
@@ -139,8 +146,12 @@
         + fact config.services.ollama.enable "Ollama listens on `${config.services.ollama.host}:${toString config.services.ollama.port}`."
         +
           fact (config.customBot.tailscaleServe != { })
-            "Server: web services listen on localhost and are published only to the tailnet through Tailscale Serve (`customBot.tailscaleServe`: tailnet HTTPS port -> 127.0.0.1 port, `tailscale serve status`); sshd accepts the home LAN and `tailscale0`."
-        + fact pkgs.stdenv.hostPlatform.isAarch64 "Low-power ARM board (`nix.settings.max-jobs = ${toString config.nix.settings.max-jobs}`): avoid local builds and heavy evaluations here.";
+            "Tailscale Serve publishes localhost services to the tailnet (`customBot.tailscaleServe`: ${servePorts}, check with `tailscale serve status`)."
+        + fact sshOnWholeTailnet "Server SSH: `sshd` accepts the home LAN (`base-ssh-lan`) and `${tsIface}` (`rpi-ssh`)."
+        +
+          fact (!sshOnWholeTailnet && config.services.tailscale.enable)
+            "SSH on `${tsIface}` is restricted to the phone's tailnet addresses only (`nixos-ssh`); never open port 22 for the whole tailnet."
+        + fact pkgs.stdenv.hostPlatform.isAarch64 "Low-power ARM board (`nix.settings.max-jobs = ${toString config.nix.settings.max-jobs}`, `cores = ${toString config.nix.settings.cores}`): avoid local builds and heavy evaluations here.";
     in
     {
       ai.skills = {
@@ -161,9 +172,6 @@
           source = repoSkill "obscura";
           packages = [ pkgs.obscura ];
         };
-        # Czyta token OAuth Claude Code (~/.claude/.credentials.json), więc ma
-        # sens tylko na koncie zalogowanym do subskrypcji Claude; inni agenci
-        # też mogą go wołać, bo limity są wspólne dla całego konta.
         web-design-guidelines.source = skillDir "web-design-guidelines" "${inputs.vercel-agent-skills}/skills/web-design-guidelines";
         ui-ux-pro-max = {
           source = skillDir "ui-ux-pro-max" "${inputs.ui-ux-pro-max}/.claude/skills/ui-ux-pro-max";
@@ -176,6 +184,9 @@
           agents = [ "claude-code" ];
           packages = [ impeccableEngine ];
         };
+        # Czyta token OAuth Claude Code (~/.claude/.credentials.json), więc ma
+        # sens tylko na koncie zalogowanym do subskrypcji Claude; inni agenci
+        # też mogą go wołać, bo limity są wspólne dla całego konta.
         claude-usage = {
           source = repoSkill "claude-usage";
           packages = [
@@ -192,7 +203,6 @@
       };
 
       ai.skillPacks = {
-        tstack.source = "${inputs.tstack}/skills";
         frontend-design.source = "${inputs.claude-plugins-official}/plugins/frontend-design/skills";
       };
     };

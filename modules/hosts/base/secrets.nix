@@ -19,12 +19,9 @@
       age = {
         secrets = {
           ollama-api-key = userSecret "ollama-api-key.age";
-          secret1 = userSecret "secret1.age";
           github-token = userSecret "GITHUB_TOKEN.age";
-          notes = userSecret "notes.age";
           # Tylko host z Trilium (customBot.triliumMcpUrl).
           trilium-etapi = lib.mkIf (config.customBot.triliumMcpUrl != null) (userSecret "trilium-etapi.age");
-          google-api-key = userSecret "google-api-key.age";
           opencode = userSecret "opencode.age";
           llmgateway-api-key-shared = userSecret "llmgateway-api-key.age";
           openrouter-api-key = userSecret "openrouter-api-key.age";

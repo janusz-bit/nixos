@@ -10,6 +10,7 @@
   lib,
   stdenvNoCC,
   fetchurl,
+  nix-update-script,
   unzip,
 }:
 
@@ -33,8 +34,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   dontConfigure = true;
   dontBuild = true;
-  # binarki z releasu mają zostać dokładnie takie, jak wydał je upstream
-  dontFixup = true;
+  # binarki z releasu mają zostać z nienaruszonym rpath
+  dontPatchELF = true;
 
   nativeBuildInputs = [ unzip ];
 
@@ -46,6 +47,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     cp -r . $out/share/plasma/wallpapers/org.waywallen.kde/
     runHook postInstall
   '';
+
+  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "Waywallen KDE Plasma 6 wallpaper plugin (official embed package)";

@@ -14,24 +14,66 @@ keys_nix="$place/modules/_secrets/keys.nix"
 # różni (porównanie bez komentarza), po potwierdzeniu. Kod 0: plik
 # zmieniony albo brak wpisu (wypisuje linię do dopisania), 1: wpis
 # aktualny. Wołane w `if`, więc errexit wewnątrz nie działa —
-# stąd jawna kontrola formatu klucza.
+# stąd jawna kontrola formatu klucza i błędów.
 set_key() {
-  local attr=$1 new=$2 old content
+  local attr=$1 new=$2 old err key_name owner_uid owner_gid updated tmp
   local key_re='^ssh-ed25519 [A-Za-z0-9+/]+=*( .*)?$'
   [[ $new =~ $key_re ]] || die "nieprawidłowy klucz dla $attr: '$new'"
-  if ! old="$(nix --extra-experimental-features nix-command eval --raw --file "$keys_nix" "$attr" 2>/dev/null)"; then
-    echo "Brak wpisu $attr w $keys_nix — dopisz w sekcji ${attr%%.*}:"
-    echo "  ${attr#*.} = \"$new\";"
-    return 0
+  [[ ! -L "$keys_nix" ]] || die "$keys_nix jest dowiązaniem symbolicznym — odmawiam zapisu"
+  command -v nix >/dev/null || die "brak polecenia nix w PATH"
+
+  err="$work/eval.err"
+  if ! old="$(nix --extra-experimental-features nix-command eval --raw --file "$keys_nix" "$attr" 2>"$err")"; then
+    if grep -q "does not provide attribute\|attribute .* missing" "$err"; then
+      echo "Brak wpisu $attr w $keys_nix — dopisz w sekcji ${attr%%.*}:"
+      echo "  ${attr#*.} = \"$new\";"
+      return 0
+    fi
+    cat "$err" >&2
+    die "nie udało się odczytać $attr z $keys_nix"
   fi
   [[ "$(cut -d' ' -f1-2 <<<"$old")" != "$(cut -d' ' -f1-2 <<<"$new")" ]] || return 1
-  content="$(<"$keys_nix")"
-  [[ "$content" == *"$old"* ]] || die "nie znalazłem klucza $attr w $keys_nix"
+
+  key_name=${attr#*.}
+  # Zamiana wyłącznie konkretnej linii `key = "old";` (bez bashowego
+  # patsub_replacement na `&`/`\` i bez ruszania innych wpisów w pliku).
+  updated="$(
+    awk -v k="$key_name" -v o="$old" -v n="$new" '
+      BEGIN { pat = k " = \"" o "\";"; rep = k " = \"" n "\";"; found = 0 }
+      {
+        idx = index($0, pat)
+        if (!found && idx > 0) {
+          print substr($0, 1, idx - 1) rep substr($0, idx + length(pat))
+          found = 1
+        } else {
+          print
+        }
+      }
+      END { exit !found }
+    ' "$keys_nix"
+  )" || die "nie znalazłem wpisu $attr w $keys_nix"
+
   echo "$attr w $keys_nix:"
   echo "  stary: $old"
   echo "  nowy:  $new"
   confirm "Zastąpić?" || die "przerwano: $attr bez zmian"
-  printf '%s\n' "${content/"$old"/"$new"}" >"$keys_nix"
+
+  # Root nie zapisuje bezpośrednio w katalogu należącym do nieuprzywilejowanego
+  # konta (niezmiennik AGENTS.md): zrzut uprawnień przez setpriv + zapis atomowy.
+  owner_uid="$(stat -c '%u' "$place")"
+  owner_gid="$(stat -c '%g' "$place")"
+  tmp="$(setpriv --reuid="$owner_uid" --regid="$owner_gid" --clear-groups -- \
+    mktemp "$(dirname "$keys_nix")/.keys.nix.XXXXXX")" || die "nie udało się utworzyć pliku tymczasowego"
+  if ! printf '%s\n' "$updated" | setpriv --reuid="$owner_uid" --regid="$owner_gid" --clear-groups -- \
+    tee "$tmp" >/dev/null; then
+    rm -f "$tmp"
+    die "nie udało się zapisać $tmp"
+  fi
+  setpriv --reuid="$owner_uid" --regid="$owner_gid" --clear-groups -- \
+    mv -f "$tmp" "$keys_nix" || {
+    rm -f "$tmp"
+    die "nie udało się podmienić $keys_nix"
+  }
   echo "Wpisano nowy klucz do $keys_nix ($attr)."
 }
 
@@ -107,6 +149,10 @@ secure_boot() {
   echo "Zrób kopię /var/lib/sbctl — bez niej reinstalacja wymaga ponownego wpisania kluczy."
 }
 
+if (($# > 1)); then
+  usage >&2
+  exit 1
+fi
 case "${1:-}" in
   "" | ssh | secure-boot) ;;
   -h | --help)

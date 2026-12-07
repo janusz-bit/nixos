@@ -234,6 +234,16 @@ Nazwa nixosConfigurations używana przez aliasy update; ustawia ją rejestr host
 - Type: string
 - Declared in: [hosts/base/options.nix](../../modules/hosts/base/options.nix)
 
+### `customBot.kwinIgpuRenderOnly`
+
+Ogranicza KWIN_RENDER_NODES do iGPU (/dev/igpu-render,
+temporary-fixes.md nr 20) na sprzęcie z NVIDIA PRIME finegrained,
+żeby KWin nie trzymał kontekstu na dGPU. Wyłącza specjalizacja stock.
+
+- Type: boolean
+- Default: `true`
+- Declared in: [hosts/base/options.nix](../../modules/hosts/base/options.nix)
+
 ### `customBot.lockdownServices`
 
 Usługi systemd (nazwy bez .service), które `lockdown on`
@@ -276,6 +286,38 @@ uwierzytelnia każde połączenie.
 
 - Type: null or (list of string)
 - Default: `null`
+- Declared in: [hosts/base/options.nix](../../modules/hosts/base/options.nix)
+
+### `customBot.thermalLimits.cpuPowerLimitWatts`
+
+Długoterminowy limit mocy pakietu CPU (PL1, RAPL MSR i MMIO) w watach; fabrycznie 85, PL2 162.
+
+- Type: integer between 15 and 162 (both inclusive)
+- Default: `60`
+- Declared in: [hosts/base/options.nix](../../modules/hosts/base/options.nix)
+
+### `customBot.thermalLimits.enable`
+
+Limity cieplne CPU i dGPU laptopa LOQ 15IRX10 (PL1, TCC, zegar GPU); czyta hardware-LOQ-15IRX10-thermal.
+
+- Type: boolean
+- Default: `true`
+- Declared in: [hosts/base/options.nix](../../modules/hosts/base/options.nix)
+
+### `customBot.thermalLimits.gpuMaxClockMhz`
+
+Maksymalny zegar rdzenia dGPU (nvidia-smi --lock-gpu-clocks) w MHz; null = bez blokady.
+
+- Type: null or (positive integer, meaning >0)
+- Default: `2300`
+- Declared in: [hosts/base/options.nix](../../modules/hosts/base/options.nix)
+
+### `customBot.thermalLimits.tccOffsetCelsius`
+
+Offset TCC: throttling CPU od (100 - offset) °C.
+
+- Type: integer between 0 and 63 (both inclusive)
+- Default: `10`
 - Declared in: [hosts/base/options.nix](../../modules/hosts/base/options.nix)
 
 ### `customBot.triliumMcpUrl`

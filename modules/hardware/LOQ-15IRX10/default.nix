@@ -50,7 +50,9 @@
       # dGPU nie zasypia mimo działającego RTD3. Tylko render node iGPU; węzły
       # KMS obu kart KWin otwiera dalej (KWIN_DRM_DEVICES nieustawione), ale
       # ekranu na wyjściu dGPU (HDMI) z tym ograniczeniem nie sprawdzano.
-      environment.sessionVariables.KWIN_RENDER_NODES = lib.mkIf config.hardware.nvidia.powerManagement.finegrained "/dev/igpu-render";
+      environment.sessionVariables.KWIN_RENDER_NODES = lib.mkIf (
+        config.hardware.nvidia.powerManagement.finegrained && config.customBot.kwinIgpuRenderOnly
+      ) "/dev/igpu-render";
 
       hardware = {
         facter = {
