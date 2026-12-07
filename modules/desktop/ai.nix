@@ -1,4 +1,4 @@
-# Narzędzia AI stacji roboczej: lokalna Ollama, llama.cpp, agenty
+# Narzędzia AI stacji roboczej: lokalna Ollama, llama.cpp i Strata, agenty
 # kodujące (Codex, Claude Code, opencode, Pi, Antigravity), ChatGPT oraz
 # alias claude-nixos. Klucze API wstrzykują wrappery fish (base/agenix.nix).
 #
@@ -46,34 +46,38 @@
         shellAliases.claude-nixos = "env -C ${config.customTop.repository.path} nix develop -c claude";
 
         # Bez uv: jest w base (hosts/base/configuration.nix).
-        systemPackages = with pkgs; [
-          codex
-          claude-code
-          # chatgpt z nixpkgs jest tylko na aarch64-darwin; llm-agents ma deb x86_64.
-          inputs.llm-agents.packages.${system}.chatgpt
-          repomix
-          nodejs
-          # Python bez biblioteki unsloth (unsloth-desktop niżej to osobna
-          # aplikacja): torch z nixpkgs nie ma tu CUDA, a unsloth bez GPU się nie
-          # importuje. Fine-tuning w projekcie uv z kołami torch+CUDA.
-          (python3.withPackages (python-pkgs: [ python-pkgs.pip ]))
-          antigravity-ide-fhs
-          # Z llm-agents razem z t3code: natywne limity Antigravity w t3code
-          # >= 0.1.14 wymagają `agy usage --json` (od 1.5.22), a nixpkgs zostaje w tyle.
-          inputs.llm-agents.packages.${system}.antigravity-cli
-          inputs.llm-agents.packages.${system}.opencode2
-          pi-coding-agent
-          (llama-cpp.override { cudaSupport = config.hardware.nvidia.enabled; })
-          # `llama-prism <polecenie>` to wielofunkcyjny `llama` forka (serve,
-          # cli, bench, quantize, perplexity); `llama` w PATH to stockowy.
-          (pkgs.writeShellApplication {
-            name = "llama-prism";
-            runtimeInputs = [ llamaCppPrism ];
-            text = ''exec llama "$@"'';
-          })
-          unsloth-desktop
-          inputs.llm-agents.packages.${system}.t3code-desktop
-        ];
+        systemPackages =
+          with pkgs;
+          [
+            codex
+            claude-code
+            # chatgpt z nixpkgs jest tylko na aarch64-darwin; llm-agents ma deb x86_64.
+            inputs.llm-agents.packages.${system}.chatgpt
+            repomix
+            nodejs
+            # Python bez biblioteki unsloth (unsloth-desktop niżej to osobna
+            # aplikacja): torch z nixpkgs nie ma tu CUDA, a unsloth bez GPU się nie
+            # importuje. Fine-tuning w projekcie uv z kołami torch+CUDA.
+            (python3.withPackages (python-pkgs: [ python-pkgs.pip ]))
+            antigravity-ide-fhs
+            # Z llm-agents razem z t3code: natywne limity Antigravity w t3code
+            # >= 0.1.14 wymagają `agy usage --json` (od 1.5.22), a nixpkgs zostaje w tyle.
+            inputs.llm-agents.packages.${system}.antigravity-cli
+            inputs.llm-agents.packages.${system}.opencode2
+            pi-coding-agent
+            (llama-cpp.override { cudaSupport = config.hardware.nvidia.enabled; })
+            # `llama-prism <polecenie>` to wielofunkcyjny `llama` forka (serve,
+            # cli, bench, quantize, perplexity); `llama` w PATH to stockowy.
+            (pkgs.writeShellApplication {
+              name = "llama-prism";
+              runtimeInputs = [ llamaCppPrism ];
+              text = ''exec llama "$@"'';
+            })
+            unsloth-desktop
+            inputs.llm-agents.packages.${system}.t3code-desktop
+          ]
+          # Strata ma tylko silnik CUDA (pakiet z wydania, _strata).
+          ++ lib.optional config.hardware.nvidia.enabled strata;
 
         sessionVariables = {
           # Pi bez telemetrii instalacji i nagłówków atrybucji providera.
