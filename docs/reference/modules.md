@@ -22,7 +22,7 @@ Every `.nix` file under `modules/` (except paths with a `_`-prefixed segment) is
 
 ## modules/checks/
 
-- **[checks/lockdown.nix](../../modules/checks/lockdown.nix)** — Test VM lockdown (modules/hosts/base/lockdown.nix): `lockdown on` zamyka port otwarty w firewallu i zatrzymuje usługę z customBot.lockdownServices, a SSH zostaje osiągalny z drugiej maszyny (także gdy openFirewall wpisał 22 do allowedTCPPorts). Stan przeżywa reload firewalla, ponowny start multi-user.target (to robi switch-to-configuration) i reboot; `lockdown off` przywraca port i usługę.
+- **[checks/lockdown.nix](../../modules/checks/lockdown.nix)** — Test VM lockdown (modules/hosts/base/lockdown.nix): `lockdown on` zamyka porty otwarte w firewallu (TCP, UDP, zakresy, IPv4+IPv6), zrywa już otwarte połączenia i zatrzymuje usługę z customBot.lockdownServices (z zachowaniem jej własnego ConditionPathExists), a SSH zostaje osiągalny z drugiej maszyny (także gdy openFirewall wpisał 22 do allowedTCPPorts). Stan przeżywa reload firewalla, ponowny start multi-user.target (to robi switch-to-configuration) i reboot; `lockdown off` przywraca porty i usługę.
 - **[checks/tuning.nix](../../modules/checks/tuning.nix)** — Test VM strojenia z modules/desktop/tuning.nix na tym samym kernelu CachyOS co host nixos: sprawdza, czy ustawienia zostały zastosowane (wartości oczekiwane bierze z konfiguracji hosta, więc rozjazd host ↔ moduł też oblewa test), a dla zmian przejętych z CachyOS mierzy efekt.
 
 ## modules/desktop/
