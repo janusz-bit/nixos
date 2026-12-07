@@ -11,7 +11,7 @@
 # Granica: to chroni przed PRZYPADKOWYM wyciekiem przez env (logi, procesy
 # potomne). Pliki należą do customBot.defaultUser (0400), więc proces tego
 # użytkownika nadal może je przeczytać wprost.
-{ self, ... }:
+{ inputs, self, ... }:
 {
   flake.modules.nixos.base-agenix =
     {
@@ -21,6 +21,7 @@
       ...
     }:
     let
+      user = config.customBot.defaultUser;
       secretPath =
         name:
         (config.age.secrets.${name}
@@ -56,8 +57,8 @@
           ];
         }
         {
-          name = "opencode";
-          description = "opencode z kluczami API z agenix";
+          name = "opencode2";
+          description = "opencode2 z kluczami API z agenix";
           vars = [
             (envFromSecret "OLLAMA_API_KEY" "ollama-api-key")
             (envFromSecret "OPENCODE_GO_API_KEY" "opencode")
@@ -69,11 +70,6 @@
               }
             )
           ];
-        }
-        {
-          name = "gemini";
-          description = "gemini CLI z kluczem GOOGLE z agenix";
-          vars = [ (envFromSecret "GOOGLE_API_KEY" "google-api-key") ];
         }
       ];
 
@@ -89,7 +85,7 @@
           read = "command cat \"$__sec\"" + lib.optionalString (valueFilter != null) " | ${valueFilter}";
         in
         ''
-          set -l __sec "${secretPath secret}"
+          set -l __sec ${lib.escapeShellArg (secretPath secret)}
           if not test -r "$__sec"
             echo "${name}: nie mogę odczytać sekreta: $__sec" >&2
             return 1
@@ -110,42 +106,100 @@
           command ${name} $argv
           end
         '';
+
+      # Modele `:cloud` przez lokalnego demona Ollama bez klucza dają 401.
+      # ollama-api-key.age to surowa wartość (bez KEY=), której EnvironmentFile
+      # nie czyta — stąd LoadCredential i wrapper.
+      ollamaServe = pkgs.writeShellApplication {
+        name = "ollama-serve";
+        text = ''
+          OLLAMA_API_KEY="$(<"$CREDENTIALS_DIRECTORY/ollama-api-key")"
+          export OLLAMA_API_KEY
+          exec ${lib.getExe config.services.ollama.package} serve
+        '';
+      };
+
+      # Demon Ollama trzyma w pamięci OLLAMA_API_KEY: bez reguły owner inne
+      # konta lokalne (np. t3code na RPi, które z założenia nie ma sekretów)
+      # mogłyby wywoływać modele `:cloud` na localhost:11434.
+      ollamaOwnerRule = "OUTPUT -o lo -p tcp --dport ${toString config.services.ollama.port} -m owner ! --uid-owner root -m owner ! --uid-owner ${lib.escapeShellArg user} -j REJECT";
+      ipTablesCmds = [
+        "iptables"
+        "ip6tables"
+      ];
     in
     {
       imports = [ self.modules.nixos.base-secrets ];
+
+      assertions = lib.optional (config.services.ollama.enable && config.networking.firewall.enable) {
+        assertion = !config.networking.nftables.enable;
+        message = "base-agenix ogranicza dostęp lokalny do Ollama regułami iptables (OUTPUT owner): wymaga wyłączonego networking.nftables.enable.";
+      };
 
       programs.fish = {
         # Bez tego fish nie szuka funkcji w <profil>/share/fish/vendor_functions.d.
         # Funkcja o tej samej nazwie w ~/.config/fish/functions wygrywa z wrapperem.
         vendor.functions.enable = true;
       };
-      environment.systemPackages = map (
+      environment.systemPackages = [
+        inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
+      ]
+      ++ map (
         w: pkgs.writeTextDir "share/fish/vendor_functions.d/${w.name}.fish" (mkSecretWrapper w)
       ) fishWrappers;
 
-      systemd.user.services.nix-access-tokens = {
-        description = "Render ~/.config/nix/nix.conf z access-tokensem z agenix (0600)";
-        wantedBy = [ "default.target" ];
-        # Retry zamiast porażki przy pierwszym logowaniu po instalacji.
-        serviceConfig = {
-          Type = "oneshot";
-          UMask = "0077";
-          Restart = "on-failure";
-          RestartSec = "5s";
+      systemd = {
+        services.ollama = lib.mkIf config.services.ollama.enable {
+          serviceConfig = {
+            LoadCredential = [ "ollama-api-key:${secretPath "ollama-api-key"}" ];
+            # mkForce: zastępuje ExecStart modułu nixpkgs (`ollama serve`) tym
+            # samym poleceniem w opakowaniu ustawiającym klucz z LoadCredential.
+            ExecStart = lib.mkForce (lib.getExe ollamaServe);
+          };
         };
-        script = ''
-          set -euo pipefail
-          conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/nix"
-          mkdir -p "$conf_dir"
-          chmod 700 "$conf_dir"
-          # render atomowo (tmp + chmod + mv), żeby nix nigdy nie przeczytał
-          # połówki pliku i żeby token nie lądował w pliku z luźnym trybem
-          tmp="$(mktemp "$conf_dir/.nix.conf.XXXXXX")"
-          trap 'rm -f "$tmp"' EXIT
-          printf 'access-tokens = github.com=%s\n' "$(cat ${secretPath "github-token"})" > "$tmp"
-          chmod 600 "$tmp"
-          mv -f "$tmp" "$conf_dir/nix.conf"
-        '';
+
+        user.services.nix-access-tokens = {
+          description = "Render ~/.config/nix/nix.conf z access-tokensem z agenix (0600)";
+          wantedBy = [ "default.target" ];
+          # Tylko główny użytkownik: inaczej user@0.service przy `ssh root@RPi`
+          # też uruchamia usługę i zapisuje /root/.config/nix/nix.conf.
+          unitConfig.ConditionUser = user;
+          # Retry zamiast porażki przy pierwszym logowaniu po instalacji.
+          serviceConfig = {
+            Type = "oneshot";
+            UMask = "0077";
+            Restart = "on-failure";
+            RestartSec = "5s";
+          };
+          script = ''
+            set -euo pipefail
+            conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/nix"
+            mkdir -p "$conf_dir"
+            chmod 700 "$conf_dir"
+            # render atomowo (tmp + chmod + mv), żeby nix nigdy nie przeczytał
+            # połówki pliku i żeby token nie lądował w pliku z luźnym trybem
+            tmp="$(mktemp "$conf_dir/.nix.conf.XXXXXX")"
+            trap 'rm -f "$tmp"' EXIT
+            printf 'access-tokens = github.com=%s\n' "$(cat ${lib.escapeShellArg (secretPath "github-token")})" > "$tmp"
+            chmod 600 "$tmp"
+            mv -f "$tmp" "$conf_dir/nix.conf"
+          '';
+        };
       };
+
+      networking.firewall =
+        lib.mkIf (config.services.ollama.enable && config.networking.firewall.enable)
+          {
+            extraCommands = lib.concatMapStrings (cmd: ''
+              ${cmd} -D ${ollamaOwnerRule} 2>/dev/null || true
+              ${cmd} -A ${ollamaOwnerRule}
+            '') ipTablesCmds;
+            extraStopCommands = lib.concatMapStrings (cmd: ''
+              ${cmd} -D ${ollamaOwnerRule} 2>/dev/null || true
+            '') ipTablesCmds;
+          };
+
+      # Demon z OLLAMA_API_KEY wykonuje połączenia wychodzące do ollama.com.
+      customBot.lockdownServices = lib.optional config.services.ollama.enable "ollama";
     };
 }
