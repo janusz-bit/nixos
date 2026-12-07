@@ -33,6 +33,7 @@
       config,
       lib,
       pkgs,
+      utils,
       ...
     }:
     let
@@ -52,6 +53,7 @@
         name = "t3code";
         runtimeInputs = with pkgs; [
           config.services.tailscale.package
+          gnused
           jq
           qrencode
         ];
@@ -114,7 +116,7 @@
           serviceConfig = {
             User = user;
             Group = user;
-            ExecStart = lib.escapeShellArgs [
+            ExecStart = utils.escapeSystemdExecArgs [
               (lib.getExe t3code)
               "serve"
               "--mode"

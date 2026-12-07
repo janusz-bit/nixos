@@ -90,7 +90,13 @@ _: {
       };
 
       customBot = {
-        tailscaleServe.${toString servePort}.port = 80;
+        # Tylko root (proxy tailscaled) i brulion-acp (WebDAV na localhost):
+        # pozostałe konta lokalne (t3code, gitea, ollama) nie mogą uderzać
+        # bezpośrednio w 127.0.0.1:80 i fałszować X-Forwarded-For (trusted_proxies).
+        tailscaleServe.${toString servePort} = {
+          port = 80;
+          users = lib.optional config.services.brulion-acp.enable config.services.brulion-acp.user;
+        };
         # lockdown zatrzymuje nginx z Nextcloudem.
         lockdownServices = [ "nginx" ];
       };
