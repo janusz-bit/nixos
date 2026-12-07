@@ -1,9 +1,10 @@
 # Import skilli i modeli do agentów kodujących: z wybranych w ai.skills,
 # ai.skillPacks i ai.models (opcje: ai-options, definicje: ai-skills
 # i ai-models, wybór: ai.nix hosta) buduje konfigurację Prime Agenta i Pi
-# (models.json), opencode2 (zarządzany /etc/opencode/opencode.json) oraz katalogi skilli
-# systemowych każdego agenta, dla każdego użytkownika hosta, bez Home Managera
-# i bez plików w $HOME. Host niczego tu nie ustawia.
+# (models.json w /etc, linkowane przez tmpfiles do $HOME głównego użytkownika),
+# opencode2 (zarządzany /etc/opencode/opencode.json) oraz katalogi skilli
+# systemowych każdego agenta w /etc, bez Home Managera. Host niczego tu nie
+# ustawia.
 #
 # Katalogi skilli (względem /etc), w których agent szuka skilli systemowych bez
 # konfiguracji użytkownika; wpis <katalog>/<nazwa> to symlink do katalogu skilla:
@@ -62,7 +63,12 @@
           isSkill = name: type: type == "directory" && builtins.pathExists "${pack.source}/${name}/SKILL.md";
         in
         lib.mapAttrs (name: _: {
-          source = "${pack.source}/${name}";
+          # builtins.path kopiuje do store sam podkatalog skilla, bez całego
+          # repozytorium paczki (np. całego claude-plugins-official).
+          source = builtins.path {
+            path = "${pack.source}/${name}";
+            name = "${name}-skill";
+          };
           agents = lib.attrNames skillDirs;
           packages = [ ];
           python = false;
@@ -214,9 +220,16 @@
           provider.apiKeyEnv == null && provider.apiKey == null
         );
       modelsWithoutApiKey = lib.unique (withoutApiKey "prime-agent" ++ withoutApiKey "pi");
+      pythonSkillsWithoutPrime = lib.attrNames (
+        lib.filterAttrs (_: skill: skill.python && !lib.elem "prime-agent" skill.agents) skills
+      );
     in
     {
       assertions = [
+        {
+          assertion = pythonSkillsWithoutPrime == [ ];
+          message = "ai.skills: python = true wymaga \"prime-agent\" w agents (ai-options), brakuje go w: ${lib.concatStringsSep ", " pythonSkillsWithoutPrime}.";
+        }
         {
           assertion = opencodeWithoutLimits == [ ];
           message = "ai.models: opencode2 wymaga context i output, brakuje ich w: ${lib.concatStringsSep ", " opencodeWithoutLimits}.";
@@ -233,7 +246,7 @@
           "pi/models.json".text = modelsJson "pi" (name: "$" + name);
 
           "opencode/opencode.json" = lib.mkIf (opencodeConfig != { }) {
-            text = builtins.toJSON opencodeConfig;
+            text = builtins.toJSON opencodeConfig + "\n";
           };
         };
 

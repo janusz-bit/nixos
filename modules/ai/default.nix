@@ -1,4 +1,4 @@
-# Agregat ai: skille i modele agentów kodujących (Prime Agent, Claude Code,
+# Agregat ai: skille i modele agentów kodujących (Prime Agent, Pi, Claude Code,
 # Codex, opencode2) w stylu opcji NixOS. ai-options deklaruje opcje ai.*,
 # ai-skills i ai-models mają definicje skilli i modeli (katalogi bez
 # włączania), ai-harness przekłada wybrane na konfigurację agentów; hosty

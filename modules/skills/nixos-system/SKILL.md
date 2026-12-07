@@ -47,7 +47,7 @@ host you are on are in **This host** at the end of this file.
 
 Store paths contain hashes that change on every update: never hardcode a
 `/nix/store/…` path in scripts, configs or instructions. In shell use
-`command -v foo`; in Nix use `lib.getExe pkgs.foo` / `"${pkgs.foo}/bin/foo"`.
+`command -v foo`; in Nix use `lib.getExe pkgs.foo` / `lib.getExe' pkgs.foo "bar"`.
 Shebangs: `#!/usr/bin/env bash` (or `python3`, …), never `#!/bin/bash`.
 
 ## Getting a program

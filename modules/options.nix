@@ -1,6 +1,6 @@
 # Deklaracja opcji customTop: stałe tego repozytorium i jego właściciela
 # (konto GitHub, e-mail, tailnet, konta użytkowników, język i strefa czasowa,
-# domowy LAN, cache binarne, sekrety i klucze publiczne) jako opcja tylko do
+# domowy LAN, sekrety i klucze publiczne) jako opcja tylko do
 # odczytu `config.customTop`, w modułach flake-parts i NixOS. Wartości są
 # w modules/args.nix.
 #
