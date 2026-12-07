@@ -17,6 +17,7 @@
       imports = [ inputs.nixos-wsl.nixosModules.default ];
 
       system.stateVersion = "25.05";
+      time.timeZone = config.customTop.locale.timeZone;
       customBot.enableFastfetch = false;
 
       wsl = {
@@ -29,11 +30,13 @@
       # resolv.conf generuje WSL (wsl.wslConf.network.generateResolvConf), więc
       # serwery DNS z base byłyby ignorowane (z ostrzeżeniem ewaluacji).
       networking.nameservers = [ ];
+      # Bez x11-ssh-askpass z base-ssh (zbędne zależności X11 w WSL).
+      programs.ssh.enableAskPassword = false;
 
       environment.sessionVariables.ZED_ALLOW_EMULATED_GPU = "1";
       environment.systemPackages = with pkgs; [
         zed-editor-fhs
-        opencode
+        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.opencode2
       ];
     };
 }
