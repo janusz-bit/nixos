@@ -16,7 +16,6 @@ let
     helium = pkgs.callPackage ./_helium { };
     llama-cpp-prism = pkgs.callPackage ./_llama-cpp-prism { };
     ninfer = pkgs.callPackage ./_ninfer { };
-    opencharts = pkgs.callPackage ./_opencharts { };
     thedarkmod = pkgs.callPackage ./_thedarkmod { };
     unsloth-desktop = pkgs.callPackage ./_unsloth-desktop { };
     waywallen = pkgs.callPackage ./_waywallen { };
@@ -27,8 +26,10 @@ in
   flake.overlays.local-packages = final: _prev: localPackages final;
 
   perSystem =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     {
-      packages = localPackages pkgs;
+      # Filtr po meta.platforms: pakiety tylko x86_64 (ninfer, thedarkmod,
+      # unsloth-desktop) nie psują `nix flake check` na aarch64-linux.
+      packages = lib.filterAttrs (_: lib.meta.availableOn pkgs.stdenv.hostPlatform) (localPackages pkgs);
     };
 }

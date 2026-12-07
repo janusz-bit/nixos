@@ -9,14 +9,15 @@ branch=$(git symbolic-ref --quiet --short HEAD) || fail "Detached HEAD; switch t
 [[ "$branch" == "master" ]] || fail "Release only from master (current branch: $branch)."
 upstream=$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}') || fail "Set master upstream to origin/master."
 [[ "$upstream" == "origin/master" ]] || fail "Expected origin/master as upstream, got $upstream."
-[[ -z "$(git ls-files --others --exclude-standard)" ]] || fail "Commit or remove untracked files before releasing."
+[[ -z "$(git status --porcelain)" ]] || fail "Commit or stash all changes before releasing."
 
 git fetch --tags origin
 git merge-base --is-ancestor origin/master HEAD || fail "Local master is behind or diverged from origin/master."
 
 # Najwyższy osiągalny tag wydania; ignoruj tagi innych projektów.
+tag_re='^v[0-9]+(\.[0-9]+){0,2}$'
 latest_tag=$(git tag --merged HEAD --list 'v[0-9]*' --sort=-version:refname |
-  grep -m1 -E '^v[0-9]+(\.[0-9]+){0,2}$' || true)
+  grep -m1 -E "$tag_re" || true)
 
 if [[ -z "$latest_tag" ]]; then
   new_tag="v1"
@@ -27,17 +28,10 @@ else
 fi
 
 git show-ref --verify --quiet "refs/tags/$new_tag" && fail "Tag $new_tag already exists."
+[[ -z "$(git tag --points-at HEAD --list 'v[0-9]*' | grep -E "$tag_re" || true)" ]] ||
+  fail "HEAD already has a release tag."
+
 echo "Releasing $new_tag..."
-
-# git commit -a samo zwraca błąd również przy pustym drzewie.
-# Commituj tylko gdy są zmiany; błędów hooków nie wolno ukrywać.
-if ! git diff --quiet || ! git diff --cached --quiet; then
-  git add -u
-  git commit -m "Release $new_tag"
-fi
-[[ -z "$(git status --porcelain)" ]] || fail "Worktree changed during release; resolve it before tagging."
-[[ -z "$(git tag --points-at HEAD --list 'v[0-9]*')" ]] || fail "HEAD already has a release tag."
-
 git tag "$new_tag"
 git push --atomic origin "HEAD:refs/heads/$branch" "refs/tags/$new_tag:refs/tags/$new_tag" ||
   fail "Push failed; $new_tag remains local for inspection and retry."
