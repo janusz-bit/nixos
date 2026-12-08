@@ -35,6 +35,7 @@ user decides something new, add a line here in the same commit.
 - **`tstack` skill pack and `opencharts` local package** (2026-12-07): unused on all hosts (`tstack` disabled 2026-12-05).
 - **LAN SSH (`base-ssh-lan`) on host `nixos`** (2026-12-07): laptop SSH is accepted only from the phone over `tailscale0` (`nixos-ssh`); home LAN subnet overlapped with hotel/cafe networks and had no declarative LAN keys.
 - **`cups-browsed` and `mullvad-exclude` setuid wrapper** (2026-12-07): `cups-browsed` caused 90 s shutdown hangs and untrusted-LAN IPP exposure; `mullvad-exclude` added an unneeded setuid-root binary.
+- **Post-thinking sampling (`--post-thinking-temperature 0.6`) on Qwen4** (added 2026-12-06, removed 2026-12-08): NInfer (`Qwen4ExpCore::speculates`) disables all speculative decoding throughout `<think>...</think>` while a sampler switch is pending; replaced with a single `--temperature 0.7` to keep MTP speculation active.
 
 ## Stays
 
@@ -44,7 +45,9 @@ user decides something new, add a line here in the same commit.
   and removing it, 2026-11-02 to 2026-11-05).
 - **Snapper:** one daily and one weekly snapshot of `/` and `/home` (2026-12-04).
 - **Local models:** Qwen4-35B-A3B in the GSQ-RCO IQ3_S quantization with the v2.2 zero-LoRA loop
-  adapter (T=3, LoopCD off), served on demand (2026-12-06; v2.2 loop added 2026-12-07).
+  adapter (T=3, LoopCD off), `int8` KV (`--kv-resident 16384`), `--embedding-residency host`,
+  single `--temperature 0.7`, served on demand (2026-12-06; v2.2 loop added 2026-12-07; tuned
+  2026-12-08).
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
 - **No CPU undervolting** on host `nixos`: the LOQ firmware locks the voltage offsets (tested on
   2026-12-05); GPU clock offsets and power limits remain possible.

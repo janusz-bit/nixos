@@ -12,9 +12,9 @@
 # rewizja co serwer), więc leżą w /nix/store (ok. 30 GB), a po zmianie pinu
 # stare usuwa GC:
 # - artefakt: gotowy artefakt NInfer v3 WaveCut z GGUF GSQ-RCO IQ3_S
-#   (18,2 GB, z wieżą wizyjną, blokiem MTP z głowicą propozycji i drafterem
-#   DFlash2, który działa tylko z --spec dflash2). Czyta go dopiero
-#   NInfer-all od wydania 2026-12-06.2 (pkgs.ninfer).
+#   (18,2 GB, z wieżą wizyjną, zaktualizowanym blokiem MTP Qwen z 2026-12-07
+#   z głowicą propozycji i drafterem DFlash2, który działa tylko z --spec
+#   dflash2). Czyta go dopiero NInfer-all od wydania 2026-12-06.2 (pkgs.ninfer).
 # - tablica n-gramów: gotowy artefakt WaveCut w IQ4_NL (11,5 GB). Artefakt
 #   zapisuje skrót tablicy Q8_0, ale silnik czyta każdą tablicę tych samych
 #   stałych haszujących i kształtu (karta artefaktu). Serwer czyta z niej
@@ -51,22 +51,30 @@
 # Wagi nie mieszczą się w 8 GiB VRAM, więc eksperci MoE leżą w przypiętej RAM,
 # a karta trzyma resztę modelu i cache najczęściej wybieranych ekspertów;
 # brakujących dociąga przez magistralę albo liczy CPU. Przy ekspertach w RAM
-# silnik sam generuje drafty blokiem MTP przez głowicę propozycji artefaktu.
-# KV int8 (perplexity jak bf16 w pomiarach autora silnika, połowa pamięci): na
-# karcie ostatnie 32768 pozycji, reszta okna w przypiętej RAM. Cache prefiksów
-# w RAM 2 GiB zamiast domyślnych 8, które razem z ekspertami zostawiłyby
-# hostowi za mało pamięci.
+# silnik sam generuje drafty blokiem MTP przez głowicę propozycji artefaktu
+# razem z context lookup (8 tokenów / do 7 draftów). Aby zmaksymalizować cache
+# ekspertów w 8 GiB VRAM przy pętli T=3 (72 wizyty warstw, wyższe zużycie
+# stanu i workspace):
+# - --embedding-residency host: tabela osadzeń BF16 (970 MiB, odczyt 4 KiB na
+#   token) leży w mapowanej przypiętej RAM zamiast na GPU; zwalnia ~960 MiB VRAM
+#   prosto dla cache ekspertów (wyjście bit-w-bit identyczne; domyślne auto
+#   robi to tylko bez draftów).
+# - --kv-resident 16384: KV int8 (perplexity jak bf16 w pomiarach autora
+#   silnika, połowa pamięci) trzyma na karcie pulę 16384 pozycji zamiast
+#   domyślnych 32768 (reszta okna w przypiętej RAM), co zwalnia kolejne ~310 MiB
+#   VRAM dla ekspertów (QSA czyta naraz najwyżej 2048 pozycji na krok; 16384 to
+#   też minimum dla okna weryfikacji 8 tokenów).
+# Cache prefiksów w RAM 2 GiB zamiast domyślnych 8, które razem z ekspertami
+# zostawiłyby hostowi za mało pamięci.
 #
-# Temperatura: 0,9 w myśleniu i 0,6 od pierwszej rundy po </think>
-# (post-thinking sampling NInfer) zamiast domyślnych 1,0 przez całe
-# zapytanie. Pomiar raspy135 (x.com/raspy135/status/2129447779777015836,
-# inna kwantyzacja i silnik): GPQA Diamond 87,88% przy 86,90% oficjalnego
-# BF16 i brak zapętleń w 228 pytaniach; niższa temperatura odpowiedzi ma
-# ograniczać błędy, wyższa w myśleniu jego utykanie. --temperature dotyczy też
-# zapytań bez myślenia (domyślnie 0,7), a temperatura z zapytania klienta
-# wygrywa z obiema flagami; użytą wartość podaje log zapytania w
-# `journalctl -u qwen4`. Pozostałe flagi to `./qwen4.sh` z ~/workspace/bonsai,
-# który słucha na 8084 (własny runtime i kopia wag).
+# Temperatura: jedna wartość 0,7 zamiast osobnego próbkowania odpowiedzi
+# (--post-thinking-temperature 0,6). W NInfer (Qwen4ExpCore::speculates)
+# włączenie --post-thinking-temperature całkowicie wyłącza dekodowanie
+# spekulatywne (MTP i lookup) na cały czas bloku <think>...</think> (80-95%
+# generacji). Jedna temperatura 0,7 odblokowuje spekulację w myśleniu (+33%
+# prędkości dekodowania na długim prompcie 22k); temperatura z zapytania
+# klienta nadal ma pierwszeństwo. Pozostałe flagi to `./qwen4.sh` z
+# ~/workspace/bonsai, który słucha na 8084 (własny runtime i kopia wag).
 #
 # Dlaczego na żądanie, a nie stale: działający bez przerwy serwer blokowałby
 # gry i usypianie dGPU.
@@ -92,8 +100,8 @@ _: {
       # Rewizja repozytorium w adresie: `resolve/main` zmienia się bez
       # ostrzeżenia. Sumy plików to ich oid LFS.
       artifact = pkgs.fetchurl {
-        url = "${hf}/WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-NInfer-v3/resolve/f462352c6aec2d21261f348f7e731d983915a6f7/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-ninfer-v3.ninfer";
-        sha256 = "94b9e2c656400b2b3d3193862b73630cc76b3cb764ae95bb43d4721dbd3280cf";
+        url = "${hf}/WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-NInfer-v3/resolve/799127102b49e16eba9664db284492170fbde960/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-ninfer-v3.ninfer";
+        sha256 = "a219d6bc162fff135d09c0f7fc0958377f24b6d5095b071d03c87b83299b94db";
       };
       ngramTable = pkgs.fetchurl {
         url = "${hf}/WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3/resolve/4ea4fc26872a7bf223138692e79fd7dc73c3d740/Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer";
@@ -240,14 +248,16 @@ _: {
                   "1"
                   "--expert-residency"
                   "host"
+                  "--embedding-residency"
+                  "host"
                   "--kv-dtype"
                   "int8"
+                  "--kv-resident"
+                  "16384"
                   "--host-cache-mib"
                   "2048"
                   "--temperature"
-                  "0.9"
-                  "--post-thinking-temperature"
-                  "0.6"
+                  "0.7"
                 ];
                 ExecStartPost = lib.getExe waitReady;
                 TimeoutStartSec = "15min";
