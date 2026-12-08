@@ -71,7 +71,7 @@ let
   # nie wynikają z `version` (nowszy Control działa ze starszym silnikiem).
   engineTag = "v0.2.25";
   engineVersion = "0.1.73";
-  q4LiteTag = "v0.2.28";
+  q4LiteTag = "v0.2.29";
   q4LiteVersion = "0.1.75.1";
 
   python = python3.withPackages (
@@ -124,13 +124,13 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "strata";
-  version = "0.2.28";
+  version = "0.2.29";
 
   src = fetchFromGitHub {
     owner = "Niko1221";
     repo = "Strata";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-0X94bRnm2u/CIrDXGJoCuWJQqWCAlrHiUMyR97yHFgI=";
+    hash = "sha256-R6x4TS2vj+8aZYD5hf2Jh5QJ5G9BGKelgNyRwxhM6f0=";
   };
 
   # Silniki mają własną numerację, więc engineTag/engineVersion i
