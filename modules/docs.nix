@@ -11,7 +11,7 @@
 # były dokładnie flake.modules.nixos (nic nie ginie po cichu).
 #
 # Odświeżanie: hook sync-docs albo `nix run .#sync-docs` (nieaktualne
-# docs/reference oblewa CI lint).
+# docs/reference oblewa checks.pre-commit).
 {
   config,
   lib,
@@ -100,13 +100,11 @@ let
       banner
       "# Hosts\n\n"
       "Declared in the host registry (`modules/hosts/registry.nix`); each host is `nixosConfigurations.<name>` and the target of its `update` aliases.\n\n"
-      "| Host | Platform | CI build on `v*` tags | Modules |\n|---|---|---|---|\n"
+      "| Host | Platform | Modules |\n|---|---|---|\n"
     ]
     ++ lib.mapAttrsToList (
       name: host:
-      "| [${code name}](#${name}) | ${code host.system} | ${
-        if host.buildOnTags then "yes" else "no (PR, manual)"
-      } | ${toString (lib.length (closure name))} |\n"
+      "| [${code name}](#${name}) | ${code host.system} | ${toString (lib.length (closure name))} |\n"
     ) config.hosts
     ++ map (
       name:
