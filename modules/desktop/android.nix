@@ -11,7 +11,8 @@
 # AVD (jednorazowo, stan w $HOME):
 #   avdmanager create avd -n Pixel_API_36 -d pixel_7 \
 #     -k "system-images;android-36;google_apis_playstore;x86_64"
-# Sprawdzenie: `emulator -list-avds`, a w T3 `device_list` pokazuje android.
+# Sprawdzenie: `emulator -list-avds`, `ffmpeg -hide_banner -encoders | grep libx264`,
+# a w T3 `device_list` pokazuje android.
 _: {
   flake.modules.nixos.desktop-android =
     { pkgs, ... }:
@@ -29,7 +30,12 @@ _: {
       nixpkgs.config.android_sdk.accept_license = true;
 
       environment = {
-        systemPackages = [ android.androidsdk ];
+        systemPackages = [
+          android.androidsdk
+          # Strumieniowanie obrazu emulatora w T3 Code wymaga ffmpeg z koderem
+          # libx264 w PATH (domyślny pakiet ffmpeg w nixpkgs go zawiera).
+          pkgs.ffmpeg
+        ];
         sessionVariables = {
           ANDROID_HOME = sdkRoot;
           ANDROID_SDK_ROOT = sdkRoot;
