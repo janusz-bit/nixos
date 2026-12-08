@@ -1,6 +1,6 @@
-# Rejestr hostów: z niego powstają nixosConfigurations.<nazwa>, workflowy CI
-# (github-actions.nix) i strony docs/reference/ (docs.nix). Host deklaruje
-# się w modules/hosts/<nazwa>/default.nix; procedura nowego hosta: README.md.
+# Rejestr hostów: z niego powstają nixosConfigurations.<nazwa> i strony
+# docs/reference/ (docs.nix). Host deklaruje się w
+# modules/hosts/<nazwa>/default.nix; procedura nowego hosta: README.md.
 #
 # Rejestr ustawia: nazwa hosta = nazwa konfiguracji = networking.hostName =
 # customBot.flakeTarget (cel aliasów update); host, który ustawi inną
@@ -14,8 +14,8 @@
 #   w dodatkowe poziomy importów, a system modułów scala listy (systemPackages,
 #   overlays, reguły udev) według głębokości importu — zmieniłaby się
 #   kolejność, a z nią toplevel.
-# - Nazwy atrybutów (hosty, workflowy) zależą tylko od danych rejestru, nie od
-#   ewaluacji NixOS: `nix flake show` i generowanie CI nie ewaluują hostów.
+# - Nazwy atrybutów (hosty) zależą tylko od danych rejestru, nie od ewaluacji
+#   NixOS: `nix flake show` i generowanie dokumentacji nie ewaluują hostów.
 # - self.modules.nixos.* wolno używać w `modules` (leniwie, dopiero w
 #   nixosSystem), ale nie w `imports` modułu flake-parts — tam to
 #   nieskończona rekurencja.
@@ -35,16 +35,11 @@
         options = {
           system = lib.mkOption {
             type = lib.types.enum config.systems;
-            description = "Platforma hosta: nixpkgs.hostPlatform i runner CI.";
+            description = "Platforma hosta (nixpkgs.hostPlatform).";
           };
           modules = lib.mkOption {
             type = lib.types.listOf lib.types.raw;
             description = "Moduły NixOS hosta w kolejności importu.";
-          };
-          buildOnTags = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Czy CI buduje toplevel hosta także przy tagach v* (false dla wielogodzinnych buildów).";
           };
         };
       }

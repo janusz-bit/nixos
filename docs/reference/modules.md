@@ -7,9 +7,8 @@ Every `.nix` file under `modules/` (except paths with a `_`-prefixed segment) is
 ## modules/
 
 - **[args.nix](../../modules/args.nix)** — Wartości customTop: stałe tego repozytorium i jego właściciela, wspólne dla wszystkich hostów (deklaracja z typami i opisami: modules/options.nix). Literałów stąd nie powiela się w modułach; czytają je z `config.customTop`.
-- **[default.nix](../../modules/default.nix)** — Szkielet flake'a: systemy, moduły flake-parts (flake.modules, git-hooks, github-actions), formatter, hooki pre-commit (gitleaks, nixfmt, statix, deadnix, generatory .github/workflows i docs/reference) oraz dev shell, w którym te hooki się instalują (`nix develop`, alias claude-nixos).
+- **[default.nix](../../modules/default.nix)** — Szkielet flake'a: systemy, moduły flake-parts (flake.modules, git-hooks), formatter, hooki pre-commit (gitleaks, nixfmt, statix, deadnix, generator docs/reference) oraz dev shell, w którym te hooki się instalują (`nix develop`, alias claude-nixos).
 - **[docs.nix](../../modules/docs.nix)** — Dokumentacja referencyjna generowana z flake'a: docs/reference/hosts.md (hosty z rejestru, moduły każdego hosta, diagram), modules.md (katalog wszystkich modułów z opisem z nagłówka) i options.md (opcje rejestru hostów, customTop, customBot i ai). Opis modułu to pierwszy akapit komentarza na początku pliku.
-- **[github-actions.nix](../../modules/github-actions.nix)** — Generator workflowów GitHub Actions (github-actions-nix): build toplevelu każdego hosta z rejestru, obraz SD RPi, ewaluacja wszystkich hostów i lint (pre-commit).
 - **[options.nix](../../modules/options.nix)** — Deklaracja opcji customTop: stałe tego repozytorium i jego właściciela (konto GitHub, e-mail, tailnet, konta użytkowników, język i strefa czasowa, domowy LAN, sekrety i klucze publiczne) jako opcja tylko do odczytu `config.customTop`, w modułach flake-parts i NixOS. Wartości są w modules/args.nix.
 
 ## modules/ai/
@@ -71,7 +70,7 @@ Every `.nix` file under `modules/` (except paths with a `_`-prefixed segment) is
 
 ## modules/hosts/
 
-- **[hosts/registry.nix](../../modules/hosts/registry.nix)** — Rejestr hostów: z niego powstają nixosConfigurations.\<nazwa>, workflowy CI (github-actions.nix) i strony docs/reference/ (docs.nix). Host deklaruje się w modules/hosts/\<nazwa>/default.nix; procedura nowego hosta: README.md.
+- **[hosts/registry.nix](../../modules/hosts/registry.nix)** — Rejestr hostów: z niego powstają nixosConfigurations.\<nazwa> i strony docs/reference/ (docs.nix). Host deklaruje się w modules/hosts/\<nazwa>/default.nix; procedura nowego hosta: README.md.
 - **[hosts/t3code-laptop.nix](../../modules/hosts/t3code-laptop.nix)** (`nixos-t3code-laptop`, `rpi-t3code-laptop`) · hosts: `nixos`, `raspberry-pi-4` — T3 Code z raspberry-pi-4 wysyła sesje na laptopa: serwer T3 na RPi (konto t3code, rpi-t3code) łączy się jako środowisko z T3 desktop laptopa, które Tailscale Serve wystawia w tailnecie pod https://nixos.\<tailnet> (443 -> 127.0.0.1:3773). Nazwa laptopa na RPi pochodzi z networking.hosts, bo RPi nie ma MagicDNS (rpi-tailscale).
 - **[hosts/tailscale.nix](../../modules/hosts/tailscale.nix)** (`nixos-tailscale`, `rpi-tailscale`) · hosts: `nixos`, `raspberry-pi-4` — Tailscale na laptopie i RPi: hostowany serwer koordynacji, wyłącznie połączenia wychodzące, więc działa za CGNAT (headscale za tunelem Cloudflare nie może, AGENTS.md). Tailnet jest jedyną drogą spoza domowego LAN-u do usług RPi: Tailscale Serve wystawia je pod https://\<RPi>.\<tailnet>:\<port> (customBot.tailscaleServe, jednostka tailscale-serve), a SSH idzie przez tailscale0 (rpi-ssh).
 
@@ -133,7 +132,7 @@ Every `.nix` file under `modules/` (except paths with a `_`-prefixed segment) is
 ## modules/packages/
 
 - **[packages/packages.nix](../../modules/packages/packages.nix)** — Pakiety lokalne (modules/packages/_\<nazwa>/): jedna lista eksportowana jako overlay local-packages (dla hostów, przez base-nix) i jako packages.\<system> (nix build, nix-update w flake-update).
-- **[packages/scripts.nix](../../modules/packages/scripts.nix)** — Skrypty utrzymania repo (packages.\<system>, `nix run .#<nazwa>`): flake-update (wejścia flake'a, pakiety lokalne, workflowy, commit), repo-sync (commit wszystkiego, rebase, push), flake-release (tag vN, push), package-import (kopia pakietu z przypiętego nixpkgs do modules/packages/).
+- **[packages/scripts.nix](../../modules/packages/scripts.nix)** — Skrypty utrzymania repo (packages.\<system>, `nix run .#<nazwa>`): flake-update (wejścia flake'a, pakiety lokalne, dokumentacja, commit), repo-sync (commit wszystkiego, rebase, push), flake-release (tag vN, push), package-import (kopia pakietu z przypiętego nixpkgs do modules/packages/).
 
 ## modules/templates/
 

@@ -4,11 +4,11 @@
 
 Declared in the host registry (`modules/hosts/registry.nix`); each host is `nixosConfigurations.<name>` and the target of its `update` aliases.
 
-| Host | Platform | CI build on `v*` tags | Modules |
-|---|---|---|---|
-| [`nixos`](#nixos) | `x86_64-linux` | no (PR, manual) | 59 |
-| [`raspberry-pi-4`](#raspberry-pi-4) | `aarch64-linux` | yes | 36 |
-| [`wsl`](#wsl) | `x86_64-linux` | yes | 16 |
+| Host | Platform | Modules |
+|---|---|---|
+| [`nixos`](#nixos) | `x86_64-linux` | 59 |
+| [`raspberry-pi-4`](#raspberry-pi-4) | `aarch64-linux` | 36 |
+| [`wsl`](#wsl) | `x86_64-linux` | 16 |
 
 ## nixos
 

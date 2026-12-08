@@ -27,8 +27,7 @@ modules/
   default.nix             systems, formatter, pre-commit hooks, dev shell
   options.nix  args.nix   customTop repository constants (declaration and values)
   docs.nix                docs/reference/* generator
-  github-actions.nix      .github/workflows/* generator
-  hosts/registry.nix      host registry: hosts.<name> -> nixosConfigurations, CI
+  hosts/registry.nix      host registry: hosts.<name> -> nixosConfigurations, docs
   hosts/base/             what every host gets (nix, shell, ssh, git, update aliases),
                           plus opt-in secrets, fail2ban, LAN SSH, lockdown, T3 policy
   hosts/<host>/           what makes a machine itself: identity, disk, boot, host-only services
@@ -61,10 +60,11 @@ flake-update        # update flake.lock and local packages, commit
 ```
 
 Commits go through pre-commit hooks (gitleaks, nixfmt, statix, deadnix) that
-also regenerate `.github/workflows` and `docs/reference`; when a hook changes
-files, add them and commit again. CI evaluates every host and runs `lint` on
-each push to `master`, builds hosts on pull requests, and builds `raspberry-pi-4`,
-`raspberry-pi-4-sd-image` and `wsl` on `v*` release tags.
+also regenerate `docs/reference`; when a hook changes files, add them and commit
+again. There is no GitHub Actions CI: verify changes locally with
+`nix build --no-link .#checks.<system>.pre-commit`, host evaluation
+(`nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`),
+`nixos-rebuild build` and the NixOS VM tests in `modules/checks/`.
 
 ## Installing
 
@@ -101,7 +101,6 @@ automatically.
    {
      hosts.<name> = {
        system = "x86_64-linux";
-       buildOnTags = false; # desktop + gaming: multi-hour build, CI only on PRs and by hand
        modules = [
          self.modules.nixos.base
          self.modules.nixos.<name>
@@ -136,7 +135,7 @@ automatically.
    ```
 
    `git add` the new files, then `nix eval --raw .#nixosConfigurations.<name>.config.system.build.toplevel.drvPath`.
-   CI workflows and `docs/reference` pick the host up from the registry.
+   `docs/reference` picks the host up from the registry.
 3. **Install** from a live ISO, in a clone of this repository with the new
    host committed (`git clone https://github.com/janusz-bit/nixos.git && cd nixos`):
 

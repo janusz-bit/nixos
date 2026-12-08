@@ -24,10 +24,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 echo "Updating flake inputs..."
 nix flake update
-echo "Syncing GitHub Actions workflows and docs from the updated flake..."
-nix run .#sync-github-actions
+echo "Syncing docs from the updated flake..."
 nix run .#sync-docs
-git add -A -- flake.lock .github/workflows docs/reference
+git add -A -- flake.lock docs/reference
 if git diff --cached --quiet; then
   echo "Flake inputs are already up to date."
 else

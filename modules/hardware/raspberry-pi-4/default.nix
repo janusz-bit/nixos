@@ -3,10 +3,10 @@
 # Wentylator na GPIO: fan.nix.
 #
 # Kernel nadpisuje mkDefault z nixos-hardware: tamten buduje się nixpkgs-em
-# hosta, więc każdy bump nixpkgs to nowa kompilacja (godziny na RPi, w CI
-# runner ARM padał w trakcie). nixos-raspberrypi buduje go własnym nixpkgs,
-# więc kompiluje się lokalnie tylko po bumpie tego wejścia (cache
-# nixos-raspberrypi.cachix.org nie jest używany).
+# hosta, więc każdy bump nixpkgs to nowa kompilacja (godziny na RPi).
+# nixos-raspberrypi buduje go własnym nixpkgs, więc kompiluje się lokalnie
+# tylko po bumpie tego wejścia (cache nixos-raspberrypi.cachix.org nie jest
+# używany).
 #
 # Ustawień firmware (config.txt na partycji FIRMWARE) ten flake nie
 # zarządza; zmienia się je ręcznie:

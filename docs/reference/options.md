@@ -4,14 +4,6 @@
 
 ## Host registry (flake-parts)
 
-### `hosts.<name>.buildOnTags`
-
-Czy CI buduje toplevel hosta także przy tagach v* (false dla wielogodzinnych buildów).
-
-- Type: boolean
-- Default: `true`
-- Declared in: [hosts/registry.nix](../../modules/hosts/registry.nix)
-
 ### `hosts.<name>.modules`
 
 Moduły NixOS hosta w kolejności importu.
@@ -22,7 +14,7 @@ Moduły NixOS hosta w kolejności importu.
 
 ### `hosts.<name>.system`
 
-Platforma hosta: nixpkgs.hostPlatform i runner CI.
+Platforma hosta (nixpkgs.hostPlatform).
 
 - Type: one of "x86_64-linux", "aarch64-linux"
 - Declared in: [hosts/registry.nix](../../modules/hosts/registry.nix)

@@ -1,12 +1,12 @@
-# Szkielet flake'a: systemy, moduły flake-parts (flake.modules, git-hooks,
-# github-actions), formatter, hooki pre-commit (gitleaks, nixfmt, statix,
-# deadnix, generatory .github/workflows i docs/reference) oraz dev shell,
-# w którym te hooki się instalują (`nix develop`, alias claude-nixos).
+# Szkielet flake'a: systemy, moduły flake-parts (flake.modules, git-hooks),
+# formatter, hooki pre-commit (gitleaks, nixfmt, statix, deadnix, generator
+# docs/reference) oraz dev shell, w którym te hooki się instalują
+# (`nix develop`, alias claude-nixos).
 #
-# Sprawdzenie: `nix develop -c pre-commit run --all-files`; to samo w CI:
-# `nix build .#checks.x86_64-linux.pre-commit` (oblewa nieaktualne pliki
-# generowane).
-{ inputs, self, ... }:
+# Sprawdzenie lokalne: `nix develop -c prek run --all-files` albo
+# w piaskownicy `nix build --no-link .#checks.x86_64-linux.pre-commit`
+# (oblewa nieaktualne pliki generowane).
+{ inputs, ... }:
 {
   systems = [
     "x86_64-linux"
@@ -16,7 +16,6 @@
   imports = [
     inputs.flake-parts.flakeModules.modules
     inputs.git-hooks-nix.flakeModule
-    inputs.github-actions-nix.flakeModules.default
   ];
 
   perSystem =
@@ -27,33 +26,6 @@
       system,
       ...
     }:
-    let
-      # Hook generatora woła `nix run .#<generator>` na bieżącym drzewie, bo
-      # wpis hooka jest przypięty do store path z chwili wejścia do dev shella:
-      # przypięta paczka generowałaby pliki ze starej wersji flake'a i cofała
-      # świeże zmiany (tak stary hook cofnął nowe workflowy w v504).
-      # W piaskownicy checks.pre-commit (CI lint) nie ma nix, więc tam działa
-      # przypięta kopia z tego samego commita.
-      generatorHook = name: {
-        enable = true;
-        entry = lib.getExe (
-          pkgs.writeShellApplication {
-            name = "${name}-hook";
-            text = ''
-              if command -v nix >/dev/null; then
-                exec nix run ${lib.escapeShellArg ".#${name}"}
-              fi
-              exec ${lib.getExe config.packages.${name}}
-            '';
-          }
-        );
-        # Przy każdym commicie: filtr plików pomijałby commity z samymi
-        # usunięciami (pre-commit nie przekazuje usuniętych plików), a wynik
-        # zależy też od flake.lock. Generator nie ewaluuje hostów (~7 s na RPi).
-        always_run = true;
-        pass_filenames = false;
-      };
-    in
     {
       # allowUnfree jak na hostach (base-nix): domyślne pkgs flake-parts to
       # legacyPackages nixpkgs, które odmawia ewaluacji pakietów niewolnych,
@@ -72,14 +44,37 @@
         statix.enable = true;
         deadnix.enable = true;
         deadnix.settings.noLambdaPatternNames = true;
-        sync-github-actions = generatorHook "sync-github-actions";
-        sync-docs = generatorHook "sync-docs";
+        # Hook woła `nix run .#sync-docs` na bieżącym drzewie, bo wpis hooka
+        # jest przypięty do store path z chwili wejścia do dev shella:
+        # przypięta paczka generowałaby pliki ze starej wersji flake'a i cofała
+        # świeże zmiany. W piaskownicy checks.pre-commit nie ma nix, więc tam
+        # działa przypięta kopia z tego samego commita.
+        sync-docs = {
+          enable = true;
+          entry = lib.getExe (
+            pkgs.writeShellApplication {
+              name = "sync-docs-hook";
+              text = ''
+                if command -v nix >/dev/null; then
+                  exec nix run .#sync-docs
+                fi
+                exec ${lib.getExe config.packages.sync-docs}
+              '';
+            }
+          );
+          # Przy każdym commicie: filtr plików pomijałby commity z samymi
+          # usunięciami (pre-commit nie przekazuje usuniętych plików), a wynik
+          # zależy też od flake.lock. Generator nie ewaluuje hostów (~7 s na RPi).
+          always_run = true;
+          pass_filenames = false;
+        };
       };
 
       devShells.default = pkgs.mkShell {
         shellHook = config.pre-commit.installationScript;
 
         packages = config.pre-commit.settings.enabledPackages ++ [
+          config.pre-commit.settings.package
           # jq: .claude/hooks/post-edit.sh parsuje nim JSON hooka Claude Code.
           pkgs.jq
           config.packages.flake-update

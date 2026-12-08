@@ -36,6 +36,7 @@ user decides something new, add a line here in the same commit.
 - **LAN SSH (`base-ssh-lan`) on host `nixos`** (2026-12-07): laptop SSH is accepted only from the phone over `tailscale0` (`nixos-ssh`); home LAN subnet overlapped with hotel/cafe networks and had no declarative LAN keys.
 - **`cups-browsed` and `mullvad-exclude` setuid wrapper** (2026-12-07): `cups-browsed` caused 90 s shutdown hangs and untrusted-LAN IPP exposure; `mullvad-exclude` added an unneeded setuid-root binary.
 - **Post-thinking sampling (`--post-thinking-temperature 0.6`) on Qwen4** (added 2026-12-06, removed 2026-12-08): NInfer (`Qwen4ExpCore::speculates`) disables all speculative decoding throughout `<think>...</think>` while a sampler switch is pending; replaced with a single `--temperature 0.7` to keep MTP speculation active.
+- **GitHub Actions CI** (2026-12-08): removed `.github/workflows/`, `modules/github-actions.nix`, `hosts.<name>.buildOnTags` and the `github-actions-nix` input; all linting, evaluation, builds and VM tests run locally.
 
 ## Stays
 

@@ -24,8 +24,6 @@
     disko.inputs.nixpkgs.follows = "nixpkgs";
     git-hooks-nix.url = "github:cachix/git-hooks.nix";
     git-hooks-nix.inputs.nixpkgs.follows = "nixpkgs";
-    github-actions-nix.url = "github:synapdeck/github-actions-nix";
-    github-actions-nix.inputs.nixpkgs.follows = "nixpkgs";
     # Bez follows: pakiety llm-agents są budowane pod własny nixpkgs (cache
     # numtide nie jest używany, więc kompilują się lokalnie).
     llm-agents.url = "github:numtide/llm-agents.nix";

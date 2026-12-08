@@ -6,8 +6,6 @@
 {
   hosts.nixos = {
     system = "x86_64-linux";
-    # Ciężki build (~400 pakietów, 3-5 h) — CI tylko przy PR i ręcznie.
-    buildOnTags = false;
     modules = [
       self.modules.nixos.base
       self.modules.nixos.nixos

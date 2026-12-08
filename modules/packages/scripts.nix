@@ -1,5 +1,5 @@
 # Skrypty utrzymania repo (packages.<system>, `nix run .#<nazwa>`):
-# flake-update (wejścia flake'a, pakiety lokalne, workflowy, commit),
+# flake-update (wejścia flake'a, pakiety lokalne, dokumentacja, commit),
 # repo-sync (commit wszystkiego, rebase, push), flake-release (tag vN, push),
 # package-import (kopia pakietu z przypiętego nixpkgs do modules/packages/).
 #
