@@ -24,7 +24,13 @@ _: {
         mullvad-browser
       ];
 
-      programs.firefox.enable = true;
+      programs.firefox = {
+        enable = true;
+        # Eksperymentalne wyjście HDR na Waylandzie (wp-color-management-v1);
+        # status "default" zachowuje możliwość przełączenia w about:config.
+        preferencesStatus = "default";
+        preferences."gfx.wayland.hdr" = true;
+      };
 
       programs.chromium = {
         # plasma6 ustawia enablePlasmaBrowserIntegration, ale manifest hosta w
