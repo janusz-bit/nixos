@@ -10,7 +10,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 
 `flake-parts` + `import-tree ./modules` flake (no Home Manager), cleanly separated into **options**, **site constants**, **implementations** and **hosts** (every `.nix` under `modules/` is auto-imported as a flake-parts module; `_`-prefixed segments are skipped):
 - `flake.nix` — inputs and `outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);`.
-- `modules/default.nix` — systems, `flake-parts.flakeModules.modules`, `git-hooks-nix.flakeModule`, `_module.args.mkHost`, `overlays.local-packages`, per-system `packages` (local packages + `flake-update`), `formatter` (`nixfmt-tree`), `pre-commit` hooks (`gitleaks`, `nixfmt`, `statix`, `deadnix`) and `devShells.default`.
+- `modules/default.nix` — systems, `flake-parts.flakeModules.modules`, `git-hooks-nix.flakeModule`, `_module.args.mkHost`, `overlays.local-packages`, per-system `packages` (local packages + `flake-update` + `x86_64-linux` `install`), `formatter` (`nixfmt-tree`), `pre-commit` hooks (`gitleaks`, `nixfmt`, `statix`, `deadnix`) and `devShells.default`.
 - `modules/options.nix` — **pure option declarations** (`flake.modules.nixos.options` declaring `options.my.*`: `site`, `host`, `tailscale`, `desktop`, `gaming`, `qwen4`, `rpi`, `hardware.{loq, rpi4}`, `ai`). Zero implementation logic.
 - `modules/site.nix` — read-only owner/repo constants (`flake.modules.nixos.site` setting `my.site.*`: GitHub owner, e-mail, tailnet addresses, repo path, user names, locale/time zone, home LAN, `secretsDir`, `keys`). Literals that stay outside it: `flake.nix` inputs, `modules/_secrets/keys.nix`.
 - `modules/impl/` — **pure implementations** (`flake.modules.nixos.<name>`, zero `options =` declarations; every module reads `config.my.*`):
@@ -27,7 +27,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - `modules/hardware/` — `facter.json` and `M27Q.icm` (referenced by KWin `~/.config/kwinoutputconfig.json` -> `/etc/nixos/modules/hardware/M27Q.icm` — **do not move it**).
 - `modules/_secrets/` — agenix `*.age` files, `keys.nix` and `secrets.nix`.
 - `modules/skills/nixos-system/SKILL.md` — local NixOS host-facts skill.
-- `packages/` — `default.nix` (overlay + `flake-update`) and local packages: `helium.nix`, `ninfer.nix`, `strata.nix`, `thedarkmod.nix`, `waywallen.nix`, `waywallen-kde-plugin.nix`.
+- `packages/` — `default.nix` (overlay + `flake-update`), `install.sh` (backing `packages.x86_64-linux.install`, documented in `docs/INSTALL.md`), and local packages: `helium.nix`, `ninfer.nix`, `strata.nix`, `thedarkmod.nix`, `waywallen.nix`, `waywallen-kde-plugin.nix`.
 - `.claude/` — `settings.json` and `hooks/post-edit.sh` (nixfmt after `.nix` edits).
 
 ## Hosts
