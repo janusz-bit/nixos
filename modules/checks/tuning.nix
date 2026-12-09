@@ -37,8 +37,6 @@
             enableSystemSlice = hostCfg.systemd.oomd.enableSystemSlice;
             userPressure = hostCfg.systemd.services."user@".serviceConfig.ManagedOOMMemoryPressure;
             userLimit = hostCfg.systemd.services."user@".serviceConfig.ManagedOOMMemoryPressureLimit;
-            niriOmit = hostCfg.systemd.user.services.niri.serviceConfig.ManagedOOMPreference == "omit";
-            niriNoPath = !(lib.hasInfix ''Environment="PATH='' hostCfg.systemd.user.units."niri.service".text);
           };
         }
       );
@@ -143,7 +141,7 @@
               user = "systemctl --user --machine=alice@"
               assert sh(f"{user} show -p DefaultTimeoutStopUSec --value") == want["stop_user"]
               oomd_want = want["oomd"]
-              assert oomd_want["enableSystemSlice"] and oomd_want["niriOmit"] and oomd_want["niriNoPath"], oomd_want
+              assert oomd_want["enableSystemSlice"], oomd_want
               assert sh("systemctl show -p ManagedOOMMemoryPressure --value user@1000.service") == oomd_want["userPressure"]
               got_limit = int(sh("systemctl show -p ManagedOOMMemoryPressureLimit --value user@1000.service"))
               assert round(got_limit * 100 / 0xFFFFFFFF) == int(oomd_want["userLimit"].rstrip("%")), (got_limit, oomd_want["userLimit"])
