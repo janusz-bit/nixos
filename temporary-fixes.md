@@ -17,7 +17,7 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
 ### 1. Runtime PM dGPU NVIDIA — reguła udev także na coldplug
 
 - **Od:** 2026-09-29.
-- **Plik:** `modules/hardware/LOQ-15IRX10/default.nix` (`services.udev.extraRules`).
+- **Plik:** `modules/impl/hardware-loq.nix` (`services.udev.extraRules`).
 - **Objaw:** `/sys/bus/pci/devices/0000:01:00.0/power/control` = `on`
   (domyślna wartość PCI), `runtime_status` stale `active` — RTX 5060 nigdy
   nie przechodzi w D3cold mimo `powerManagement.finegrained = true`.
@@ -37,7 +37,7 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
 ### 4. Zed — Vulkan tylko z ICD Intela (`VK_LOADER_DRIVERS_SELECT`)
 
 - **Od:** 2026-10-10.
-- **Plik:** `modules/desktop/dev.nix` (`zedIntelOnly`: `symlinkJoin`
+- **Plik:** `modules/impl/desktop.nix` (`zed`: `symlinkJoin`
   + `wrapProgram $out/bin/zeditor --set VK_LOADER_DRIVERS_SELECT 'intel_icd*'`).
 - **Objaw:** `zeditor ~/projekt` zmienia
   `/sys/bus/pci/devices/0000:01:00.0/power/runtime_status` z `suspended` na
@@ -64,7 +64,7 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
 ### 7. Wentylator RPi — `RPI_LGPIO_REVISION` podane ręcznie
 
 - **Od:** przed 2026-10 (przeniesione do tego rejestru 2026-10-14).
-- **Plik:** `modules/hardware/raspberry-pi-4/fan.nix`
+- **Plik:** `modules/impl/hardware-rpi4.nix`
   (`environment.RPI_LGPIO_REVISION = "0xc03114"`, RPi 4B Rev 1.4).
 - **Objaw:** bez zmiennej rpi-lgpio nie ustala modelu płytki i
   `GPIO.setup` pada, więc usługa `pwm-fan` nie startuje.
@@ -78,43 +78,10 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `grep '^Revision' /proc/cpuinfo` coś zwraca — wtedy zmienną usunąć
   i sprawdzić `systemctl status pwm-fan`.
 
-### 9. llama.cpp (fork PrismML) — testy niezgodne z flagami budowania
-
-- **Od:** 2026-10-20 (pakiet usunięty 2026-11-10, przywrócony 2026-11-25).
-- **Plik:** `modules/packages/_llama-cpp-prism/default.nix` (`postPatch` — dwa
-  `substituteInPlace --replace-fail`, `disabledTests` i `ctestFlags` z regexem
-  `-E`).
-- **Objaw (b10787):** przy `GGML_BACKEND_DL=ON` i `BUILD_SHARED_LIBS` (flagi
-  z nixpkgs) `test-dfly-fusion` nie linkuje
-  (`undefined reference to ggml_graph_compute`), `test-kv-mean-center` pada
-  z `no backends are loaded`, `test-llama-archs` na asercie
-  `ggml_is_padded_1d` w grafie qwen35, a `test-generate-models` na
-  `key not found in model: dspark.dspark.block_size`; `test-llama-context`
-  przerywa na `ggml_backend_sched_alloc_splits: unexpected graph reallocation`;
-  `test-save-load-state` i testy rollback wymagają fixture'ów pobierających
-  modele z sieci.
-- **Przyczyna:** `test-dfly-fusion` i `test-kv-mean-center` to testy forka:
-  pierwszy używa wewnętrznego `ggml_graph_compute` (mainline bramkuje tak
-  `test-barrier` przez `if (NOT GGML_BACKEND_DL)`), drugi nie woła
-  `llama_backend_init()` — ta sama klasa błędu, którą upstream naprawił
-  w `test-llama-archs` (ggml-org/llama.cpp#30034). Asercja qwen35 i brak
-  metadanych dspark to błędy forka w kodzie grafu/testów.
-- **Obejście:** `test-dfly-fusion` pod `if (NOT GGML_BACKEND_DL)` (jak
-  mainline), `llama_backend_init()` w `test-kv-mean-center`, reszta w
-  `disabledTests`. Wydanie `prism-b12178` (commit `03ec600`) ma nadal
-  nieosłonięty `test-dfly-fusion` i `test-kv-mean-center` bez
-  `llama_backend_init()` (sprawdzone w źródłach); listę `disabledTests`
-  przeniesiono z b10787 i dodano `test-llama-context(-model)`. Plik wykluczeń
-  `ctestCheckHook` nie zadziałał w tym wydaniu, więc lista idzie też jako
-  regex `ctest -E`.
-- **Kiedy usunąć:** gdy fork naprawi te testy — `--replace-fail` padnie wtedy
-  na zmienionym kontekście; sprawdzenie: `nix build .#llama-cpp-prism`
-  z `doCheck` i bez `postPatch`/wyłączeń musi przejść.
-
 ### 14. Kernel RPi4 z nixos-raspberrypi — `kernelFile` i `deviceTree.enable` podane ręcznie
 
 - **Od:** 2026-11-04.
-- **Plik:** `modules/hardware/raspberry-pi-4/default.nix`
+- **Plik:** `modules/impl/hardware-rpi4.nix`
   (`system.boot.loader.kernelFile = "Image"`, `hardware.deviceTree.enable = true`).
 - **Objaw:** bez nich ewaluacja `raspberry-pi-4` pada na
   `attribute 'buildDTBs' missing` i `attribute 'target' missing`.
@@ -130,7 +97,7 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
 ### 18. Wentylator RPi — lgpio (Python) nie kompiluje się ze SWIG >= 4.3
 
 - **Od:** 2026-12-06.
-- **Plik:** `modules/hardware/raspberry-pi-4/fan.nix` (`packageOverrides`
+- **Plik:** `modules/impl/hardware-rpi4.nix` (`packageOverrides`
   z `postPatch` dla `lgpio` w Pythonie usługi `pwm-fan`).
 - **Objaw:** `python3.14-lgpio-0.2.2` pada na `implicit declaration of
   function 'PyInt_Check'` (także `PyInt_FromLong`, `PyString_FromString`)
@@ -148,10 +115,10 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
 ### 19. Sterownik NVIDIA 620.85.02 — RTD3 na jądrze 7.3
 
 - **Od:** 2026-12-06.
-- **Plik:** `modules/hardware/LOQ-15IRX10/default.nix`
+- **Plik:** `modules/impl/hardware-loq.nix`
   (`hardware.nvidia.package` = `nvidiaPackages.mkDriver` 620.85.02, tylko gdy
   `nvidiaPackages.latest` jest starszy); specjalizacja `stock`
-  (`modules/hosts/nixos/stock.nix`) wraca do sterownika z nixpkgs.
+  (`modules/hosts/nixos.nix`) wraca do sterownika z nixpkgs.
 - **Objaw:** `/proc/driver/nvidia/gpus/0000:01:00.0/power` pokazuje
   `Runtime D3 status: Not supported` mimo `DynamicPowerManagement: 2`,
   `runtime_suspended_time` stoi na 0, a RTX 5060 nie wychodzi z D0
@@ -174,7 +141,7 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
 ### 20. KWin — `KWIN_RENDER_NODES` tylko z iGPU
 
 - **Od:** 2026-12-06.
-- **Plik:** `modules/hardware/LOQ-15IRX10/default.nix`
+- **Plik:** `modules/impl/hardware-loq.nix`
   (`environment.sessionVariables.KWIN_RENDER_NODES` = `/dev/igpu-render`,
   symlink z reguły udev dla `0000:00:02.0`).
 - **Objaw:** przy `Runtime D3 status: Enabled (fine-grained)` dGPU i tak stoi
@@ -193,6 +160,10 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `suspended`.
 
 ## Zamknięte
+
+- **`llama-cpp-prism` — obejścia testów forka PrismML (wpis 9)** — zamknięte
+  2026-12-09. Pakiet usunięty razem z wycofanymi modelami Bonsai (zastąpił je
+  NInfer + Qwen4).
 
 - **Ostrzeżenie Chaotic-Nyx o aliasie `proton-cachyos` (wpis 17)** — zamknięte
   2026-12-07. Przypięty `chaotic` (`overlays/default.nix`) definiuje już
