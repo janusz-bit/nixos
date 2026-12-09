@@ -6,7 +6,7 @@ Declared in the host registry (`modules/hosts/registry.nix`); each host is `nixo
 
 | Host | Platform | Modules |
 |---|---|---|
-| [`nixos`](#nixos) | `x86_64-linux` | 59 |
+| [`nixos`](#nixos) | `x86_64-linux` | 60 |
 | [`raspberry-pi-4`](#raspberry-pi-4) | `aarch64-linux` | 36 |
 | [`wsl`](#wsl) | `x86_64-linux` | 16 |
 
@@ -53,6 +53,7 @@ flowchart LR
   base_agenix --> base_secrets[base-secrets]
   desktop --> desktop_plasma[desktop-plasma]
   desktop --> desktop_noctalia[desktop-noctalia]
+  desktop --> desktop_wallpapers[desktop-wallpapers]
   desktop --> desktop_audio[desktop-audio]
   desktop --> desktop_connectivity[desktop-connectivity]
   desktop --> desktop_locale[desktop-locale]
@@ -115,6 +116,7 @@ flowchart LR
 - `desktop-podman` — [desktop/podman.nix](../../modules/desktop/podman.nix)
 - `desktop-printing` — [desktop/printing.nix](../../modules/desktop/printing.nix)
 - `desktop-tuning` — [desktop/tuning.nix](../../modules/desktop/tuning.nix)
+- `desktop-wallpapers` — [desktop/wallpapers.nix](../../modules/desktop/wallpapers.nix)
 - `gaming` — [gaming/default.nix](../../modules/gaming/default.nix)
 - `gaming-dbd` — [gaming/dbd.nix](../../modules/gaming/dbd.nix)
 - `gaming-gamemode` — [gaming/gamemode.nix](../../modules/gaming/gamemode.nix)
