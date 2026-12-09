@@ -1,6 +1,6 @@
 # janusz-bit/nixos
 
-Declarative NixOS flake for two machines (plain NixOS modules with separated options and implementations, no Home Manager, secrets with [agenix](https://github.com/ryantm/agenix)).
+Declarative NixOS flake for two machines ([flake-parts](https://flake.parts) + [import-tree](https://github.com/vic/import-tree), separated options and implementations, no Home Manager, secrets with [agenix](https://github.com/ryantm/agenix)).
 
 | Host | Machine | Role |
 |---|---|---|
@@ -16,8 +16,9 @@ Declarative NixOS flake for two machines (plain NixOS modules with separated opt
 ## Layout
 
 ```
-flake.nix                      inputs, hosts, local-packages overlay, packages, devShell, pre-commit check
+flake.nix                      inputs, outputs = flake-parts + import-tree ./modules
 modules/
+  default.nix                  systems, mkHost, local-packages overlay, packages, devShell, pre-commit
   options.nix                  all custom NixOS option declarations (`my.*`) — zero implementation logic
   site.nix                     owner/repo constants (`my.site.*`)
   impl/                        pure NixOS implementations (zero `options =` declarations):

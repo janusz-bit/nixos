@@ -1,78 +1,81 @@
 # Sprzęt Raspberry Pi 4B (implementacja; opcja: my.hardware.rpi4.enable):
 # profil nixos-hardware, vendorowy kernel z nixos-raspberrypi, wyłączone diody
 # oraz wentylator Waveshare PWM na GPIO 14.
+{ inputs, ... }:
 {
-  config,
-  inputs,
-  lib,
-  pkgs,
-  ...
-}:
-let
-  # Temporary fix #18: lgpio używa usuniętych w SWIG >= 4.3 makr Pythona 2.
-  fanPython =
-    (pkgs.python3.override {
-      packageOverrides = _: prev: {
-        lgpio = prev.lgpio.overridePythonAttrs {
-          postPatch = ''
-            substituteInPlace PY_LGPIO/lgpio.i \
-              --replace-fail PyInt_ PyLong_ \
-              --replace-fail PyString_FromString PyUnicode_FromString
-          '';
-        };
-      };
-    }).withPackages
-      (ps: [ ps.rpi-lgpio ]);
+  flake.modules.nixos.hardware-rpi4 =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      # Temporary fix #18: lgpio używa usuniętych w SWIG >= 4.3 makr Pythona 2.
+      fanPython =
+        (pkgs.python3.override {
+          packageOverrides = _: prev: {
+            lgpio = prev.lgpio.overridePythonAttrs {
+              postPatch = ''
+                substituteInPlace PY_LGPIO/lgpio.i \
+                  --replace-fail PyInt_ PyLong_ \
+                  --replace-fail PyString_FromString PyUnicode_FromString
+              '';
+            };
+          };
+        }).withPackages
+          (ps: [ ps.rpi-lgpio ]);
 
-  ledOff = name: [
-    ''w "/sys/class/leds/${name}/trigger" - - - - none''
-    ''w "/sys/class/leds/${name}/brightness" - - - - 0''
-  ];
-in
-{
-  imports = [ inputs.nixos-hardware.nixosModules.raspberry-pi-4 ];
-
-  config = lib.mkIf config.my.hardware.rpi4.enable {
-    boot = {
-      kernelPackages = inputs.nixos-raspberrypi.packages.aarch64-linux.linuxPackages_rpi4;
-      initrd.allowMissingModules = true;
-    };
-    # Temporary fix #14: nixpkgs inputu nixos-raspberrypi nie ma passthru target/buildDTBs.
-    system.boot.loader.kernelFile = "Image";
-    powerManagement.cpuFreqGovernor = "ondemand";
-
-    hardware = {
-      deviceTree.enable = true;
-      raspberry-pi."4".leds = lib.genAttrs [ "eth" "act" "pwr" ] (_: {
-        disable = true;
-      });
-    };
-
-    systemd = {
-      tmpfiles.rules = lib.concatMap ledOff [
-        "mmc0"
-        "mmc0::"
-        "default-on"
+      ledOff = name: [
+        ''w "/sys/class/leds/${name}/trigger" - - - - none''
+        ''w "/sys/class/leds/${name}/brightness" - - - - 0''
       ];
+    in
+    {
+      imports = [ inputs.nixos-hardware.nixosModules.raspberry-pi-4 ];
 
-      services.pwm-fan = {
-        description = "Waveshare PWM Fan Control";
-        wantedBy = [ "multi-user.target" ];
-        # Temporary fix #7: kernel 6.18 nie eksponuje rewizji płytki dla rpi-lgpio.
-        environment.RPI_LGPIO_REVISION = "0xc03114";
-        serviceConfig = {
-          ExecStart = "${fanPython.interpreter} ${./_pwm_fan.py}";
-          Restart = "always";
-          RestartSec = "10";
-          RuntimeDirectory = "pwm-fan";
-          WorkingDirectory = "/run/pwm-fan";
-          NoNewPrivileges = true;
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          PrivateTmp = true;
-          PrivateNetwork = true;
+      config = lib.mkIf config.my.hardware.rpi4.enable {
+        boot = {
+          kernelPackages = inputs.nixos-raspberrypi.packages.aarch64-linux.linuxPackages_rpi4;
+          initrd.allowMissingModules = true;
+        };
+        # Temporary fix #14: nixpkgs inputu nixos-raspberrypi nie ma passthru target/buildDTBs.
+        system.boot.loader.kernelFile = "Image";
+        powerManagement.cpuFreqGovernor = "ondemand";
+
+        hardware = {
+          deviceTree.enable = true;
+          raspberry-pi."4".leds = lib.genAttrs [ "eth" "act" "pwr" ] (_: {
+            disable = true;
+          });
+        };
+
+        systemd = {
+          tmpfiles.rules = lib.concatMap ledOff [
+            "mmc0"
+            "mmc0::"
+            "default-on"
+          ];
+
+          services.pwm-fan = {
+            description = "Waveshare PWM Fan Control";
+            wantedBy = [ "multi-user.target" ];
+            # Temporary fix #7: kernel 6.18 nie eksponuje rewizji płytki dla rpi-lgpio.
+            environment.RPI_LGPIO_REVISION = "0xc03114";
+            serviceConfig = {
+              ExecStart = "${fanPython.interpreter} ${./_pwm_fan.py}";
+              Restart = "always";
+              RestartSec = "10";
+              RuntimeDirectory = "pwm-fan";
+              WorkingDirectory = "/run/pwm-fan";
+              NoNewPrivileges = true;
+              ProtectSystem = "strict";
+              ProtectHome = true;
+              PrivateTmp = true;
+              PrivateNetwork = true;
+            };
+          };
         };
       };
     };
-  };
 }

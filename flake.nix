@@ -1,6 +1,8 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    import-tree.url = "github:vic/import-tree";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
     # NIE ustawiać follows: patche kernela CachyOS i RPi4 są pod ich własny nixpkgs.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
@@ -26,96 +28,5 @@
     vercel-agent-skills.flake = false;
   };
 
-  outputs =
-    inputs@{ self, nixpkgs, ... }:
-    let
-      inherit (nixpkgs) lib;
-      systems = [
-        "x86_64-linux"
-        "aarch64-linux"
-      ];
-      eachSystem =
-        f:
-        lib.genAttrs systems (
-          system:
-          f {
-            inherit system;
-            pkgs = import nixpkgs {
-              inherit system;
-              config.allowUnfree = true;
-            };
-          }
-        );
-
-      mkHost =
-        name: system: hostModule:
-        lib.nixosSystem {
-          specialArgs = { inherit inputs self; };
-          modules = [
-            ./modules/options.nix
-            ./modules/site.nix
-            ./modules/impl/base.nix
-            ./modules/impl/tailscale.nix
-            ./modules/impl/ai.nix
-            hostModule
-            {
-              nixpkgs.hostPlatform = system;
-              networking.hostName = name;
-              my.host.flakeTarget = name;
-            }
-          ];
-        };
-
-      preCommit = eachSystem (
-        { system, ... }:
-        inputs.git-hooks-nix.lib.${system}.run {
-          src = ./.;
-          hooks = {
-            gitleaks.enable = true;
-            nixfmt.enable = true;
-            statix.enable = true;
-            deadnix = {
-              enable = true;
-              settings.noLambdaPatternNames = true;
-            };
-          };
-        }
-      );
-    in
-    {
-      overlays.local-packages = final: _prev: (import ./packages final).local;
-
-      nixosConfigurations = {
-        nixos = mkHost "nixos" "x86_64-linux" ./modules/hosts/nixos.nix;
-        default = self.nixosConfigurations.nixos;
-        raspberry-pi-4 = mkHost "raspberry-pi-4" "aarch64-linux" ./modules/hosts/raspberry-pi-4.nix;
-      };
-
-      packages = eachSystem (
-        { pkgs, ... }:
-        let
-          set = import ./packages pkgs;
-        in
-        lib.filterAttrs (_: lib.meta.availableOn pkgs.stdenv.hostPlatform) set.local
-        // {
-          inherit (set) flake-update;
-        }
-      );
-
-      formatter = eachSystem ({ pkgs, ... }: pkgs.nixfmt-tree);
-      checks = eachSystem ({ system, ... }: { pre-commit = preCommit.${system}; });
-
-      devShells = eachSystem (
-        { system, pkgs }:
-        {
-          default = pkgs.mkShell {
-            inherit (preCommit.${system}) shellHook;
-            packages = preCommit.${system}.enabledPackages ++ [
-              pkgs.jq
-              self.packages.${system}.flake-update
-            ];
-          };
-        }
-      );
-    };
+  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
 }

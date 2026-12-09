@@ -2,152 +2,153 @@
 # my.qwen4.enable w modules/options.nix). Gniazdo na 127.0.0.1:8087 uruchamia
 # ninfer-serve przy pierwszym połączeniu i zwalnia GPU po 30 min bezczynności.
 # Nie dodawać --post-thinking-temperature: wyłącza spekulację MTP w NInfer.
-{
-  config,
-  lib,
-  pkgs,
-  utils,
-  ...
-}:
-let
-  hf =
-    path: sha256:
-    pkgs.fetchurl {
-      url = "https://huggingface.co/${path}";
-      inherit sha256;
-    };
-  port = 8087;
-  backendPort = port + 10000;
-  modelName = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_S (local)";
-
-  artifact = hf "WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-NInfer-v3/resolve/799127102b49e16eba9664db284492170fbde960/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-ninfer-v3.ninfer" "a219d6bc162fff135d09c0f7fc0958377f24b6d5095b071d03c87b83299b94db";
-  ngramTable = hf "WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3/resolve/4ea4fc26872a7bf223138692e79fd7dc73c3d740/Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer" "3e80ff27db61a06ada8e8357b68be81318159396b86e38254c9fa235d56c7c24";
-  qwenConfig = hf "Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/config.json" "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba";
-  loopBase = "sliderforthewin/Looped-Qwen4-35B-A3B/resolve/b8240303144c9f29a75aa8cd0635b339ee47a2fc";
-  loopWeights = hf "${loopBase}/ckpt_best.safetensors" "c1c81ce74de1d82389cdc172cbd4ff01404f2877853b45532389dcbdbb0f54cc";
-  loopMeta = hf "${loopBase}/ckpt_best.json" "9eb222e64ec11f3c52f11962a92b28f6b812ffbcda0e265eb9c8c91c91082ab7";
-
-  loopAdapterName = "Looped-Qwen4-35B-A3B-v2.2-adapter";
-  loopAdapterDir =
-    pkgs.runCommandLocal loopAdapterName { nativeBuildInputs = [ pkgs.ninfer.converter ]; }
-      ''
-        mkdir -p sources/hf "$out"
-        ln -s ${loopWeights} sources/ckpt_best.safetensors
-        ln -s ${loopMeta} sources/ckpt_best.json
-        ln -s ${qwenConfig} sources/hf/config.json
-        cd sources
-        HOME=$TMPDIR ninfer-convert --model hf --recipe loop_adapter --components loop \
-          --source loop=ckpt_best.safetensors --name ${lib.escapeShellArg loopAdapterName} \
-          --device cpu --out "$out"/${lib.escapeShellArg "${loopAdapterName}.ninfer"}
-      '';
-
-  waitReady = pkgs.writeShellApplication {
-    name = "qwen4-wait-ready";
-    runtimeInputs = with pkgs; [
-      coreutils
-      curl
-    ];
-    text = ''
-      until curl --fail --silent --output /dev/null --max-time 2 \
-        ${lib.escapeShellArg "http://127.0.0.1:${toString backendPort}/health"}; do
-        kill -0 "$MAINPID" 2>/dev/null || exit 1
-        sleep 1
-      done
-    '';
-  };
-
-  hardening = {
-    DynamicUser = true;
-    CapabilityBoundingSet = "";
-    LockPersonality = true;
-    MemoryDenyWriteExecute = true;
-    NoNewPrivileges = true;
-    PrivateTmp = true;
-    PrivateUsers = true;
-    ProtectClock = true;
-    ProtectControlGroups = true;
-    ProtectHome = true;
-    ProtectHostname = true;
-    ProtectKernelLogs = true;
-    ProtectKernelModules = true;
-    ProtectKernelTunables = true;
-    ProtectProc = "invisible";
-    ProtectSystem = "strict";
-    RestrictAddressFamilies = [
-      "AF_INET"
-      "AF_INET6"
-      "AF_UNIX"
-    ];
-    RestrictNamespaces = true;
-    RestrictRealtime = true;
-    RestrictSUIDSGID = true;
-    SystemCallArchitectures = "native";
-    SystemCallFilter = [
-      "@system-service @resources"
-      "~@privileged"
-    ];
-    UMask = "0077";
-    IPAddressDeny = "any";
-    IPAddressAllow = "localhost";
-  };
-in
-lib.mkIf config.my.qwen4.enable {
-  systemd = {
-    services = {
-      qwen4 = {
-        description = "${modelName} (ninfer-serve)";
-        unitConfig.StopWhenUnneeded = true;
-        environment.XDG_CACHE_HOME = "/var/cache/qwen4";
-        serviceConfig = hardening // {
-          Type = "exec";
-          ExecStart = utils.escapeSystemdExecArgs (
-            [
-              (lib.getExe' pkgs.ninfer "ninfer-serve")
-              artifact
-              "--ngram-table"
-              ngramTable
-              "--loop-adapter"
-              "${loopAdapterDir}/${loopAdapterName}.ninfer"
-            ]
-            ++ lib.splitString " " "--host 127.0.0.1 --port ${toString backendPort} --model-id qwen4-35b-a3b --max-context 131072 --max-concurrency 1 --expert-residency host --embedding-residency host --kv-dtype int8 --kv-resident 16384 --host-cache-mib 2048 --temperature 0.7"
-          );
-          ExecStartPost = lib.getExe waitReady;
-          TimeoutStartSec = "15min";
-          CacheDirectory = "qwen4";
-          PrivateDevices = false;
-          DevicePolicy = "closed";
-          DeviceAllow = [
-            "char-nvidia"
-            "char-nvidiactl"
-            "char-nvidia-caps"
-            "char-nvidia-uvm"
-          ];
+_: {
+  flake.modules.nixos.qwen4 =
+    {
+      config,
+      lib,
+      pkgs,
+      utils,
+      ...
+    }:
+    let
+      hf =
+        path: sha256:
+        pkgs.fetchurl {
+          url = "https://huggingface.co/${path}";
+          inherit sha256;
         };
+      port = 8087;
+      backendPort = port + 10000;
+      modelName = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_S (local)";
+
+      artifact = hf "WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-NInfer-v3/resolve/799127102b49e16eba9664db284492170fbde960/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-ninfer-v3.ninfer" "a219d6bc162fff135d09c0f7fc0958377f24b6d5095b071d03c87b83299b94db";
+      ngramTable = hf "WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3/resolve/4ea4fc26872a7bf223138692e79fd7dc73c3d740/Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer" "3e80ff27db61a06ada8e8357b68be81318159396b86e38254c9fa235d56c7c24";
+      qwenConfig = hf "Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/config.json" "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba";
+      loopBase = "sliderforthewin/Looped-Qwen4-35B-A3B/resolve/b8240303144c9f29a75aa8cd0635b339ee47a2fc";
+      loopWeights = hf "${loopBase}/ckpt_best.safetensors" "c1c81ce74de1d82389cdc172cbd4ff01404f2877853b45532389dcbdbb0f54cc";
+      loopMeta = hf "${loopBase}/ckpt_best.json" "9eb222e64ec11f3c52f11962a92b28f6b812ffbcda0e265eb9c8c91c91082ab7";
+
+      loopAdapterName = "Looped-Qwen4-35B-A3B-v2.2-adapter";
+      loopAdapterDir =
+        pkgs.runCommandLocal loopAdapterName { nativeBuildInputs = [ pkgs.ninfer.converter ]; }
+          ''
+            mkdir -p sources/hf "$out"
+            ln -s ${loopWeights} sources/ckpt_best.safetensors
+            ln -s ${loopMeta} sources/ckpt_best.json
+            ln -s ${qwenConfig} sources/hf/config.json
+            cd sources
+            HOME=$TMPDIR ninfer-convert --model hf --recipe loop_adapter --components loop \
+              --source loop=ckpt_best.safetensors --name ${lib.escapeShellArg loopAdapterName} \
+              --device cpu --out "$out"/${lib.escapeShellArg "${loopAdapterName}.ninfer"}
+          '';
+
+      waitReady = pkgs.writeShellApplication {
+        name = "qwen4-wait-ready";
+        runtimeInputs = with pkgs; [
+          coreutils
+          curl
+        ];
+        text = ''
+          until curl --fail --silent --output /dev/null --max-time 2 \
+            ${lib.escapeShellArg "http://127.0.0.1:${toString backendPort}/health"}; do
+            kill -0 "$MAINPID" 2>/dev/null || exit 1
+            sleep 1
+          done
+        '';
       };
 
-      qwen4-proxy = {
-        description = "${modelName}: port ${toString port} -> ninfer-serve";
-        bindsTo = [ "qwen4.service" ];
-        after = [ "qwen4.service" ];
-        serviceConfig = hardening // {
-          Type = "notify";
-          ExecStart = utils.escapeSystemdExecArgs (
-            [ "${config.systemd.package}/lib/systemd/systemd-socket-proxyd" ]
-            ++ [
-              "--exit-idle-time=30min"
-              "127.0.0.1:${toString backendPort}"
-            ]
-          );
-          PrivateDevices = true;
+      hardening = {
+        DynamicUser = true;
+        CapabilityBoundingSet = "";
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        PrivateUsers = true;
+        ProtectClock = true;
+        ProtectControlGroups = true;
+        ProtectHome = true;
+        ProtectHostname = true;
+        ProtectKernelLogs = true;
+        ProtectKernelModules = true;
+        ProtectKernelTunables = true;
+        ProtectProc = "invisible";
+        ProtectSystem = "strict";
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        RestrictNamespaces = true;
+        RestrictRealtime = true;
+        RestrictSUIDSGID = true;
+        SystemCallArchitectures = "native";
+        SystemCallFilter = [
+          "@system-service @resources"
+          "~@privileged"
+        ];
+        UMask = "0077";
+        IPAddressDeny = "any";
+        IPAddressAllow = "localhost";
+      };
+    in
+    lib.mkIf config.my.qwen4.enable {
+      systemd = {
+        services = {
+          qwen4 = {
+            description = "${modelName} (ninfer-serve)";
+            unitConfig.StopWhenUnneeded = true;
+            environment.XDG_CACHE_HOME = "/var/cache/qwen4";
+            serviceConfig = hardening // {
+              Type = "exec";
+              ExecStart = utils.escapeSystemdExecArgs (
+                [
+                  (lib.getExe' pkgs.ninfer "ninfer-serve")
+                  artifact
+                  "--ngram-table"
+                  ngramTable
+                  "--loop-adapter"
+                  "${loopAdapterDir}/${loopAdapterName}.ninfer"
+                ]
+                ++ lib.splitString " " "--host 127.0.0.1 --port ${toString backendPort} --model-id qwen4-35b-a3b --max-context 131072 --max-concurrency 1 --expert-residency host --embedding-residency host --kv-dtype int8 --kv-resident 16384 --host-cache-mib 2048 --temperature 0.7"
+              );
+              ExecStartPost = lib.getExe waitReady;
+              TimeoutStartSec = "15min";
+              CacheDirectory = "qwen4";
+              PrivateDevices = false;
+              DevicePolicy = "closed";
+              DeviceAllow = [
+                "char-nvidia"
+                "char-nvidiactl"
+                "char-nvidia-caps"
+                "char-nvidia-uvm"
+              ];
+            };
+          };
+
+          qwen4-proxy = {
+            description = "${modelName}: port ${toString port} -> ninfer-serve";
+            bindsTo = [ "qwen4.service" ];
+            after = [ "qwen4.service" ];
+            serviceConfig = hardening // {
+              Type = "notify";
+              ExecStart = utils.escapeSystemdExecArgs [
+                "${config.systemd.package}/lib/systemd/systemd-socket-proxyd"
+                "--exit-idle-time=30min"
+                "127.0.0.1:${toString backendPort}"
+              ];
+              PrivateDevices = true;
+            };
+          };
+        };
+
+        sockets.qwen4-proxy = {
+          description = "${modelName} (API OpenAI, na żądanie)";
+          wantedBy = [ "sockets.target" ];
+          listenStreams = [ "127.0.0.1:${toString port}" ];
+          socketConfig.FlushPending = true;
         };
       };
     };
-
-    sockets.qwen4-proxy = {
-      description = "${modelName} (API OpenAI, na żądanie)";
-      wantedBy = [ "sockets.target" ];
-      listenStreams = [ "127.0.0.1:${toString port}" ];
-      socketConfig.FlushPending = true;
-    };
-  };
 }

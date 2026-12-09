@@ -2,49 +2,50 @@
 # i5-13450HX + RTX 5060 (PRIME offload, otwarty sterownik 620.85.02 dla RTD3 na 7.3,
 # KWIN_RENDER_NODES na iGPU), dodatki Lenovo i statyczne limity cieplne (PL1, TCC,
 # zegar dGPU) zastępujące zablokowany przez firmware undervolting.
+{ inputs, ... }:
 {
-  config,
-  inputs,
-  lib,
-  pkgs,
-  utils,
-  ...
-}:
-let
-  cfg = config.my.hardware.loq;
-  tl = cfg.thermalLimits;
-  inherit (config.boot.kernelPackages) nvidiaPackages;
+  flake.modules.nixos.hardware-loq =
+    {
+      config,
+      lib,
+      pkgs,
+      utils,
+      ...
+    }:
+    let
+      cfg = config.my.hardware.loq;
+      tl = cfg.thermalLimits;
+      inherit (config.boot.kernelPackages) nvidiaPackages;
 
-  pl1Uw = toString (tl.cpuPowerLimitWatts * 1000000);
-  applyPl1 = pkgs.writeShellApplication {
-    name = "apply-package-power-limit";
-    text = ''
-      for zone in intel-rapl:0 intel-rapl-mmio:0; do
-        f="/sys/class/powercap/$zone/constraint_0_power_limit_uw"
-        [ -w "$f" ] && { echo ${pl1Uw} > "$f" || echo "apply-package-power-limit: błąd zapisu $zone" >&2; }
-      done
-    '';
-  };
-  nvidiaSmi = lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi";
-  systemctl = lib.getExe' config.systemd.package "systemctl";
-in
-{
-  imports = [
-    inputs.nixos-hardware.nixosModules.common-cpu-intel
-    inputs.nixos-hardware.nixosModules.common-gpu-nvidia
-    inputs.nixos-hardware.nixosModules.common-pc-laptop
-    inputs.nixos-hardware.nixosModules.common-pc-laptop-ssd
-  ];
+      pl1Uw = toString (tl.cpuPowerLimitWatts * 1000000);
+      applyPl1 = pkgs.writeShellApplication {
+        name = "apply-package-power-limit";
+        text = ''
+          for zone in intel-rapl:0 intel-rapl-mmio:0; do
+            f="/sys/class/powercap/$zone/constraint_0_power_limit_uw"
+            [ -w "$f" ] && { echo ${pl1Uw} > "$f" || echo "apply-package-power-limit: błąd zapisu $zone" >&2; }
+          done
+        '';
+      };
+      nvidiaSmi = lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi";
+      systemctl = lib.getExe' config.systemd.package "systemctl";
+    in
+    {
+      imports = [
+        inputs.nixos-hardware.nixosModules.common-cpu-intel
+        inputs.nixos-hardware.nixosModules.common-gpu-nvidia
+        inputs.nixos-hardware.nixosModules.common-pc-laptop
+        inputs.nixos-hardware.nixosModules.common-pc-laptop-ssd
+      ];
 
-  config = lib.mkIf cfg.enable (
-    lib.mkMerge [
-      {
+      config = lib.mkIf cfg.enable {
         nixpkgs.config.cudaCapabilities = [ "12.0" ];
         boot.kernelModules = [ "ideapad_laptop" ];
 
         services = {
           xserver.videoDrivers = [ "nvidia" ];
-          thermald.enable = lib.mkDefault true;
+          # thermald --adaptive nadpisuje limity RAPL polityką DPTF BIOS-u (85 W).
+          thermald.enable = !tl.enable;
           power-profiles-daemon.enable = true;
           upower = {
             enable = true;
@@ -52,13 +53,19 @@ in
             percentageCritical = 5;
             percentageAction = 3;
           };
-          # Ochrona baterii Lenovo + temporary fixes #1 (coldplug PM) i #20 (/dev/igpu-render).
+          # Ochrona baterii Lenovo, temporary fixes #1 (coldplug PM) i #20 (/dev/igpu-render) oraz limity cieplne.
           udev.extraRules = ''
             ACTION=="add|bind", SUBSYSTEM=="platform", DRIVER=="ideapad_acpi", ATTR{conservation_mode}="1"
           ''
           + lib.optionalString config.hardware.nvidia.powerManagement.finegrained ''
             ACTION=="add|bind", SUBSYSTEM=="pci", DRIVERS=="nvidia", ATTR{vendor}=="0x10de", ATTR{class}=="0x03[0-9]*", TEST=="power/control", ATTR{power/control}="auto"
             SUBSYSTEM=="drm", KERNEL=="renderD*", KERNELS=="0000:00:02.0", SYMLINK+="igpu-render"
+          ''
+          + lib.optionalString tl.enable ''
+            ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl:0", ATTR{constraint_0_power_limit_uw}="${pl1Uw}"
+            ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl-mmio:0", ATTR{constraint_0_power_limit_uw}="${pl1Uw}"
+            ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="proc_thermal_pci", ATTR{tcc_offset_degree_celsius}="${toString tl.tccOffsetCelsius}"
+            ACTION=="change", SUBSYSTEM=="platform-profile", RUN+="${lib.getExe applyPl1}"
           '';
         };
 
@@ -115,20 +122,8 @@ in
             };
           };
         };
-      }
 
-      (lib.mkIf tl.enable {
-        # thermald --adaptive nadpisuje limity RAPL polityką DPTF BIOS-u (85 W).
-        services.thermald.enable = false;
-
-        services.udev.extraRules = ''
-          ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl:0", ATTR{constraint_0_power_limit_uw}="${pl1Uw}"
-          ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl-mmio:0", ATTR{constraint_0_power_limit_uw}="${pl1Uw}"
-          ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="proc_thermal_pci", ATTR{tcc_offset_degree_celsius}="${toString tl.tccOffsetCelsius}"
-          ACTION=="change", SUBSYSTEM=="platform-profile", RUN+="${lib.getExe applyPl1}"
-        '';
-
-        systemd.services.nvidia-clock-limit = lib.mkIf (tl.gpuMaxClockMhz != null) {
+        systemd.services.nvidia-clock-limit = lib.mkIf (tl.enable && tl.gpuMaxClockMhz != null) {
           description = "Limit zegara rdzenia dGPU NVIDIA";
           wantedBy = [ "multi-user.target" ];
           after = [ "systemd-modules-load.service" ];
@@ -159,13 +154,14 @@ in
           };
         };
 
-        powerManagement.resumeCommands = ''
-          ${lib.getExe applyPl1}
-        ''
-        + lib.optionalString (tl.gpuMaxClockMhz != null) ''
-          ${systemctl} restart --no-block nvidia-clock-limit.service
-        '';
-      })
-    ]
-  );
+        powerManagement.resumeCommands = lib.mkIf tl.enable (
+          ''
+            ${lib.getExe applyPl1}
+          ''
+          + lib.optionalString (tl.gpuMaxClockMhz != null) ''
+            ${systemctl} restart --no-block nvidia-clock-limit.service
+          ''
+        );
+      };
+    };
 }

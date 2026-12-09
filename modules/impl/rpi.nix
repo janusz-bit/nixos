@@ -1,62 +1,62 @@
 # Usługi serwera domowego Raspberry Pi 4 (implementacja; opcja: my.rpi.enable):
 # zasoby (zRAM, swapfile, limity Nixa), sieć/Wi-Fi, SSH (LAN + tailnet),
 # Nextcloud 35, Gitea, Ollama, T3 Code WWW oraz Brulion ACP + MCP.
+{ inputs, ... }:
 {
-  config,
-  inputs,
-  lib,
-  pkgs,
-  utils,
-  ...
-}:
-let
-  inherit (config.my) site;
-  inherit (pkgs.stdenv.hostPlatform) system;
-  fqdn = "${config.networking.hostName}.${site.tailnet.domain}";
+  flake.modules.nixos.rpi =
+    {
+      config,
+      lib,
+      pkgs,
+      utils,
+      ...
+    }:
+    let
+      inherit (config.my) site;
+      inherit (pkgs.stdenv.hostPlatform) system;
+      fqdn = "${config.networking.hostName}.${site.tailnet.domain}";
 
-  wifiProfile = "home-wifi";
-  wifiSecret = site.secretsDir + "/wifi.age";
-  hasWifi = builtins.pathExists wifiSecret;
+      wifiProfile = "home-wifi";
+      wifiSecret = site.secretsDir + "/wifi.age";
+      hasWifi = builtins.pathExists wifiSecret;
 
-  t3User = "t3code";
-  t3Port = 3773;
-  t3Pkg = inputs.llm-agents.packages.${system}.t3code.override {
-    providerPackages = with pkgs; [
-      claude-code
-      codex
-    ];
-  };
-  t3Cli = pkgs.writeShellApplication {
-    name = "t3code";
-    runtimeInputs = with pkgs; [
-      config.services.tailscale.package
-      gnused
-      jq
-      qrencode
-    ];
-    text = ''
-      cd /
-      as_t3() { /run/wrappers/bin/sudo -u ${t3User} -H -- ${lib.getExe t3Pkg} "$@"; }
-      [ "''${1:-}" = pair ] || { as_t3 "$@"; exit; }
-      shift
-      host=$(tailscale status --json | jq -r '.Self.DNSName // "" | rtrimstr(".")')
-      [ -n "$host" ] || { echo "t3code: Tailscale niezalogowany" >&2; exit 1; }
-      out=$(as_t3 pair "$@")
-      token=$(sed -n 's/^Token: //p' <<<"$out")
-      [ -n "$token" ] || { echo "t3code: brak tokenu w wyjściu t3 pair" >&2; exit 1; }
-      url="https://$host/pair#token=$token"
-      sed -n 's/^Expires: /Ważny do: /p' <<<"$out"
-      printf '%s\n' "$url"
-      qrencode -t ansiutf8 "$url"
-    '';
-  };
-in
-{
-  imports = [ inputs.brulion.nixosModules.default ];
+      t3User = "t3code";
+      t3Port = 3773;
+      t3Pkg = inputs.llm-agents.packages.${system}.t3code.override {
+        providerPackages = with pkgs; [
+          claude-code
+          codex
+        ];
+      };
+      t3Cli = pkgs.writeShellApplication {
+        name = "t3code";
+        runtimeInputs = with pkgs; [
+          config.services.tailscale.package
+          gnused
+          jq
+          qrencode
+        ];
+        text = ''
+          cd /
+          as_t3() { /run/wrappers/bin/sudo -u ${t3User} -H -- ${lib.getExe t3Pkg} "$@"; }
+          [ "''${1:-}" = pair ] || { as_t3 "$@"; exit; }
+          shift
+          host=$(tailscale status --json | jq -r '.Self.DNSName // "" | rtrimstr(".")')
+          [ -n "$host" ] || { echo "t3code: Tailscale niezalogowany" >&2; exit 1; }
+          out=$(as_t3 pair "$@")
+          token=$(sed -n 's/^Token: //p' <<<"$out")
+          [ -n "$token" ] || { echo "t3code: brak tokenu w wyjściu t3 pair" >&2; exit 1; }
+          url="https://$host/pair#token=$token"
+          sed -n 's/^Expires: /Ważny do: /p' <<<"$out"
+          printf '%s\n' "$url"
+          qrencode -t ansiutf8 "$url"
+        '';
+      };
+    in
+    {
+      imports = [ inputs.brulion.nixosModules.default ];
 
-  config = lib.mkIf config.my.rpi.enable (
-    lib.mkMerge [
-      {
+      config = lib.mkIf config.my.rpi.enable {
         assertions = [
           {
             assertion = lib.versionAtLeast config.services.nextcloud.phpPackage.version "8.4.27";
@@ -99,7 +99,31 @@ in
         };
 
         networking = {
-          networkmanager.enable = true;
+          networkmanager = {
+            enable = true;
+            ensureProfiles = lib.mkIf hasWifi {
+              environmentFiles = [ config.age.secrets.wifi.path ];
+              profiles.${wifiProfile} = {
+                connection = {
+                  id = wifiProfile;
+                  type = "wifi";
+                  autoconnect = true;
+                  autoconnect-retries = 0;
+                };
+                wifi = {
+                  mode = "infrastructure";
+                  ssid = "$WIFI_SSID";
+                  powersave = 2;
+                };
+                wifi-security = {
+                  key-mgmt = "wpa-psk";
+                  psk = "$WIFI_PSK";
+                };
+                ipv4.method = "auto";
+                ipv6.method = "auto";
+              };
+            };
+          };
           firewall = {
             interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts =
               config.services.openssh.ports;
@@ -111,10 +135,13 @@ in
         };
 
         programs.ssh.enableAskPassword = false;
-        age.secrets.brulion-acp-nextcloud = {
-          file = site.secretsDir + "/brulion-acp-nextcloud.age";
-          owner = "root";
-          mode = "0400";
+        age.secrets = {
+          brulion-acp-nextcloud = {
+            file = site.secretsDir + "/brulion-acp-nextcloud.age";
+            owner = "root";
+            mode = "0400";
+          };
+          wifi = lib.mkIf hasWifi { file = wifiSecret; };
         };
 
         services = {
@@ -264,6 +291,37 @@ in
                 ];
               };
             };
+            NetworkManager-ensure-profiles = lib.mkIf hasWifi { restartTriggers = [ wifiSecret ]; };
+            home-wifi-reconnect = lib.mkIf hasWifi {
+              description = "Reactivate home-wifi after NetworkManager blocked it";
+              serviceConfig = {
+                Type = "oneshot";
+                ExecStart = lib.getExe (
+                  pkgs.writeShellApplication {
+                    name = "home-wifi-reconnect";
+                    runtimeInputs = [
+                      config.networking.networkmanager.package
+                      pkgs.gnugrep
+                    ];
+                    text = ''
+                      nmcli -g NAME connection show --active | grep -qxF ${lib.escapeShellArg wifiProfile} ||
+                        nmcli connection up ${lib.escapeShellArg wifiProfile}
+                    '';
+                  }
+                );
+                NoNewPrivileges = true;
+                ProtectSystem = "strict";
+                ProtectHome = true;
+                PrivateTmp = true;
+              };
+            };
+          };
+          timers.home-wifi-reconnect = lib.mkIf hasWifi {
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnBootSec = "5min";
+              OnUnitActiveSec = "5min";
+            };
           };
         };
 
@@ -296,68 +354,6 @@ in
             inputs.llm-agents.packages.${system}.antigravity-cli
             inputs.llm-agents.packages.${system}.opencode2
           ];
-      }
-
-      (lib.mkIf hasWifi {
-        age.secrets.wifi.file = wifiSecret;
-        networking.networkmanager.ensureProfiles = {
-          environmentFiles = [ config.age.secrets.wifi.path ];
-          profiles.${wifiProfile} = {
-            connection = {
-              id = wifiProfile;
-              type = "wifi";
-              autoconnect = true;
-              autoconnect-retries = 0;
-            };
-            wifi = {
-              mode = "infrastructure";
-              ssid = "$WIFI_SSID";
-              powersave = 2;
-            };
-            wifi-security = {
-              key-mgmt = "wpa-psk";
-              psk = "$WIFI_PSK";
-            };
-            ipv4.method = "auto";
-            ipv6.method = "auto";
-          };
-        };
-        systemd = {
-          services = {
-            NetworkManager-ensure-profiles.restartTriggers = [ wifiSecret ];
-            home-wifi-reconnect = {
-              description = "Reactivate home-wifi after NetworkManager blocked it";
-              serviceConfig = {
-                Type = "oneshot";
-                ExecStart = lib.getExe (
-                  pkgs.writeShellApplication {
-                    name = "home-wifi-reconnect";
-                    runtimeInputs = [
-                      config.networking.networkmanager.package
-                      pkgs.gnugrep
-                    ];
-                    text = ''
-                      nmcli -g NAME connection show --active | grep -qxF ${lib.escapeShellArg wifiProfile} ||
-                        nmcli connection up ${lib.escapeShellArg wifiProfile}
-                    '';
-                  }
-                );
-                NoNewPrivileges = true;
-                ProtectSystem = "strict";
-                ProtectHome = true;
-                PrivateTmp = true;
-              };
-            };
-          };
-          timers.home-wifi-reconnect = {
-            wantedBy = [ "timers.target" ];
-            timerConfig = {
-              OnBootSec = "5min";
-              OnUnitActiveSec = "5min";
-            };
-          };
-        };
-      })
-    ]
-  );
+      };
+    };
 }
