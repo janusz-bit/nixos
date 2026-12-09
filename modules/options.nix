@@ -1,127 +1,106 @@
-# Deklaracja opcji customTop: stałe tego repozytorium i jego właściciela
-# (konto GitHub, e-mail, tailnet, konta użytkowników, język i strefa czasowa,
-# domowy LAN, sekrety i klucze publiczne) jako opcja tylko do
-# odczytu `config.customTop`, w modułach flake-parts i NixOS. Wartości są
-# w modules/args.nix.
-#
-# Typy i opisy trafiają do docs/reference/options.md; pola wyliczane
-# (repository.flake/url) mają tu wartości domyślne.
-# readOnly: moduł inny niż args.nix, który spróbuje ustawić wartość, kończy
-# ewaluację błędem. Moduły NixOS widzą tę samą wartość przez opcję customTop
-# z base-options (modules/hosts/base/options.nix); w module NixOS zapisanym
-# w pliku flake-parts `config` to już konfiguracja NixOS, a let na górze
-# pliku czyta customTop z flake-parts — wartość jest ta sama. Ustawienia
-# zależne od hosta to opcje customBot.
-#
-# Nowe pole: deklaracja tutaj, wartość w args.nix (submoduł nie przyjmuje
-# pól niezadeklarowanych).
-{ lib, ... }:
-let
-  strOption =
-    description:
-    lib.mkOption {
-      type = lib.types.str;
-      inherit description;
-    };
-in
-{
-  options.customTop = lib.mkOption {
-    readOnly = true;
-    description = "Stałe repozytorium i jego właściciela, te same na każdym hoście; wartości w modules/args.nix.";
-    type = lib.types.submodule (
-      { config, ... }:
-      {
-        options = {
-          owner = strOption "Konto GitHub, zarazem autor commitów (git user.name).";
-          email = strOption "E-mail autora commitów (git user.email).";
-          tailnet = {
-            domain = strOption ''
-              Sufiks MagicDNS tailnetu (Tailscale): usługi RPi są pod
-              https://<host>.<domain>:<port> (customBot.tailscaleServe).
-            '';
-            laptop = strOption ''
-              Adres tailnetu laptopa (`tailscale ip -4` na laptopie): RPi nie
-              ma MagicDNS (--accept-dns=false), więc nazwę laptopa dostaje
-              z networking.hosts (hosts/t3code-laptop.nix). Stały, dopóki
-              laptop nie zostanie usunięty z tailnetu i zalogowany od nowa.
-            '';
-            phone = {
-              ipv4 = strOption ''
-                Adres IPv4 tailnetu telefonu (`tailscale ip -4 <telefon>`):
-                jedyne źródło, z którego tailnet dochodzi do sshd laptopa
-                (hosts/nixos/ssh.nix) i do agentów Brulionu na laptopie
-                (hosts/nixos/brulion-agent.nix).
-              '';
-              ipv6 = strOption ''
-                Adres IPv6 tailnetu telefonu (`tailscale ip -6 <telefon>`);
-                MagicDNS zwraca też AAAA, więc klient SSH może wybrać IPv6.
-              '';
-            };
-          };
-
-          repository = {
-            name = strOption "Nazwa repozytorium na GitHubie.";
-            flake = lib.mkOption {
-              type = lib.types.str;
-              default = "github:${config.owner}/${config.repository.name}";
-              defaultText = lib.literalExpression ''"github:''${owner}/''${repository.name}"'';
-              description = "Referencja flake'a dla aliasów update.";
-            };
-            url = lib.mkOption {
-              type = lib.types.str;
-              default = "https://github.com/${config.owner}/${config.repository.name}.git";
-              defaultText = lib.literalExpression ''"https://github.com/''${owner}/''${repository.name}.git"'';
-              description = "Adres klonu git (install-system).";
-            };
-            path = strOption "Lokalny klon na każdym hoście (update-local, claude-nixos, install-system).";
-          };
-
-          users = {
-            laptop = strOption "Główne konto laptopa (jego customBot.defaultUser).";
-            default = strOption "Główne konto pozostałych hostów (domyślne customBot.defaultUser).";
-            nextcloud = strOption "Login właściciela w Nextcloudzie RPi (konto notatnika Brulionu, hosts/raspberry-pi-4/brulion-agent.nix).";
-          };
-
-          locale = {
-            timeZone = strOption "Strefa czasowa (time.timeZone).";
-            defaultLocale = strOption "Locale systemu (i18n.defaultLocale).";
-            keyMap = strOption "Układ klawiatury w konsoli (console.keyMap).";
-            xkbLayout = strOption "Układ klawiatury w sesji graficznej (services.xserver.xkb.layout).";
-            wifiRegdom = strOption "Domena regulacyjna Wi-Fi (cfg80211.ieee80211_regdom).";
-            latitude = lib.mkOption {
-              type = lib.types.float;
-              description = ''
-                Przybliżona szerokość geograficzna (location.latitude, stałe
-                źródło GeoClue): środek kraju, nie adres, bo repozytorium jest
-                publiczne.
-              '';
-            };
-            longitude = lib.mkOption {
-              type = lib.types.float;
-              description = "Przybliżona długość geograficzna (location.longitude), jak latitude.";
-            };
-          };
-
-          lan.subnet = strOption ''
-            Domowy LAN: SSH laptopa i RPi tylko z tej podsieci, fail2ban na
-            RPi jej nie banuje.
-          '';
-
-          secretsDir = lib.mkOption {
-            type = lib.types.path;
-            description = ''
-              Katalog plików .age. Literał ścieżki, nie `self + "/modules/_secrets"`:
-              string ze ścieżką do źródła flake'a niesie kontekst całego repo,
-              więc każdy commit zmieniałby toplevel wszystkich hostów. Ścieżka
-              kopiuje do store tylko użyty plik.
-            '';
-          };
-          keys = lib.mkOption {
-            type = lib.types.attrsOf (lib.types.attrsOf lib.types.str);
-            description = "Klucze publiczne (odbiorcy agenix, authorized_keys) z modules/_secrets/keys.nix.";
-          };
+# Deklaracje wszystkich własnych opcji NixOS (`my.*`), oddzielone od
+# implementacji (modules/impl/), stałych (modules/site.nix) i hostów (modules/hosts/).
+_: {
+  flake.modules.nixos.options =
+    { config, lib, ... }:
+    let
+      inherit (lib) mkOption mkEnableOption types;
+      opt = type: default: mkOption { inherit type default; };
+      req = type: mkOption { inherit type; };
+    in
+    {
+      options.my = {
+        site = mkOption {
+          readOnly = true;
+          type = types.submodule (
+            { config, ... }:
+            {
+              options = {
+                owner = req types.str;
+                email = req types.str;
+                lan.subnet = req types.str;
+                secretsDir = req types.path;
+                keys = req (types.attrsOf (types.attrsOf types.str));
+                tailnet = {
+                  domain = req types.str;
+                  laptop = req types.str;
+                  phone = {
+                    ipv4 = req types.str;
+                    ipv6 = req types.str;
+                  };
+                };
+                repo = {
+                  name = req types.str;
+                  path = req types.str;
+                  flake = opt types.str "github:${config.owner}/${config.repo.name}";
+                };
+                users = {
+                  laptop = req types.str;
+                  default = req types.str;
+                  nextcloud = req types.str;
+                };
+                locale = {
+                  timeZone = req types.str;
+                  defaultLocale = req types.str;
+                  keyMap = req types.str;
+                  xkbLayout = req types.str;
+                  wifiRegdom = req types.str;
+                  latitude = req types.float;
+                  longitude = req types.float;
+                };
+              };
+            }
+          );
         };
-      }
-    );
-  };
+
+        host = {
+          flakeTarget = req types.str;
+          defaultUser = opt types.str config.my.site.users.default;
+          triliumMcpUrl = opt (types.nullOr types.str) null;
+        };
+
+        tailscale = {
+          enable = mkEnableOption "Tailscale i Tailscale Serve";
+          acceptDns = opt types.bool true;
+          t3codeLaptopRole = opt (types.nullOr (
+            types.enum [
+              "laptop"
+              "rpi"
+            ]
+          )) null;
+          serve = opt (types.attrsOf (
+            types.submodule {
+              options = {
+                port = req types.port;
+                users = opt (types.nullOr (types.listOf types.str)) null;
+              };
+            }
+          )) { };
+        };
+
+        desktop.enable = mkEnableOption "stacja robocza";
+        gaming.enable = mkEnableOption "gry (Steam, GameMode, The Dark Mod)";
+        qwen4.enable = mkEnableOption "serwer NInfer Looped Qwen4-35B-A3B na żądanie";
+        rpi.enable = mkEnableOption "usługi serwera Raspberry Pi 4";
+
+        hardware = {
+          loq = {
+            enable = mkEnableOption "Lenovo LOQ 15IRX10";
+            kwinIgpuRenderOnly = opt types.bool true;
+            thermalLimits = {
+              enable = opt types.bool true;
+              cpuPowerLimitWatts = opt (types.ints.between 15 162) 60;
+              tccOffsetCelsius = opt (types.ints.between 0 63) 10;
+              gpuMaxClockMhz = opt (types.nullOr types.ints.positive) 2300;
+            };
+          };
+          rpi4.enable = mkEnableOption "Raspberry Pi 4B i wentylator PWM";
+        };
+
+        ai = {
+          skills = opt (types.listOf types.str) [ ];
+          opencodeModel = opt (types.nullOr types.str) null;
+        };
+      };
+    };
 }

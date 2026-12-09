@@ -1,22 +1,12 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    import-tree.url = "github:vic/import-tree";
     flake-parts.url = "github:hercules-ci/flake-parts";
-    nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
-    nixos-wsl.inputs.nixpkgs.follows = "nixpkgs";
-    nix-index-database.url = "github:nix-community/nix-index-database";
-    nix-index-database.inputs.nixpkgs.follows = "nixpkgs";
+    import-tree.url = "github:vic/import-tree";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
-    # Kernel CachyOS (desktop/kernel.nix); gałąź release = wersje zbudowane
-    # przez Hydrę autora, którego cache nie jest używany. NIE ustawiać follows:
-    # patche kernela są pod własny nixpkgs tego wejścia.
+    # NIE ustawiać follows: patche kernela CachyOS i RPi4 są pod ich własny nixpkgs.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
-    # Vendorowy kernel RPi4 (hardware/raspberry-pi-4) zamiast kernela
-    # z nixos-hardware. NIE ustawiać follows: kernel buduje się własnym
-    # nixpkgs tego wejścia, więc bump nixpkgs hosta go nie przebudowuje.
-    # Gałąź develop: main stoi na starszym kernelu niż nixos-hardware.
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/develop";
     agenix.url = "github:ryantm/agenix";
     agenix.inputs.nixpkgs.follows = "nixpkgs";
@@ -24,31 +14,14 @@
     disko.inputs.nixpkgs.follows = "nixpkgs";
     git-hooks-nix.url = "github:cachix/git-hooks.nix";
     git-hooks-nix.inputs.nixpkgs.follows = "nixpkgs";
-    # Bez follows: pakiety llm-agents są budowane pod własny nixpkgs (cache
-    # numtide nie jest używany, więc kompilują się lokalnie).
+    # Bez follows: pakiety llm-agents budują się pod własny nixpkgs.
     llm-agents.url = "github:numtide/llm-agents.nix";
-    # Brulion (własna aplikacja, desktop/brulion.nix), gałąź release: stabilne
-    # wydania zamiast rozwoju. follows: brak własnego cache, a to samo Qt co
-    # Plasma (wtyczki motywów pasują).
     brulion.url = "github:janusz-bit/brulion?ref=release";
     brulion.inputs.nixpkgs.follows = "nixpkgs";
-    # Oficjalny marketplace pluginów Claude Code; ai.skillPacks bierze z niego
-    # tylko katalog skilli pluginu frontend-design. Wejście, nie pakiet lokalny:
-    # ai/harness.nix czyta nazwy skilli przez builtins.readDir przy ewaluacji,
-    # na wyniku fetchera byłoby to IFD.
     claude-plugins-official.url = "github:anthropics/claude-plugins-official";
     claude-plugins-official.flake = false;
-    # Skill ub-mode Uncle Boba (zasady pisania i zmieniania kodu). Repozytorium
-    # to jeden skill z SKILL.md w katalogu głównym, więc wpis w ai.skills, nie
-    # paczka; wejście zamiast fetchera, żeby flake-update go aktualizował.
     ub-mode.url = "github:unclebob/ub-mode";
     ub-mode.flake = false;
-    # Skille do projektowania UI (ai/skills.nix), każdy jako wpis w ai.skills,
-    # bo z tych repozytoriów bierzemy po jednym skillu; wejścia zamiast
-    # fetcherów, żeby flake-update je aktualizował. impeccable dostarcza też
-    # wersję i sumy kontrolne swojego silnika (pakiet impeccableEngine).
-    impeccable.url = "github:pbakaus/impeccable";
-    impeccable.flake = false;
     ui-ux-pro-max.url = "github:nextlevelbuilder/ui-ux-pro-max-skill";
     ui-ux-pro-max.flake = false;
     vercel-agent-skills.url = "github:vercel-labs/agent-skills";

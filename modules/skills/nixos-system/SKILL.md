@@ -1,6 +1,6 @@
 ---
 name: nixos-system
-description: Use before installing or looking up software, running downloaded or prebuilt binaries, compiling code, writing scripts or shebangs, installing pip/npm/cargo packages globally, editing anything under /etc, changing systemd units, users, firewall, drivers or kernel modules, reaching for sudo, or whenever a command, shared library or header is "not found". This machine runs NixOS configured declaratively by the flake in /etc/nixos (github:janusz-bit/nixos, no Home Manager), not a conventional FHS distribution. Covers nix shell / comma / nix-ld, how system changes are made and activated, privilege limits, secrets, and the facts of the current host.
+description: Use before installing or looking up software, running downloaded or prebuilt binaries, compiling code, writing scripts or shebangs, installing pip/npm/cargo packages globally, editing anything under /etc, changing systemd units, users, firewall, drivers or kernel modules, reaching for sudo, or whenever a command, shared library or header is "not found". This machine runs NixOS configured declaratively by the flake in /etc/nixos (github:janusz-bit/nixos, no Home Manager), not a conventional FHS distribution. Covers nix shell / nix-ld, how system changes are made and activated, privilege limits, secrets, and the facts of the current host.
 ---
 
 # Working on this NixOS machine
@@ -55,11 +55,8 @@ Shebangs: `#!/usr/bin/env bash` (or `python3`, …), never `#!/bin/bash`.
 | Need | Do |
 |---|---|
 | Is it installed? | `command -v foo` |
-| Which package ships binary `foo`? | `nix-locate --minimal --at-root --whole-name /bin/foo` (offline DB) |
-| Which package ships a file/lib? | `nix-locate --minimal --whole-name libfoo.so.1` |
 | Does attribute `foo` exist, which version? | `nix eval nixpkgs#foo.version` (avoid slow `nix search`) |
 | Run once | `nix run nixpkgs#foo -- args` or `nix shell nixpkgs#foo nixpkgs#bar -c cmd args` |
-| Run once by binary name | `, foo args` (comma; interactive picker if several packages match — prefer `nix shell` in scripts) |
 | Permanently | add it to the flake (see *Changing the system*) |
 
 `nixpkgs` in the flake registry and `NIX_PATH` is pinned to the system's own
@@ -89,8 +86,7 @@ binary cache — no channel download, versions match the system.
   is its shim: `/lib64/ld-linux-x86-64.so.2` on x86_64,
   `/lib/ld-linux-aarch64.so.1` on aarch64), but they find only the libraries
   in the nix-ld list.
-  `error while loading shared libraries: libX.so.N` → find the package with
-  `nix-locate --minimal --whole-name libX.so.N`, then either run it with
+  `error while loading shared libraries: libX.so.N` → run it with
   `LD_LIBRARY_PATH="$(nix build --no-link --print-out-paths nixpkgs#<pkg>.out)/lib" ./binary`
   (do not override `NIX_LD_LIBRARY_PATH` — it carries the default list), or
   propose adding the package to `programs.nix-ld.libraries` in the flake.
@@ -152,9 +148,6 @@ be edited directly — unless the file is a symlink into `/nix/store` or `/etc`.
 
 - `sudo` requires a password; `nix.settings.trusted-users` is root only, so
   `--option substituters`, unsigned imports and similar need root too.
-- Containers: rootless `podman` (where enabled, `docker` is podman's
-  compatibility wrapper); the user is deliberately not in the `podman` group —
-  do not add it.
 - Secrets are agenix files decrypted to `/run/agenix/` at activation. Tools get
   them per process through wrappers defined in the flake; never export them
   globally, never write secret values into `.nix` files (the store is
@@ -164,7 +157,7 @@ be edited directly — unless the file is a symlink into `/nix/store` or `/etc`.
 
 | Symptom | Cause → fix |
 |---|---|
-| `bash: foo: command not found` | not installed → `nix-locate`, then `nix shell` / `,` |
+| `bash: foo: command not found` | not installed → `nix shell nixpkgs#foo` / `nix run nixpkgs#foo` |
 | `/bin/bash: bad interpreter` | FHS shebang → `#!/usr/bin/env bash` |
 | `Read-only file system` under `/nix/store` or `/etc` | generated file → change the Nix option |
 | `error while loading shared libraries` | missing nix-ld lib → see *Prebuilt binaries* |

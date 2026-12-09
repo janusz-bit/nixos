@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
 # Hook PostToolUse Claude Code (Edit|Write), podpięty w .claude/settings.json:
-# edytowany plik .nix w repo -> nixfmt; błąd parsera wraca do Claude
-# (exit 2), więc błąd składni wychodzi od razu, a nie przy eval/commicie.
-# Pliki generowane (docs/reference) odświeża hook
-# pre-commit przy commicie (modules/default.nix).
-# jq/nixfmt pochodzą z devShella (alias `claude-nixos`); poza nim hook nic
-# nie robi — format i tak sprawdza pre-commit przy commicie.
+# edytowany plik .nix w repo -> nixfmt; błąd parsera wraca do Claude (exit 2).
+# jq/nixfmt pochodzą z devShella (alias `claude-nixos`).
 set -uo pipefail
 
 root=${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
