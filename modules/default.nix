@@ -42,6 +42,35 @@
     }:
     let
       pkgSet = import ../packages pkgs;
+      installHost = self.nixosConfigurations.nixos;
+      hostCfg = installHost.config;
+      diskLink = "/run/nixos-install/disk";
+      diskoScript =
+        (installHost.extendModules {
+          modules = [ { disko.devices.disk.main.device = lib.mkForce diskLink; } ];
+        }).config.system.build.destroyFormatMount;
+      install = pkgs.writeShellApplication {
+        name = "install";
+        runtimeInputs = with pkgs; [
+          coreutils
+          efitools
+          git
+          nixos-install-tools
+          sbctl
+          util-linux
+        ];
+        text = ''
+          DEFAULT_DISK=${lib.escapeShellArg hostCfg.disko.devices.disk.main.device}
+          DISK_LINK=${lib.escapeShellArg diskLink}
+          DISKO=${lib.escapeShellArg (lib.getExe' diskoScript "disko-destroy-format-mount")}
+          FLAKE=${lib.escapeShellArg "${self}"}
+          REPO_URL=${lib.escapeShellArg "https://github.com/${hostCfg.my.site.owner}/${hostCfg.my.site.repo.name}.git"}
+          REPO_PATH=${lib.escapeShellArg hostCfg.my.site.repo.path}
+          INSTALL_USER=${lib.escapeShellArg hostCfg.my.host.defaultUser}
+          INSTALL_GROUP=${lib.escapeShellArg hostCfg.users.users.${hostCfg.my.host.defaultUser}.group}
+        ''
+        + builtins.readFile ../packages/install.sh;
+      };
     in
     {
       _module.args.pkgs = import inputs.nixpkgs {
@@ -49,9 +78,14 @@
         config.allowUnfree = true;
       };
 
-      packages = lib.filterAttrs (_: lib.meta.availableOn pkgs.stdenv.hostPlatform) pkgSet.local // {
-        inherit (pkgSet) flake-update;
-      };
+      packages =
+        lib.filterAttrs (_: lib.meta.availableOn pkgs.stdenv.hostPlatform) pkgSet.local
+        // {
+          inherit (pkgSet) flake-update;
+        }
+        // lib.optionalAttrs (system == "x86_64-linux") {
+          inherit install;
+        };
 
       formatter = pkgs.nixfmt-tree;
 

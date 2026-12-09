@@ -9,6 +9,7 @@ Declarative NixOS flake for two machines ([flake-parts](https://flake.parts) + [
 
 **Where to read next**
 
+- [`docs/INSTALL.md`](docs/INSTALL.md) — reinstalling `nixos` (Live ISO + Insyde Secure Boot) and `raspberry-pi-4`.
 - [`AGENTS.md`](AGENTS.md) — architecture map, security invariants, pitfalls and verification steps.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — what was tried and removed, and what stays.
 - [`temporary-fixes.md`](temporary-fixes.md) — active upstream workarounds and removal conditions.
@@ -37,7 +38,7 @@ modules/
   hardware/                    `facter.json` and `M27Q.icm` (external KWin ICC path — do not move)
   _secrets/                    agenix `*.age` files, `keys.nix` and `secrets.nix`
   skills/nixos-system/         local NixOS host-facts skill
-packages/                      local packages (`helium`, `ninfer`, `strata`, `thedarkmod`, `waywallen`, `waywallen-kde-plugin`) + `flake-update`
+packages/                      local packages (`helium`, `ninfer`, `strata`, `thedarkmod`, `waywallen`, `waywallen-kde-plugin`), `flake-update` and `install.sh` (`#install`)
 ```
 
 ## Everyday use
@@ -55,15 +56,15 @@ Verify changes locally (no GitHub Actions CI):
 (`nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`)
 and `nixos-rebuild build --flake .#nixos`.
 
-## Installing `nixos` from a live ISO
+## Reinstalling `nixos`
+
+See [`docs/INSTALL.md`](docs/INSTALL.md) for the backup checklist, RPi 4 steps and Insyde Secure Boot notes:
 
 ```sh
-git clone https://github.com/janusz-bit/nixos.git && cd nixos
+# From an official NixOS Live ISO (UEFI):
 sudo nix --extra-experimental-features 'nix-command flakes' \
-  run .#nixosConfigurations.nixos.config.system.build.destroyFormatMount   # wipes the disk
-sudo nixos-install --flake .#nixos --no-root-passwd
-sudo cp -a . /mnt/etc/nixos && sudo nixos-enter --root /mnt -- chown -R dinosaur: /etc/nixos
-sudo nixos-enter --root /mnt -- passwd root && sudo nixos-enter --root /mnt -- passwd dinosaur
-```
+  run github:janusz-bit/nixos#install -- --backup /tmp/backup
 
-After first boot: generate `/root/.ssh/id_ed25519` (`ssh-keygen -t ed25519 -N ""`), register the public key in `modules/_secrets/keys.nix`, re-encrypt secrets on an existing recipient (`cd modules/_secrets && sudo agenix -r -i /root/.ssh/id_ed25519`), and for Insyde Secure Boot in Setup Mode run `sbctl enroll-keys --microsoft --firmware-builtin=db,KEK --export auth` followed by `efi-updatevar` for `db`, `KEK`, `PK`, and signed `dbxDefault`.
+# After reboot, if /var/lib/sbctl was not restored (BIOS in Setup Mode):
+sudo nix run /etc/nixos#install -- secure-boot
+```
