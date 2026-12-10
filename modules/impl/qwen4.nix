@@ -23,7 +23,9 @@ _: {
       modelName = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_S (local)";
 
       artifact = hf "WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-NInfer-v3/resolve/799127102b49e16eba9664db284492170fbde960/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-ninfer-v3.ninfer" "a219d6bc162fff135d09c0f7fc0958377f24b6d5095b071d03c87b83299b94db";
-      ngramTable = hf "WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3/resolve/4ea4fc26872a7bf223138692e79fd7dc73c3d740/Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer" "3e80ff27db61a06ada8e8357b68be81318159396b86e38254c9fa235d56c7c24";
+      # BF16 n-gram table (38.15 GiB, czytana z dysku bez zużycia VRAM/RAM):
+      # ISTA-DASLab kalibrował GSQ-RCO na BF16 i odradza 4-bitowe tablice.
+      ngramTable = hf "WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3/resolve/92204f96be61cf515011bebe002f70685f4e0f5c/Qwen4-35B-A3B-ngram-table-BF16-ninfer-v3.ninfer" "2dae82829102881527d4f8401146638d121c784cdbd622dd7661d9a6ae3d5c7b";
       qwenConfig = hf "Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/config.json" "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba";
       loopBase = "sliderforthewin/Looped-Qwen4-35B-A3B/resolve/b8240303144c9f29a75aa8cd0635b339ee47a2fc";
       loopWeights = hf "${loopBase}/ckpt_best.safetensors" "c1c81ce74de1d82389cdc172cbd4ff01404f2877853b45532389dcbdbb0f54cc";

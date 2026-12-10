@@ -47,10 +47,11 @@ user decides something new, add a line here in the same commit.
 - **T3 Code** on the laptop, and on the RPi behind Tailscale Serve (after several rounds of adding
   and removing it, 2026-11-02 to 2026-11-05).
 - **Snapper:** one daily and one weekly snapshot of `/` and `/home` (2026-12-04).
-- **Local models:** Qwen4-35B-A3B in the GSQ-RCO IQ3_S quantization with the v2.2 zero-LoRA loop
-  adapter (T=3, LoopCD off), `int8` KV (`--kv-resident 16384`), `--embedding-residency host`,
+- **Local models:** Qwen4-35B-A3B in the GSQ-RCO IQ3_S quantization with the BF16 n-gram table
+  (on disk, replacing `IQ4_NL` which ISTA-DASLab warns against for GSQ-RCO), the v2.2 zero-LoRA
+  loop adapter (T=3, LoopCD off), `int8` KV (`--kv-resident 16384`), `--embedding-residency host`,
   single `--temperature 0.7`, served on demand (2026-12-06; v2.2 loop added 2026-12-07; tuned
-  2026-12-08).
+  2026-12-08; BF16 n-gram table and NInfer `2026-12-10.3`, 2026-12-10).
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
 - **No CPU undervolting** on host `nixos`: the LOQ firmware locks the voltage offsets (tested on
   2026-12-05); GPU clock offsets and power limits remain possible.
