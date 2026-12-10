@@ -85,6 +85,7 @@
           skills = [
             "brulion"
             "frontend-design"
+            "manual-qa"
             "nixos-system"
             "ub-mode"
             "ui-ux-pro-max"

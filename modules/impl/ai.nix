@@ -54,6 +54,7 @@
 
       catalog = {
         nixos-system.source = nixosSystemSkill;
+        manual-qa.source = skillDir "manual-qa" ../skills/manual-qa;
         wait-for-device.source = skillDir "wait-for-device" ../skills/wait-for-device;
         brulion = {
           source = "${brulionPkg}/share/brulion/agent-skills/brulion";
