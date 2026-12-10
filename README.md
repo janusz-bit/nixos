@@ -25,7 +25,7 @@ modules/
   impl/                        pure NixOS implementations (zero `options =` declarations):
     base.nix                   Nix, shell (bash->fish, tmux), git, SSH, fail2ban, T3 policy, rebuild aliases, agenix
     tailscale.nix              Tailscale, Tailscale Serve, localhost owner rules, RPi<->laptop T3 link
-    ai.nix                     AI skills, models and multi-agent harness (Prime Agent, Pi, Claude, Codex, opencode2)
+    ai.nix                     AI skills, models and multi-agent harness (Prime Agent, Pi, Claude, Codex, opencode2, Antigravity)
     desktop.nix                CachyOS kernel, tuning, Plasma 6, audio, connectivity, locale, printing, apps, browsers, dev, Android, AI tools
     gaming.nix                 Steam + Proton-CachyOS, GameMode, dbdrun, The Dark Mod
     qwen4.nix                  on-demand socket-activated NInfer Looped Qwen4-35B-A3B
@@ -37,7 +37,7 @@ modules/
     raspberry-pi-4.nix         RPi: ext4 root, users and SSH authorized keys
   hardware/                    `facter.json` and `M27Q.icm` (external KWin ICC path — do not move)
   _secrets/                    agenix `*.age` files, `keys.nix` and `secrets.nix`
-  skills/nixos-system/         local NixOS host-facts skill
+  skills/                      local skills (`nixos-system`, `wait-for-device`)
 packages/                      local packages (`helium`, `ninfer`, `strata`, `thedarkmod`, `waywallen`, `waywallen-kde-plugin`), `flake-update` and `install.sh` (`#install`)
 ```
 

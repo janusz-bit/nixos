@@ -1,5 +1,5 @@
 # Skille i modele agentów kodujących (Prime Agent, Pi, Claude Code, Codex,
-# opencode2) — implementacja opcji my.ai.* z modules/options.nix.
+# opencode2, Antigravity) — implementacja opcji my.ai.* z modules/options.nix.
 { inputs, ... }:
 {
   flake.modules.nixos.ai =
@@ -15,6 +15,7 @@
       inherit (pkgs.stdenv.hostPlatform) system;
       brulionPkg = inputs.brulion.packages.${system}.default;
       primeDir = "${config.users.users.${user}.home}/.prime";
+      geminiDir = "${config.users.users.${user}.home}/.gemini";
 
       # Kopiuje do store sam podkatalog skilla (bez całego repo wejścia).
       skillDir =
@@ -53,6 +54,7 @@
 
       catalog = {
         nixos-system.source = nixosSystemSkill;
+        wait-for-device.source = skillDir "wait-for-device" ../skills/wait-for-device;
         brulion = {
           source = "${brulionPkg}/share/brulion/agent-skills/brulion";
           packages = [ brulionPkg ];
@@ -202,6 +204,9 @@
           };
         };
       };
+      antigravitySkills = {
+        entries = lib.optional (enabledSkills != { }) { path = "/etc/ai-skills"; };
+      };
     in
     {
       assertions = [
@@ -227,6 +232,7 @@
           "prime-agent/models.json".text = modelsJson lib.id;
           "pi/models.json".text = modelsJson (n: "$" + n);
           "opencode/opencode.json".text = builtins.toJSON opencodeConfig + "\n";
+          "antigravity/skills.json".text = builtins.toJSON antigravitySkills + "\n";
         };
       };
 
@@ -235,6 +241,9 @@
         "d ${primeDir}/agent 0700 ${user} users - -"
         "L+ ${primeDir}/agent/models.json - - - - /etc/prime-agent/models.json"
         "L+ ${primeDir}/agent/settings.json - - - - /etc/prime-agent/settings.json"
+        "d ${geminiDir} 0700 ${user} users - -"
+        "d ${geminiDir}/config 0700 ${user} users - -"
+        "L+ ${geminiDir}/config/skills.json - - - - /etc/antigravity/skills.json"
       ]
       ++ lib.optional (enabledSkills != { }) "d /etc/ai 0755 ${user} root - -";
     };

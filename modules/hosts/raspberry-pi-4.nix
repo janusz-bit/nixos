@@ -30,6 +30,7 @@
         ai.skills = [
           "nixos-system"
           "ub-mode"
+          "wait-for-device"
         ];
       };
 
