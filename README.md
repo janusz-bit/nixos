@@ -25,7 +25,7 @@ modules/
   impl/                        pure NixOS implementations (zero `options =` declarations):
     base.nix                   Nix, shell (bash->fish, tmux), git, SSH, fail2ban, T3 policy, rebuild aliases, agenix
     tailscale.nix              Tailscale, Tailscale Serve, localhost owner rules, RPi<->laptop T3 link
-    ai.nix                     AI skills, models and multi-agent harness (Prime Agent, Pi, Claude, Codex, opencode2)
+    ai.nix                     AI skills, models and multi-agent harness (Prime Agent, Pi, Claude, Codex, opencode2, Antigravity)
     desktop.nix                CachyOS kernel, tuning, Plasma 6, audio, connectivity, locale, printing, apps, browsers, dev, Android, AI tools
     gaming.nix                 Steam + Proton-CachyOS, GameMode, dbdrun, The Dark Mod
     qwen4.nix                  on-demand socket-activated NInfer Looped Qwen4-35B-A3B

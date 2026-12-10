@@ -256,7 +256,13 @@
         };
 
         systemd = {
-          tmpfiles.rules = [ "d /var/tmp/nix-builds 0755 root root -" ];
+          tmpfiles.rules = [
+            "d /var/tmp/nix-builds 0755 root root -"
+            "d /var/lib/${t3User} 0700 ${t3User} ${t3User} - -"
+            "d /var/lib/${t3User}/.gemini 0700 ${t3User} ${t3User} - -"
+            "d /var/lib/${t3User}/.gemini/config 0700 ${t3User} ${t3User} - -"
+            "L+ /var/lib/${t3User}/.gemini/config/skills.json - - - - /etc/antigravity/skills.json"
+          ];
           services = {
             nix-daemon.environment.TMPDIR = "/var/tmp";
             brulion-mcp = {
