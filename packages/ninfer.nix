@@ -21,7 +21,7 @@ assert lib.assertMsg
 
 cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
   pname = "ninfer";
-  version = "2026-12-08.1";
+  version = "2026-12-10.3";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -30,7 +30,7 @@ cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
     owner = "iamwavecut";
     repo = "ninfer-all";
     tag = finalAttrs.version;
-    hash = "sha256-+WzaxJdesFLzBGqSs3egUjExqGrjlyS/gavm6UWH7S4=";
+    hash = "sha256-rkENYkuVhcEj0nvpVxX9nSJzO87bVaTyg7/EMDM2KKU=";
   };
 
   mediaSources = pkgs.linkFarm "ninfer-media-sources" [
@@ -63,6 +63,7 @@ cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
     cudaPackages.libcublas
     cudaPackages.nvtx
     pkgs.zlib
+    pkgs.zstd
   ];
 
   dontUseMesonConfigure = true;
