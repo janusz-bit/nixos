@@ -28,6 +28,7 @@
           t3codeLaptopRole = "rpi";
         };
         ai.skills = [
+          "manual-qa"
           "nixos-system"
           "ub-mode"
           "wait-for-device"
