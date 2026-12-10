@@ -90,8 +90,9 @@
           settings = {
             max-jobs = 2;
             cores = 2;
-            build-dir = "/var/tmp/nix-builds";
           };
+          # Domyślny katalog buildów Nixa (/nix/var/nix/builds) leży już na SSD
+          # poza tmpfs /tmp; ścieżki pod /var/tmp (1777) Nix >= 2.30 odrzuca.
           gc = {
             dates = "daily";
             options = "--delete-older-than 3d";
@@ -257,7 +258,6 @@
 
         systemd = {
           tmpfiles.rules = [
-            "d /var/tmp/nix-builds 0755 root root -"
             "d /var/lib/${t3User} 0700 ${t3User} ${t3User} - -"
             "d /var/lib/${t3User}/.gemini 0700 ${t3User} ${t3User} - -"
             "d /var/lib/${t3User}/.gemini/config 0700 ${t3User} ${t3User} - -"
