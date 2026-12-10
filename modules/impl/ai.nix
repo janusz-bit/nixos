@@ -53,6 +53,7 @@
 
       catalog = {
         nixos-system.source = nixosSystemSkill;
+        wait-for-device.source = skillDir "wait-for-device" ../skills/wait-for-device;
         brulion = {
           source = "${brulionPkg}/share/brulion/agent-skills/brulion";
           packages = [ brulionPkg ];

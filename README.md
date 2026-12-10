@@ -37,7 +37,7 @@ modules/
     raspberry-pi-4.nix         RPi: ext4 root, users and SSH authorized keys
   hardware/                    `facter.json` and `M27Q.icm` (external KWin ICC path — do not move)
   _secrets/                    agenix `*.age` files, `keys.nix` and `secrets.nix`
-  skills/nixos-system/         local NixOS host-facts skill
+  skills/                      local skills (`nixos-system`, `wait-for-device`)
 packages/                      local packages (`helium`, `ninfer`, `strata`, `thedarkmod`, `waywallen`, `waywallen-kde-plugin`), `flake-update` and `install.sh` (`#install`)
 ```
 

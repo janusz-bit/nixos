@@ -88,6 +88,7 @@
             "nixos-system"
             "ub-mode"
             "ui-ux-pro-max"
+            "wait-for-device"
             "web-design-guidelines"
           ];
           opencodeModel = "ninfer-qwen4/qwen4-35b-a3b";
