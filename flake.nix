@@ -3,6 +3,8 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
+    home-manager.url = "github:nix-community/home-manager";
+    home-manager.inputs.nixpkgs.follows = "nixpkgs";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
     # NIE ustawiać follows: patche kernela CachyOS i RPi4 są pod ich własny nixpkgs.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
