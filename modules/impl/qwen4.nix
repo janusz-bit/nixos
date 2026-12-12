@@ -1,4 +1,4 @@
-# Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_S na żądanie (implementacja; opcja:
+# Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored na żądanie (implementacja; opcja:
 # my.qwen4.enable w modules/options.nix). Gniazdo na 127.0.0.1:8087 uruchamia
 # ninfer-serve przy pierwszym połączeniu i zwalnia GPU po 30 min bezczynności.
 # Nie dodawać --post-thinking-temperature: wyłącza spekulację MTP w NInfer.
@@ -20,9 +20,9 @@ _: {
         };
       port = 8087;
       backendPort = port + 10000;
-      modelName = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_S (local)";
+      modelName = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
 
-      artifact = hf "WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-NInfer-v3/resolve/799127102b49e16eba9664db284492170fbde960/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-ninfer-v3.ninfer" "a219d6bc162fff135d09c0f7fc0958377f24b6d5095b071d03c87b83299b94db";
+      artifact = hf "WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-v3/resolve/fe397664f3117eb6dba881b054ac472056960390/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-ninfer-v3.ninfer" "bbcb5eb33261278e528545b193057efe8d8e542eda5c921015bea70895c9176a";
       # BF16 n-gram table (38.15 GiB, czytana z dysku bez zużycia VRAM/RAM):
       # ISTA-DASLab kalibrował GSQ-RCO na BF16 i odradza 4-bitowe tablice.
       ngramTable = hf "WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3/resolve/92204f96be61cf515011bebe002f70685f4e0f5c/Qwen4-35B-A3B-ngram-table-BF16-ninfer-v3.ninfer" "2dae82829102881527d4f8401146638d121c784cdbd622dd7661d9a6ae3d5c7b";
