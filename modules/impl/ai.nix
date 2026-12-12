@@ -141,7 +141,7 @@
             ninfer-qwen4 = oai "http://127.0.0.1:8087/v1" "ninfer" [
               {
                 id = "qwen4-35b-a3b";
-                name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_S (local)";
+                name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
                 contextWindow = 131072;
                 maxTokens = 16384;
                 reasoning = true;
@@ -166,7 +166,7 @@
           settings.baseURL = "http://127.0.0.1:8087/v1";
           models.qwen4-35b-a3b = {
             modelID = "qwen4-35b-a3b";
-            name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_S (local)";
+            name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
             capabilities = {
               tools = true;
               input = [ "text" ];
