@@ -4,10 +4,6 @@
 { lib, pkgs }:
 let
   inherit (pkgs) cudaPackages;
-  media = name: url: hash: {
-    inherit name;
-    path = pkgs.fetchurl { inherit url hash; };
-  };
 in
 assert lib.assertMsg
   (
@@ -34,17 +30,27 @@ cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
   };
 
   mediaSources = pkgs.linkFarm "ninfer-media-sources" [
-    (media "ffmpeg-9.0.2.tar.xz" "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz"
-      "sha256-jDhQKD6yX6AmSCB4oEBR4L4XNHsJ74GghJvsFaluAC4="
-    )
-    (media "dav1d-1.5.4.tar.xz"
-      "https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz"
-      "sha256-aGYWt8aeuI1ERZORqyXKwTtmR6OyiINcV4TnHBUUpcU="
-    )
-    (media "mbedtls-4.3.0.tar.bz2"
-      "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.3.0/mbedtls-4.3.0.tar.bz2"
-      "sha256-HIfLoJTLQPCX6+DrpECnSTm3HatOHQ1Wa8kHSf84HRg="
-    )
+    {
+      name = "ffmpeg-9.0.2.tar.xz";
+      path = pkgs.fetchurl {
+        url = "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz";
+        hash = "sha256-jDhQKD6yX6AmSCB4oEBR4L4XNHsJ74GghJvsFaluAC4=";
+      };
+    }
+    {
+      name = "dav1d-1.5.4.tar.xz";
+      path = pkgs.fetchurl {
+        url = "https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz";
+        hash = "sha256-aGYWt8aeuI1ERZORqyXKwTtmR6OyiINcV4TnHBUUpcU=";
+      };
+    }
+    {
+      name = "mbedtls-4.3.0.tar.bz2";
+      path = pkgs.fetchurl {
+        url = "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.3.0/mbedtls-4.3.0.tar.bz2";
+        hash = "sha256-HIfLoJTLQPCX6+DrpECnSTm3HatOHQ1Wa8kHSf84HRg=";
+      };
+    }
   ];
 
   nativeBuildInputs = with pkgs; [

@@ -49,12 +49,6 @@ let
       exec ${python.interpreter} "$app/strata.py" "$@"
     '';
   };
-  fetchEngine =
-    tag: name: ver: hash:
-    pkgs.fetchurl {
-      url = "https://github.com/Niko1221/Strata/releases/download/${tag}/strata-${name}-${ver}-linux-x86_64-cuda-cuda13.tar.gz";
-      inherit hash;
-    };
 in
 pkgs.stdenv.mkDerivation (finalAttrs: {
   pname = "strata";
@@ -67,15 +61,18 @@ pkgs.stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-R6x4TS2vj+8aZYD5hf2Jh5QJ5G9BGKelgNyRwxhM6f0=";
   };
 
-  engine =
-    fetchEngine engineTag "engine" engineVersion
-      "sha256-yya3Sk5isPgg5gDj2tDTDTO7afjeDyrTkW+ciCzuQaI=";
-  inkling =
-    fetchEngine engineTag "inkling" engineVersion
-      "sha256-gK2ixbYWBrLi1lUYG06rraFbY+OJiehA7NWbomoRB/Q=";
-  q4Lite =
-    fetchEngine q4LiteTag "q4-lite" q4LiteVersion
-      "sha256-Yf1/FZbzZmX2FM5zxRqfEyGs9Z4s2Wjl4ewD6cI6dxk=";
+  engine = pkgs.fetchurl {
+    url = "https://github.com/Niko1221/Strata/releases/download/${engineTag}/strata-engine-${engineVersion}-linux-x86_64-cuda-cuda13.tar.gz";
+    hash = "sha256-yya3Sk5isPgg5gDj2tDTDTO7afjeDyrTkW+ciCzuQaI=";
+  };
+  inkling = pkgs.fetchurl {
+    url = "https://github.com/Niko1221/Strata/releases/download/${engineTag}/strata-inkling-${engineVersion}-linux-x86_64-cuda-cuda13.tar.gz";
+    hash = "sha256-gK2ixbYWBrLi1lUYG06rraFbY+OJiehA7NWbomoRB/Q=";
+  };
+  q4Lite = pkgs.fetchurl {
+    url = "https://github.com/Niko1221/Strata/releases/download/${q4LiteTag}/strata-q4-lite-${q4LiteVersion}-linux-x86_64-cuda-cuda13.tar.gz";
+    hash = "sha256-Yf1/FZbzZmX2FM5zxRqfEyGs9Z4s2Wjl4ewD6cI6dxk=";
+  };
 
   nativeBuildInputs = with pkgs; [
     autoPatchelfHook

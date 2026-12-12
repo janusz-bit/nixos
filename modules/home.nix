@@ -13,7 +13,6 @@ let
     inherit system;
     config.allowUnfree = true;
   };
-  ezaAlias = flags: "eza ${flags} --color=always --group-directories-first --icons=always";
 in
 {
   flake.homeConfigurations.${username} = inputs.home-manager.lib.homeManagerConfiguration {
@@ -163,10 +162,10 @@ in
             fish = {
               enable = true;
               shellAliases = {
-                ls = ezaAlias "-al";
-                la = ezaAlias "-a";
-                ll = ezaAlias "-l";
-                lt = ezaAlias "-aT";
+                ls = "eza -al --color=always --group-directories-first --icons=always";
+                la = "eza -a --color=always --group-directories-first --icons=always";
+                ll = "eza -l --color=always --group-directories-first --icons=always";
+                lt = "eza -aT --color=always --group-directories-first --icons=always";
                 "l." = "eza -a | grep -e '^\\.'";
                 ".." = "cd ..";
                 "..." = "cd ../..";

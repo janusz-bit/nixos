@@ -17,17 +17,8 @@
       primeDir = "${config.users.users.${user}.home}/.prime";
       geminiDir = "${config.users.users.${user}.home}/.gemini";
 
-      # Kopiuje do store sam podkatalog skilla (bez całego repo wejścia).
-      skillDir =
-        name: path:
-        builtins.path {
-          inherit path;
-          name = "${name}-skill";
-        };
-
       nixosSystemSkill =
         let
-          fact = cond: text: lib.optionalString cond "- ${text}\n";
           nixLdLibs = lib.concatMapStringsSep ", " lib.getName config.programs.nix-ld.libraries;
           servePorts = lib.concatMapStringsSep ", " (
             p: "${p}->127.0.0.1:${toString config.my.tailscale.serve.${p}.port}"
@@ -37,36 +28,58 @@
         pkgs.writeTextDir "SKILL.md" (
           builtins.readFile ../skills/nixos-system/SKILL.md
           + "\n## This host\n\nGenerated at build time (`modules/impl/ai.nix`).\n\n"
-          + fact true "Hostname `${config.networking.hostName}`, flake output `nixosConfigurations.${config.my.host.flakeTarget}`, platform `${system}`."
-          + fact true "NixOS ${config.system.nixos.release}, `system.stateVersion = \"${config.system.stateVersion}\"` (never change), kernel ${config.boot.kernelPackages.kernel.version}."
-          + fact true "Main user: `${user}`."
-          + fact config.programs.nix-ld.enable "nix-ld libraries: ${nixLdLibs}."
-          + fact config.services.desktopManager.plasma6.enable "Desktop: KDE Plasma 6 on Wayland (Xwayland only)."
-          + fact config.hardware.nvidia.prime.offload.enableOffloadCmd "Hybrid GPU (NVIDIA PRIME offload): iGPU default, `nvidia-offload <cmd>` for dGPU."
-          + fact config.services.ollama.enable "Ollama listens on `${config.services.ollama.host}:${toString config.services.ollama.port}`."
-          + fact (config.my.tailscale.serve != { }) "Tailscale Serve (`my.tailscale.serve`): ${servePorts}."
-          + fact config.my.rpi.enable "Server SSH: home LAN and `${tsIface}`."
-          + fact (
-            !config.my.rpi.enable && config.services.tailscale.enable
-          ) "SSH on `${tsIface}`: phone tailnet addresses only."
-          + fact pkgs.stdenv.hostPlatform.isAarch64 "ARM board (`max-jobs = ${toString config.nix.settings.max-jobs}`, `cores = ${toString config.nix.settings.cores}`): avoid heavy local builds."
+          + lib.concatLines (
+            [
+              "- Hostname `${config.networking.hostName}`, flake output `nixosConfigurations.${config.my.host.flakeTarget}`, platform `${system}`."
+              "- NixOS ${config.system.nixos.release}, `system.stateVersion = \"${config.system.stateVersion}\"` (never change), kernel ${config.boot.kernelPackages.kernel.version}."
+              "- Main user: `${user}`."
+            ]
+            ++ lib.optional config.programs.nix-ld.enable "- nix-ld libraries: ${nixLdLibs}."
+            ++ lib.optional config.services.desktopManager.plasma6.enable "- Desktop: KDE Plasma 6 on Wayland (Xwayland only)."
+            ++ lib.optional config.hardware.nvidia.prime.offload.enableOffloadCmd "- Hybrid GPU (NVIDIA PRIME offload): iGPU default, `nvidia-offload <cmd>` for dGPU."
+            ++ lib.optional config.services.ollama.enable "- Ollama listens on `${config.services.ollama.host}:${toString config.services.ollama.port}`."
+            ++ lib.optional (
+              config.my.tailscale.serve != { }
+            ) "- Tailscale Serve (`my.tailscale.serve`): ${servePorts}."
+            ++ lib.optional config.my.rpi.enable "- Server SSH: home LAN and `${tsIface}`."
+            ++ lib.optional (
+              !config.my.rpi.enable && config.services.tailscale.enable
+            ) "- SSH on `${tsIface}`: phone tailnet addresses only."
+            ++ lib.optional pkgs.stdenv.hostPlatform.isAarch64 "- ARM board (`max-jobs = ${toString config.nix.settings.max-jobs}`, `cores = ${toString config.nix.settings.cores}`): avoid heavy local builds."
+          )
         );
 
+      # Kopiujemy do store same podkatalogi skilli (bez całych repo wejść).
       catalog = {
         nixos-system.source = nixosSystemSkill;
-        manual-qa.source = skillDir "manual-qa" ../skills/manual-qa;
-        wait-for-device.source = skillDir "wait-for-device" ../skills/wait-for-device;
+        manual-qa.source = builtins.path {
+          name = "manual-qa-skill";
+          path = ../skills/manual-qa;
+        };
+        wait-for-device.source = builtins.path {
+          name = "wait-for-device-skill";
+          path = ../skills/wait-for-device;
+        };
         brulion = {
           source = "${brulionPkg}/share/brulion/agent-skills/brulion";
           packages = [ brulionPkg ];
         };
         ub-mode.source = "${inputs.ub-mode}";
-        web-design-guidelines.source = skillDir "web-design-guidelines" "${inputs.vercel-agent-skills}/skills/web-design-guidelines";
+        web-design-guidelines.source = builtins.path {
+          name = "web-design-guidelines-skill";
+          path = "${inputs.vercel-agent-skills}/skills/web-design-guidelines";
+        };
         ui-ux-pro-max = {
-          source = skillDir "ui-ux-pro-max" "${inputs.ui-ux-pro-max}/.claude/skills/ui-ux-pro-max";
+          source = builtins.path {
+            name = "ui-ux-pro-max-skill";
+            path = "${inputs.ui-ux-pro-max}/.claude/skills/ui-ux-pro-max";
+          };
           packages = [ pkgs.python3 ];
         };
-        frontend-design.source = skillDir "frontend-design" "${inputs.claude-plugins-official}/plugins/frontend-design/skills/frontend-design";
+        frontend-design.source = builtins.path {
+          name = "frontend-design-skill";
+          path = "${inputs.claude-plugins-official}/plugins/frontend-design/skills/frontend-design";
+        };
       };
 
       unknownSkills = lib.filter (n: !(catalog ? ${n})) cfg.skills;
@@ -87,72 +100,110 @@
           ]
       );
 
-      oai = baseUrl: apiKey: models: {
-        inherit baseUrl apiKey models;
-        api = "openai-completions";
-      };
-      vr = id: {
-        inherit id;
-        reasoning = true;
-        input = [
-          "text"
-          "image"
-        ];
-      };
-
-      # Wspólny schemat models.json Prime Agenta i Pi (Pi wymaga "$NAZWA" dla env).
-      modelsJson =
-        envKey:
-        builtins.toJSON {
-          providers = {
-            ollama =
-              oai "http://localhost:11434/v1" "ollama" [
-                { id = "ornith:35b"; }
-                (vr "kimi-k3:cloud")
-              ]
-              // {
-                compat = {
-                  supportsDeveloperRole = false;
-                  supportsReasoningEffort = false;
+      primeModels = {
+        providers = {
+          ollama = {
+            api = "openai-completions";
+            baseUrl = "http://localhost:11434/v1";
+            apiKey = "ollama";
+            models = [
+              { id = "ornith:35b"; }
+              {
+                id = "kimi-k3:cloud";
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+              }
+            ];
+            compat = {
+              supportsDeveloperRole = false;
+              supportsReasoningEffort = false;
+            };
+          };
+          ollama-cloud = {
+            api = "openai-completions";
+            baseUrl = "https://ollama.com/v1";
+            apiKey = "OLLAMA_API_KEY";
+            models = [
+              {
+                id = "deepseek-v4.1-flash:cloud";
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+              }
+              {
+                id = "glm-5.3-flash:cloud";
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+              }
+            ];
+          };
+          openrouter = {
+            api = "openai-completions";
+            baseUrl = "https://openrouter.ai/api/v1";
+            apiKey = "OPENROUTER_API_KEY";
+            models = [
+              {
+                id = "deepseek/deepseek-v4.1-flash";
+                name = "DeepSeek V4.1 Flash (OpenRouter)";
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                contextWindow = 1048576;
+                maxTokens = 384000;
+                cost = {
+                  input = 0.15;
+                  output = 0.6;
+                  cacheRead = 0.003;
+                  cacheWrite = 0;
                 };
-              };
-            ollama-cloud = oai "https://ollama.com/v1" (envKey "OLLAMA_API_KEY") [
-              (vr "deepseek-v4.1-flash:cloud")
-              (vr "glm-5.3-flash:cloud")
+              }
             ];
-            openrouter = oai "https://openrouter.ai/api/v1" (envKey "OPENROUTER_API_KEY") [
-              (
-                vr "deepseek/deepseek-v4.1-flash"
-                // {
-                  name = "DeepSeek V4.1 Flash (OpenRouter)";
-                  contextWindow = 1048576;
-                  maxTokens = 384000;
-                  cost = {
-                    input = 0.15;
-                    output = 0.6;
-                    cacheRead = 0.003;
-                    cacheWrite = 0;
-                  };
-                }
-              )
-            ];
-          }
-          // lib.optionalAttrs config.my.qwen4.enable {
-            ninfer-qwen4 = oai "http://127.0.0.1:8087/v1" "ninfer" [
+          };
+        }
+        // lib.optionalAttrs config.my.qwen4.enable {
+          ninfer-qwen4 = {
+            api = "openai-completions";
+            baseUrl = "http://127.0.0.1:8087/v1";
+            apiKey = "ninfer";
+            models = [
               {
                 id = "qwen4-35b-a3b";
                 name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
                 contextWindow = 131072;
                 maxTokens = 16384;
                 reasoning = true;
-                thinkingLevelMap =
-                  lib.genAttrs [ "minimal" "medium" "max" ] (_: null)
-                  // lib.genAttrs [ "off" "low" "high" "xhigh" ] lib.id;
+                thinkingLevelMap = {
+                  minimal = null;
+                  medium = null;
+                  max = null;
+                  off = "off";
+                  low = "low";
+                  high = "high";
+                  xhigh = "xhigh";
+                };
               }
             ];
           };
-        }
-        + "\n";
+        };
+      };
+
+      # Pi wymaga "$NAZWA" dla zmiennych środowiskowych w apiKey.
+      piModels = lib.recursiveUpdate primeModels {
+        providers = {
+          ollama-cloud.apiKey = "$OLLAMA_API_KEY";
+          openrouter.apiKey = "$OPENROUTER_API_KEY";
+        };
+      };
 
       opencodeConfig = {
         update = "disable";
@@ -230,8 +281,8 @@
 
         etc = skillLinks // {
           "prime-agent/settings.json".text = builtins.toJSON primeSettings + "\n";
-          "prime-agent/models.json".text = modelsJson lib.id;
-          "pi/models.json".text = modelsJson (n: "$" + n);
+          "prime-agent/models.json".text = builtins.toJSON primeModels + "\n";
+          "pi/models.json".text = builtins.toJSON piModels + "\n";
           "opencode/opencode.json".text = builtins.toJSON opencodeConfig + "\n";
           "antigravity/skills.json".text = builtins.toJSON antigravitySkills + "\n";
         };

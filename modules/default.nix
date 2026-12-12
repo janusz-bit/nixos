@@ -1,5 +1,5 @@
-# Szkielet flake'a (flake-parts + import-tree ./modules): systemy, helper mkHost,
-# overlay local-packages, packages.<system>, formatter, pre-commit i devShell.
+# Szkielet flake'a (flake-parts + import-tree ./modules): systemy, overlay
+# local-packages, packages.<system>, formatter, pre-commit i devShell.
 { inputs, self, ... }:
 {
   systems = [
@@ -11,24 +11,6 @@
     inputs.flake-parts.flakeModules.modules
     inputs.git-hooks-nix.flakeModule
   ];
-
-  _module.args.mkHost =
-    name: system: hostModule:
-    inputs.nixpkgs.lib.nixosSystem {
-      modules = [
-        self.modules.nixos.options
-        self.modules.nixos.site
-        self.modules.nixos.base
-        self.modules.nixos.tailscale
-        self.modules.nixos.ai
-        hostModule
-        {
-          nixpkgs.hostPlatform = system;
-          networking.hostName = name;
-          my.host.flakeTarget = name;
-        }
-      ];
-    };
 
   flake.overlays.local-packages = final: _prev: (import ../packages final).local;
 

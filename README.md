@@ -19,7 +19,7 @@ Declarative NixOS flake for two machines ([flake-parts](https://flake.parts) + [
 ```
 flake.nix                      inputs, outputs = flake-parts + import-tree ./modules
 modules/
-  default.nix                  systems, mkHost, local-packages overlay, packages, devShell, pre-commit
+  default.nix                  systems, local-packages overlay, packages, devShell, pre-commit
   options.nix                  all custom NixOS option declarations (`my.*`) — zero implementation logic
   site.nix                     owner/repo constants (`my.site.*`)
   impl/                        pure NixOS implementations (zero `options =` declarations):

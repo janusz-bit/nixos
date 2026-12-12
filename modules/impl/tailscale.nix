@@ -9,55 +9,25 @@ _: {
       tailscale = lib.getExe config.services.tailscale.package;
       tsIface = config.services.tailscale.interfaceName;
       setFlags = [ "--netfilter-mode=nodivert" ] ++ lib.optional (!cfg.acceptDns) "--accept-dns=false";
-      mkRule = cmd: spec: { inherit cmd spec; };
-      ipBoth =
-        spec:
-        map (cmd: mkRule cmd spec) [
-          "iptables"
-          "ip6tables"
-        ];
 
-      ownerRules = lib.concatLists (
+      ownerSpecs = lib.concatLists (
         lib.mapAttrsToList (
           _:
           { port, users }:
-          lib.optionals (users != null) (
-            ipBoth (
-              lib.concatStringsSep " " (
-                [ "OUTPUT -o lo -p tcp --dport ${toString port} -m owner ! --uid-owner root" ]
-                ++ map (u: "-m owner ! --uid-owner ${lib.escapeShellArg u}") users
-                ++ [ "-j REJECT" ]
-              )
+          lib.optional (users != null) (
+            lib.concatStringsSep " " (
+              [ "OUTPUT -o lo -p tcp --dport ${toString port} -m owner ! --uid-owner root" ]
+              ++ map (u: "-m owner ! --uid-owner ${lib.escapeShellArg u}") users
+              ++ [ "-j REJECT" ]
             )
           )
         ) cfg.serve
       );
-      rpiOutbound = lib.optionals (cfg.t3codeLaptopRole == "rpi") (
-        ipBoth "OUTPUT -o ${lib.escapeShellArg tsIface} -m conntrack --ctstate NEW -m owner ! --uid-owner ${lib.escapeShellArg config.systemd.services.t3code.serviceConfig.User} -j REJECT"
-      );
-      outputRules =
-        ownerRules
-        ++ rpiOutbound
-        ++ [
-          (mkRule "iptables" "OUTPUT -o lo -d 100.64.0.0/10 -j REJECT")
-          (mkRule "ip6tables" "OUTPUT -o lo -d fd7a:115c:a1e0::/48 -j REJECT")
-        ];
-      del = { cmd, spec }: "${cmd} -D ${spec} 2>/dev/null || true";
-
-      tsUnit = description: script: {
-        inherit description script;
-        wantedBy = [
-          "multi-user.target"
-          "tailscaled.service"
-        ];
-        bindsTo = [ "tailscaled.service" ];
-        after = [ "tailscaled.service" ];
-        serviceConfig = {
-          RemainAfterExit = true;
-          Restart = "on-failure";
-          RestartSec = "1min";
-        };
-      };
+      rpiSpecs =
+        lib.optional (cfg.t3codeLaptopRole == "rpi")
+          "OUTPUT -o ${lib.escapeShellArg tsIface} -m conntrack --ctstate NEW -m owner ! --uid-owner ${lib.escapeShellArg config.systemd.services.t3code.serviceConfig.User} -j REJECT";
+      v4Rules = ownerSpecs ++ rpiSpecs ++ [ "OUTPUT -o lo -d 100.64.0.0/10 -j REJECT" ];
+      v6Rules = ownerSpecs ++ rpiSpecs ++ [ "OUTPUT -o lo -d fd7a:115c:a1e0::/48 -j REJECT" ];
     in
     lib.mkIf cfg.enable {
       assertions = [
@@ -79,19 +49,55 @@ _: {
           ${site.tailnet.laptop} = [ "nixos.${site.tailnet.domain}" ];
         };
         firewall = {
-          extraCommands = lib.concatMapStringsSep "\n" (r: "${del r}\n${r.cmd} -A ${r.spec}") outputRules;
-          extraStopCommands = lib.concatMapStringsSep "\n" del outputRules;
+          extraCommands =
+            lib.concatMapStrings (r: ''
+              iptables -D ${r} 2>/dev/null || true
+              iptables -A ${r}
+            '') v4Rules
+            + lib.concatMapStrings (r: ''
+              ip6tables -D ${r} 2>/dev/null || true
+              ip6tables -A ${r}
+            '') v6Rules;
+          extraStopCommands =
+            lib.concatMapStrings (r: "iptables -D ${r} 2>/dev/null || true\n") v4Rules
+            + lib.concatMapStrings (r: "ip6tables -D ${r} 2>/dev/null || true\n") v6Rules;
         };
       };
 
       systemd.services = {
-        tailscale-prefs = tsUnit "Tailscale: ustawienia po zalogowaniu" ''
-          ${tailscale} wait
-          ${tailscale} set ${lib.escapeShellArgs setFlags}
-        '';
+        tailscale-prefs = {
+          description = "Tailscale: ustawienia po zalogowaniu";
+          wantedBy = [
+            "multi-user.target"
+            "tailscaled.service"
+          ];
+          bindsTo = [ "tailscaled.service" ];
+          after = [ "tailscaled.service" ];
+          serviceConfig = {
+            RemainAfterExit = true;
+            Restart = "on-failure";
+            RestartSec = "1min";
+          };
+          script = ''
+            ${tailscale} wait
+            ${tailscale} set ${lib.escapeShellArgs setFlags}
+          '';
+        };
 
-        tailscale-serve = lib.mkIf (cfg.serve != { }) (
-          tsUnit "Tailscale Serve: porty HTTPS (my.tailscale.serve)" (
+        tailscale-serve = lib.mkIf (cfg.serve != { }) {
+          description = "Tailscale Serve: porty HTTPS (my.tailscale.serve)";
+          wantedBy = [
+            "multi-user.target"
+            "tailscaled.service"
+          ];
+          bindsTo = [ "tailscaled.service" ];
+          after = [ "tailscaled.service" ];
+          serviceConfig = {
+            RemainAfterExit = true;
+            Restart = "on-failure";
+            RestartSec = "1min";
+          };
+          script =
             "${tailscale} wait\n${tailscale} serve reset\n"
             + lib.concatLines (
               lib.mapAttrsToList (
@@ -99,9 +105,8 @@ _: {
                 { port, ... }:
                 "${tailscale} serve --bg --yes --https=${lib.escapeShellArg httpsPort} http://127.0.0.1:${toString port}"
               ) cfg.serve
-            )
-          )
-        );
+            );
+        };
       };
     };
 }
