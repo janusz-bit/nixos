@@ -40,7 +40,7 @@ let
 in
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "helium";
-  version = "0.22.5.1";
+  version = "0.23.1.1";
 
   src =
     let
@@ -50,8 +50,8 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
       url = "https://github.com/imputnet/helium-linux/releases/download/${finalAttrs.version}/helium-${finalAttrs.version}-${arch}_linux.tar.xz";
       hash =
         {
-          x86_64 = "sha256-LVuh4DxNoGHemt8rcUuWerVbewF7N82TCA/bl8ADiIY=";
-          arm64 = "sha256-bNfoVY3piOeFFTgjldmQBmtlG9MuyZcE/U/pQTtS6MM=";
+          x86_64 = "sha256-LCA5bPq+nVVFA/bHVLfWRuAV2fJgeAsJVl79h2xsV50=";
+          arm64 = "sha256-+/csSg0rPhnc0z7wLy6Vhlz/qrqPzNiGrNta7DZlNCc=";
         }
         .${arch};
     };
