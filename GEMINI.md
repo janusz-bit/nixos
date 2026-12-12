@@ -76,7 +76,7 @@ Only `cache.nixos.org`: no `nixConfig` and no custom binary cache. CachyOS kerne
 ## Development workflow
 - Work inside `nix develop` (pre-commit hooks: gitleaks, nixfmt, statix, deadnix). Claude Code: alias `claude-nixos`.
 - **No GitHub Actions:** test and verify everything locally.
-- `flake-update` updates `flake.lock` and local packages (`helium`, `waywallen`, `waywallen-kde-plugin` in two arch passes, `strata`).
+- `flake-update` updates `flake.lock` and local packages (`helium`, `waywallen` in two arch passes; `waywallen-kde-plugin`, `strata`).
 - **Git (mandatory):** commit every change (`area: short lowercase summary`: `nixos:`, `rpi:`, `base:`, `packages:`, `docs:`). Push to `origin` only after verification (`update` deploys straight from GitHub). Work started outside `/etc/nixos` and pushed to `master`: fast-forward `git -C /etc/nixos pull --ff-only` when clean.
 - Temporary upstream workarounds get an entry in `temporary-fixes.md` with removal condition and code comment.
 - Record added/removed/rejected directions in `docs/DECISIONS.md` in the same commit.

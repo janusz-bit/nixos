@@ -4,19 +4,10 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "waywallen-kde-plugin";
   version = "0.4.9";
 
-  src =
-    let
-      arch = pkgs.stdenvNoCC.hostPlatform.parsed.cpu.name;
-    in
-    pkgs.fetchurl {
-      url = "https://github.com/waywallen/waywallen-display/releases/download/v${finalAttrs.version}/waywallen-kde-${finalAttrs.version}-${arch}.zip";
-      hash =
-        {
-          aarch64 = "sha256-c7YUMjAwto/KHwCv3gjnM6TkUCyfA+NpEP+qpyPSZyA=";
-          x86_64 = "sha256-Epy6SMrod03zB8Uh2lhi4UMPTDxxDgoACRIsu8/OYEk=";
-        }
-        .${arch};
-    };
+  src = pkgs.fetchurl {
+    url = "https://github.com/waywallen/waywallen-display/releases/download/v${finalAttrs.version}/waywallen-kde-${finalAttrs.version}-x86_64.zip";
+    hash = "sha256-Epy6SMrod03zB8Uh2lhi4UMPTDxxDgoACRIsu8/OYEk=";
+  };
 
   dontConfigure = true;
   dontBuild = true;
@@ -36,10 +27,7 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     description = "Waywallen KDE Plasma 6 wallpaper plugin (official embed package)";
     homepage = "https://github.com/waywallen/waywallen-display";
     license = lib.licenses.mit;
-    platforms = [
-      "aarch64-linux"
-      "x86_64-linux"
-    ];
+    platforms = [ "x86_64-linux" ];
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
 })

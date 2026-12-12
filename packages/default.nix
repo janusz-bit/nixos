@@ -33,12 +33,14 @@ let
       git add -A -- flake.lock
       git diff --cached --quiet || git commit -m "flake.lock: Update"
 
-      for pkg in helium waywallen waywallen-kde-plugin; do
+      for pkg in helium waywallen; do
         nix-update --commit --system x86_64-linux -F "$pkg"
         nix-update --system aarch64-linux -F "$pkg" --version skip
         amend "$pkg" "packages/$pkg.nix"
       done
-      nix-update --commit -F strata
+      for pkg in waywallen-kde-plugin strata; do
+        nix-update --commit --system x86_64-linux -F "$pkg"
+      done
     '';
   };
 in
