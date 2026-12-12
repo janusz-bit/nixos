@@ -12,24 +12,33 @@ _: {
       ...
     }:
     let
-      hf =
-        path: sha256:
-        pkgs.fetchurl {
-          url = "https://huggingface.co/${path}";
-          inherit sha256;
-        };
       port = 8087;
       backendPort = port + 10000;
       modelName = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
 
-      artifact = hf "WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-v3/resolve/fe397664f3117eb6dba881b054ac472056960390/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-ninfer-v3.ninfer" "bbcb5eb33261278e528545b193057efe8d8e542eda5c921015bea70895c9176a";
+      artifact = pkgs.fetchurl {
+        url = "https://huggingface.co/WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-v3/resolve/fe397664f3117eb6dba881b054ac472056960390/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-ninfer-v3.ninfer";
+        sha256 = "bbcb5eb33261278e528545b193057efe8d8e542eda5c921015bea70895c9176a";
+      };
       # BF16 n-gram table (38.15 GiB, czytana z dysku bez zużycia VRAM/RAM):
       # ISTA-DASLab kalibrował GSQ-RCO na BF16 i odradza 4-bitowe tablice.
-      ngramTable = hf "WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3/resolve/92204f96be61cf515011bebe002f70685f4e0f5c/Qwen4-35B-A3B-ngram-table-BF16-ninfer-v3.ninfer" "2dae82829102881527d4f8401146638d121c784cdbd622dd7661d9a6ae3d5c7b";
-      qwenConfig = hf "Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/config.json" "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba";
-      loopBase = "sliderforthewin/Looped-Qwen4-35B-A3B/resolve/b8240303144c9f29a75aa8cd0635b339ee47a2fc";
-      loopWeights = hf "${loopBase}/ckpt_best.safetensors" "c1c81ce74de1d82389cdc172cbd4ff01404f2877853b45532389dcbdbb0f54cc";
-      loopMeta = hf "${loopBase}/ckpt_best.json" "9eb222e64ec11f3c52f11962a92b28f6b812ffbcda0e265eb9c8c91c91082ab7";
+      ngramTable = pkgs.fetchurl {
+        url = "https://huggingface.co/WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3/resolve/92204f96be61cf515011bebe002f70685f4e0f5c/Qwen4-35B-A3B-ngram-table-BF16-ninfer-v3.ninfer";
+        sha256 = "2dae82829102881527d4f8401146638d121c784cdbd622dd7661d9a6ae3d5c7b";
+      };
+      qwenConfig = pkgs.fetchurl {
+        url = "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/849378c8db0d4537b7c6731738147378729d8920/config.json";
+        sha256 = "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba";
+      };
+      loopBase = "https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B/resolve/b8240303144c9f29a75aa8cd0635b339ee47a2fc";
+      loopWeights = pkgs.fetchurl {
+        url = "${loopBase}/ckpt_best.safetensors";
+        sha256 = "c1c81ce74de1d82389cdc172cbd4ff01404f2877853b45532389dcbdbb0f54cc";
+      };
+      loopMeta = pkgs.fetchurl {
+        url = "${loopBase}/ckpt_best.json";
+        sha256 = "9eb222e64ec11f3c52f11962a92b28f6b812ffbcda0e265eb9c8c91c91082ab7";
+      };
 
       loopAdapterName = "Looped-Qwen4-35B-A3B-v2.2-adapter";
       loopAdapterDir =

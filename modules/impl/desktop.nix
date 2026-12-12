@@ -87,11 +87,6 @@
         abiVersions = [ "x86_64" ];
       };
       sdkRoot = "${android.androidsdk}/libexec/android-sdk";
-
-      oomDropin = p: {
-        overrideStrategy = "asDropin";
-        text = "[Service]\nManagedOOMPreference=${p}\n";
-      };
       piDir = "${home}/.pi";
     in
     {
@@ -187,7 +182,11 @@
         };
 
         programs = {
-          kde-pim = lib.genAttrs [ "kmail" "kontact" "merkuro" ] (_: false);
+          kde-pim = {
+            kmail = false;
+            kontact = false;
+            merkuro = false;
+          };
           brulion = {
             enable = true;
             autostart = true;
@@ -297,8 +296,14 @@
           user = {
             settings.Manager.DefaultTimeoutStopSec = "10s";
             units = {
-              "plasma-kwin_wayland.service" = oomDropin "omit";
-              "plasma-plasmashell.service" = oomDropin "avoid";
+              "plasma-kwin_wayland.service" = {
+                overrideStrategy = "asDropin";
+                text = "[Service]\nManagedOOMPreference=omit\n";
+              };
+              "plasma-plasmashell.service" = {
+                overrideStrategy = "asDropin";
+                text = "[Service]\nManagedOOMPreference=avoid\n";
+              };
             };
             services = {
               dbus-broker.serviceConfig.ManagedOOMPreference = "omit";

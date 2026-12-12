@@ -10,7 +10,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 
 `flake-parts` + `import-tree ./modules` flake (no Home Manager), cleanly separated into **options**, **site constants**, **implementations** and **hosts** (every `.nix` under `modules/` is auto-imported as a flake-parts module; `_`-prefixed segments are skipped):
 - `flake.nix` — inputs and `outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);`.
-- `modules/default.nix` — systems, `flake-parts.flakeModules.modules`, `git-hooks-nix.flakeModule`, `_module.args.mkHost`, `overlays.local-packages`, per-system `packages` (local packages + `flake-update` + `x86_64-linux` `install`), `formatter` (`nixfmt-tree`), `pre-commit` hooks (`gitleaks`, `nixfmt`, `statix`, `deadnix`) and `devShells.default`.
+- `modules/default.nix` — systems, `flake-parts.flakeModules.modules`, `git-hooks-nix.flakeModule`, `overlays.local-packages`, per-system `packages` (local packages + `flake-update` + `x86_64-linux` `install`), `formatter` (`nixfmt-tree`), `pre-commit` hooks (`gitleaks`, `nixfmt`, `statix`, `deadnix`) and `devShells.default`.
 - `modules/options.nix` — **pure option declarations** (`flake.modules.nixos.options` declaring `options.my.*`: `site`, `host`, `tailscale`, `desktop`, `gaming`, `qwen4`, `rpi`, `hardware.{loq, rpi4}`, `ai`). Zero implementation logic.
 - `modules/site.nix` — read-only owner/repo constants (`flake.modules.nixos.site` setting `my.site.*`: GitHub owner, e-mail, tailnet addresses, repo path, user names, locale/time zone, home LAN, `secretsDir`, `keys`). Literals that stay outside it: `flake.nix` inputs, `modules/_secrets/keys.nix`.
 - `modules/impl/` — **pure implementations** (`flake.modules.nixos.<name>`, zero `options =` declarations; every module reads `config.my.*`):
@@ -23,7 +23,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
   - `rpi.nix` — RPi resources (zram, 8 GB swapfile, `max-jobs = 2`, `cores = 2`, default `/nix/var/nix/builds` on SSD + `nix-daemon` `TMPDIR=/var/tmp`, daily/3d GC), network/Wi-Fi (`wifi.age` + `home-wifi-reconnect`), nginx localhost-only, SSH (LAN + `tailscale0`), Nextcloud 35 (PHP >= 8.4.27 assertion), Gitea, Ollama, T3 Code web (`t3code` CLI + QR pair), Brulion ACP + MCP, server CLI tools.
   - `hardware-loq.nix` — Lenovo LOQ-15IRX10: `ideapad_laptop`, conservation mode, `facter.json`, `i915`-only initrd, NVIDIA PRIME offload + driver 620.85.02 (`mkDriver`) + udev coldplug PM + `KWIN_RENDER_NODES=/dev/igpu-render`, static thermal limits (RAPL PL1 60 W, TCC offset 10, dGPU clock lock 2300 MHz, `thermald` off).
   - `hardware-rpi4.nix` — RPi 4B: `nixos-hardware`, `nixos-raspberrypi` vendor kernel, LEDs off, Waveshare PWM fan (`_pwm_fan.py`, SWIG lgpio workaround).
-- `modules/hosts/` — **host configurations** (`nixos.nix`, `raspberry-pi-4.nix`): select `my.*` options plus host-only boot, disk, users, firewall and specialisations.
+- `modules/hosts/` — **host configurations** (`nixos.nix`, `raspberry-pi-4.nix`): call `inputs.nixpkgs.lib.nixosSystem` directly (no `mkHost` helper), list their modules explicitly, and set `my.*` options plus host-only boot, disk, users, firewall and specialisations.
 - `modules/hardware/` — `facter.json` and `M27Q.icm` (referenced by KWin `~/.config/kwinoutputconfig.json` -> `/etc/nixos/modules/hardware/M27Q.icm` — **do not move it**).
 - `modules/_secrets/` — agenix `*.age` files, `keys.nix` and `secrets.nix`.
 - `modules/skills/` — local skills (`nixos-system` host-facts skill, `manual-qa`, `wait-for-device`).
@@ -91,6 +91,7 @@ Only `cache.nixos.org`: no `nixConfig` and no custom binary cache. CachyOS kerne
 
 ## Code quality rules
 - Minimal, declarative and reproducible: no imperative state, no speculative options, no dead bindings, pure flake evaluation.
+- Keep Nix expressions plain and direct: do not introduce host-builder wrappers (`mkHost`) or custom local helper/DSL functions when direct `inputs.nixpkgs.lib.nixosSystem` calls and plain attribute sets work cleanly.
 - Strict separation of **options** (`modules/options.nix`), **site constants** (`modules/site.nix`), **implementations** (`modules/impl/*.nix`, zero `options =`) and **hosts** (`modules/hosts/*.nix`).
 - Shell scripts: `pkgs.writeShellApplication` with `runtimeInputs`. Executables: `lib.getExe` / `lib.getExe'`. Generated configs: `builtins.toJSON` or `pkgs.formats.*`. Shell interpolation: `lib.escapeShellArg`.
 - Must pass `nixfmt`, `statix` and `deadnix --no-lambda-pattern-names` with zero findings. Never `with lib;`; `with pkgs;` only for plain package lists; no `rec { }` (packages use `finalAttrs`); `pkgs.stdenv.hostPlatform.system` (never `pkgs.system`); no emoji; no commented-out code; no `builtins.trace`.

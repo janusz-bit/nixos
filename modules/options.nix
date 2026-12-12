@@ -5,8 +5,6 @@ _: {
     { config, lib, ... }:
     let
       inherit (lib) mkOption mkEnableOption types;
-      opt = type: default: mkOption { inherit type default; };
-      req = type: mkOption { inherit type; };
     in
     {
       options.my = {
@@ -16,37 +14,40 @@ _: {
             { config, ... }:
             {
               options = {
-                owner = req types.str;
-                email = req types.str;
-                lan.subnet = req types.str;
-                secretsDir = req types.path;
-                keys = req (types.attrsOf (types.attrsOf types.str));
+                owner = mkOption { type = types.str; };
+                email = mkOption { type = types.str; };
+                lan.subnet = mkOption { type = types.str; };
+                secretsDir = mkOption { type = types.path; };
+                keys = mkOption { type = types.attrsOf (types.attrsOf types.str); };
                 tailnet = {
-                  domain = req types.str;
-                  laptop = req types.str;
+                  domain = mkOption { type = types.str; };
+                  laptop = mkOption { type = types.str; };
                   phone = {
-                    ipv4 = req types.str;
-                    ipv6 = req types.str;
+                    ipv4 = mkOption { type = types.str; };
+                    ipv6 = mkOption { type = types.str; };
                   };
                 };
                 repo = {
-                  name = req types.str;
-                  path = req types.str;
-                  flake = opt types.str "github:${config.owner}/${config.repo.name}";
+                  name = mkOption { type = types.str; };
+                  path = mkOption { type = types.str; };
+                  flake = mkOption {
+                    type = types.str;
+                    default = "github:${config.owner}/${config.repo.name}";
+                  };
                 };
                 users = {
-                  laptop = req types.str;
-                  default = req types.str;
-                  nextcloud = req types.str;
+                  laptop = mkOption { type = types.str; };
+                  default = mkOption { type = types.str; };
+                  nextcloud = mkOption { type = types.str; };
                 };
                 locale = {
-                  timeZone = req types.str;
-                  defaultLocale = req types.str;
-                  keyMap = req types.str;
-                  xkbLayout = req types.str;
-                  wifiRegdom = req types.str;
-                  latitude = req types.float;
-                  longitude = req types.float;
+                  timeZone = mkOption { type = types.str; };
+                  defaultLocale = mkOption { type = types.str; };
+                  keyMap = mkOption { type = types.str; };
+                  xkbLayout = mkOption { type = types.str; };
+                  wifiRegdom = mkOption { type = types.str; };
+                  latitude = mkOption { type = types.float; };
+                  longitude = mkOption { type = types.float; };
                 };
               };
             }
@@ -54,28 +55,46 @@ _: {
         };
 
         host = {
-          flakeTarget = req types.str;
-          defaultUser = opt types.str config.my.site.users.default;
-          triliumMcpUrl = opt (types.nullOr types.str) null;
+          flakeTarget = mkOption { type = types.str; };
+          defaultUser = mkOption {
+            type = types.str;
+            default = config.my.site.users.default;
+          };
+          triliumMcpUrl = mkOption {
+            type = types.nullOr types.str;
+            default = null;
+          };
         };
 
         tailscale = {
           enable = mkEnableOption "Tailscale i Tailscale Serve";
-          acceptDns = opt types.bool true;
-          t3codeLaptopRole = opt (types.nullOr (
-            types.enum [
-              "laptop"
-              "rpi"
-            ]
-          )) null;
-          serve = opt (types.attrsOf (
-            types.submodule {
-              options = {
-                port = req types.port;
-                users = opt (types.nullOr (types.listOf types.str)) null;
-              };
-            }
-          )) { };
+          acceptDns = mkOption {
+            type = types.bool;
+            default = true;
+          };
+          t3codeLaptopRole = mkOption {
+            type = types.nullOr (
+              types.enum [
+                "laptop"
+                "rpi"
+              ]
+            );
+            default = null;
+          };
+          serve = mkOption {
+            type = types.attrsOf (
+              types.submodule {
+                options = {
+                  port = mkOption { type = types.port; };
+                  users = mkOption {
+                    type = types.nullOr (types.listOf types.str);
+                    default = null;
+                  };
+                };
+              }
+            );
+            default = { };
+          };
         };
 
         desktop.enable = mkEnableOption "stacja robocza";
@@ -86,20 +105,41 @@ _: {
         hardware = {
           loq = {
             enable = mkEnableOption "Lenovo LOQ 15IRX10";
-            kwinIgpuRenderOnly = opt types.bool true;
+            kwinIgpuRenderOnly = mkOption {
+              type = types.bool;
+              default = true;
+            };
             thermalLimits = {
-              enable = opt types.bool true;
-              cpuPowerLimitWatts = opt (types.ints.between 15 162) 60;
-              tccOffsetCelsius = opt (types.ints.between 0 63) 10;
-              gpuMaxClockMhz = opt (types.nullOr types.ints.positive) 2300;
+              enable = mkOption {
+                type = types.bool;
+                default = true;
+              };
+              cpuPowerLimitWatts = mkOption {
+                type = types.ints.between 15 162;
+                default = 60;
+              };
+              tccOffsetCelsius = mkOption {
+                type = types.ints.between 0 63;
+                default = 10;
+              };
+              gpuMaxClockMhz = mkOption {
+                type = types.nullOr types.ints.positive;
+                default = 2300;
+              };
             };
           };
           rpi4.enable = mkEnableOption "Raspberry Pi 4B i wentylator PWM";
         };
 
         ai = {
-          skills = opt (types.listOf types.str) [ ];
-          opencodeModel = opt (types.nullOr types.str) null;
+          skills = mkOption {
+            type = types.listOf types.str;
+            default = [ ];
+          };
+          opencodeModel = mkOption {
+            type = types.nullOr types.str;
+            default = null;
+          };
         };
       };
     };

@@ -25,11 +25,6 @@
           };
         }).withPackages
           (ps: [ ps.rpi-lgpio ]);
-
-      ledOff = name: [
-        ''w "/sys/class/leds/${name}/trigger" - - - - none''
-        ''w "/sys/class/leds/${name}/brightness" - - - - 0''
-      ];
     in
     {
       imports = [ inputs.nixos-hardware.nixosModules.raspberry-pi-4 ];
@@ -45,16 +40,21 @@
 
         hardware = {
           deviceTree.enable = true;
-          raspberry-pi."4".leds = lib.genAttrs [ "eth" "act" "pwr" ] (_: {
-            disable = true;
-          });
+          raspberry-pi."4".leds = {
+            eth.disable = true;
+            act.disable = true;
+            pwr.disable = true;
+          };
         };
 
         systemd = {
-          tmpfiles.rules = lib.concatMap ledOff [
-            "mmc0"
-            "mmc0::"
-            "default-on"
+          tmpfiles.rules = [
+            ''w "/sys/class/leds/mmc0/trigger" - - - - none''
+            ''w "/sys/class/leds/mmc0/brightness" - - - - 0''
+            ''w "/sys/class/leds/mmc0::/trigger" - - - - none''
+            ''w "/sys/class/leds/mmc0::/brightness" - - - - 0''
+            ''w "/sys/class/leds/default-on/trigger" - - - - none''
+            ''w "/sys/class/leds/default-on/brightness" - - - - 0''
           ];
 
           services.pwm-fan = {

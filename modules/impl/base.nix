@@ -15,57 +15,54 @@
       user = host.defaultUser;
       inherit (pkgs.stdenv.hostPlatform) system;
 
-      secretPath = name: (config.age.secrets.${name} or (throw "base: brak age.secrets.${name}")).path;
-      userSecret = file: {
-        file = site.secretsDir + "/${file}";
-        owner = user;
-        mode = lib.mkDefault "0400";
-      };
-
       # Sekrety wstrzykiwane per proces zamiast globalnych exportów.
-      mkWrapper =
-        name: vars:
-        pkgs.writeTextDir "share/fish/vendor_functions.d/${name}.fish" ''
-          function ${name} --description ${lib.escapeShellArg "${name} z kluczami z agenix"}
-          ${
-            lib.concatStrings (
-              lib.mapAttrsToList (
-                var: spec:
-                let
-                  sec = if builtins.isString spec then spec else spec.secret;
-                  flt = if builtins.isString spec then "" else spec.filter;
-                in
-                ''
-                  set -l __sec ${lib.escapeShellArg (secretPath sec)}
-                  test -r "$__sec"; or begin; echo "${name}: brak dostępu do $__sec" >&2; return 1; end
-                  set -lx ${var} (command cat "$__sec"${flt})
-                ''
-              ) vars
-            )
-          }command ${name} $argv
+      primeAgentFish = pkgs.writeTextDir "share/fish/vendor_functions.d/prime-agent.fish" (
+        ''
+          function prime-agent --description 'prime-agent z kluczami z agenix'
+          set -l __sec ${lib.escapeShellArg config.age.secrets.ollama-api-key.path}
+          test -r "$__sec"; or begin; echo "prime-agent: brak dostępu do $__sec" >&2; return 1; end
+          set -lx OLLAMA_API_KEY (command cat "$__sec")
+          set -l __sec ${lib.escapeShellArg config.age.secrets.openrouter-api-key.path}
+          test -r "$__sec"; or begin; echo "prime-agent: brak dostępu do $__sec" >&2; return 1; end
+          set -lx OPENROUTER_API_KEY (command cat "$__sec")
+        ''
+        + lib.optionalString (config.age.secrets ? trilium-etapi) ''
+          set -l __sec ${lib.escapeShellArg config.age.secrets.trilium-etapi.path}
+          test -r "$__sec"; or begin; echo "prime-agent: brak dostępu do $__sec" >&2; return 1; end
+          set -lx TRILIUM_ETAPI_TOKEN (command cat "$__sec")
+        ''
+        + ''
+          command prime-agent $argv
           end
-        '';
+        ''
+      );
 
-      commonKeys = {
-        OLLAMA_API_KEY = "ollama-api-key";
-        OPENROUTER_API_KEY = "openrouter-api-key";
-      };
-      fishWrappers = {
-        prime-agent =
-          commonKeys
-          // lib.optionalAttrs (config.age.secrets ? trilium-etapi) {
-            TRILIUM_ETAPI_TOKEN = "trilium-etapi";
-          };
-        pi = commonKeys;
-        opencode2 = {
-          OLLAMA_API_KEY = "ollama-api-key";
-          OPENCODE_GO_API_KEY = "opencode";
-          LLMGATEWAY_API_KEY = {
-            secret = "llmgateway-api-key-shared";
-            filter = " | string split -m1 -f2 '='";
-          };
-        };
-      };
+      piFish = pkgs.writeTextDir "share/fish/vendor_functions.d/pi.fish" ''
+        function pi --description 'pi z kluczami z agenix'
+        set -l __sec ${lib.escapeShellArg config.age.secrets.ollama-api-key.path}
+        test -r "$__sec"; or begin; echo "pi: brak dostępu do $__sec" >&2; return 1; end
+        set -lx OLLAMA_API_KEY (command cat "$__sec")
+        set -l __sec ${lib.escapeShellArg config.age.secrets.openrouter-api-key.path}
+        test -r "$__sec"; or begin; echo "pi: brak dostępu do $__sec" >&2; return 1; end
+        set -lx OPENROUTER_API_KEY (command cat "$__sec")
+        command pi $argv
+        end
+      '';
+
+      opencode2Fish = pkgs.writeTextDir "share/fish/vendor_functions.d/opencode2.fish" ''
+        function opencode2 --description 'opencode2 z kluczami z agenix'
+        set -l __sec ${lib.escapeShellArg config.age.secrets.llmgateway-api-key-shared.path}
+        test -r "$__sec"; or begin; echo "opencode2: brak dostępu do $__sec" >&2; return 1; end
+        set -lx LLMGATEWAY_API_KEY (command cat "$__sec" | string split -m1 -f2 '=')
+        set -l __sec ${lib.escapeShellArg config.age.secrets.ollama-api-key.path}
+        test -r "$__sec"; or begin; echo "opencode2: brak dostępu do $__sec" >&2; return 1; end
+        set -lx OLLAMA_API_KEY (command cat "$__sec")
+        set -l __sec ${lib.escapeShellArg config.age.secrets.opencode.path}
+        test -r "$__sec"; or begin; echo "opencode2: brak dostępu do $__sec" >&2; return 1; end
+        set -lx OPENCODE_GO_API_KEY (command cat "$__sec")
+        command opencode2 $argv
+        end
+      '';
 
       ollamaServe = pkgs.writeShellApplication {
         name = "ollama-serve";
@@ -75,12 +72,6 @@
           exec ${lib.getExe config.services.ollama.package} serve
         '';
       };
-      ipTables =
-        f:
-        lib.concatMapStrings f [
-          "iptables"
-          "ip6tables"
-        ];
       ollamaRule = "OUTPUT -o lo -p tcp --dport ${toString config.services.ollama.port} -m owner ! --uid-owner root -m owner ! --uid-owner ${lib.escapeShellArg user} -j REJECT";
 
       t3Policy = (pkgs.formats.json { }).generate "t3code-policy.json" {
@@ -88,11 +79,6 @@
         organization = "github:${site.owner}/${site.repo.name}";
         limits.telemetry = false;
       };
-      rebuild =
-        mode: ref:
-        "${mode} --flake ${ref}#${host.flakeTarget}"
-        + lib.optionalString (ref == site.repo.flake) " --refresh";
-      ezaAlias = flags: "eza ${flags} --color=always --group-directories-first --icons=always";
     in
     {
       imports = [ inputs.agenix.nixosModules.default ];
@@ -141,11 +127,11 @@
           EDITOR = "micro";
         };
         shellAliases = {
-          update = "nixos-rebuild ${rebuild "switch" site.repo.flake} --sudo";
-          update-boot = "nixos-rebuild ${rebuild "boot" site.repo.flake} --sudo";
-          update-reboot = "sudo sh -c 'nixos-rebuild ${rebuild "boot" site.repo.flake} && systemctl reboot'";
-          update-local = "nixos-rebuild ${rebuild "switch" site.repo.path} --sudo";
-          update-local-boot = "nixos-rebuild ${rebuild "boot" site.repo.path} --sudo";
+          update = "nixos-rebuild switch --flake ${site.repo.flake}#${host.flakeTarget} --refresh --sudo";
+          update-boot = "nixos-rebuild boot --flake ${site.repo.flake}#${host.flakeTarget} --refresh --sudo";
+          update-reboot = "sudo sh -c 'nixos-rebuild boot --flake ${site.repo.flake}#${host.flakeTarget} --refresh && systemctl reboot'";
+          update-local = "nixos-rebuild switch --flake ${site.repo.path}#${host.flakeTarget} --sudo";
+          update-local-boot = "nixos-rebuild boot --flake ${site.repo.path}#${host.flakeTarget} --sudo";
         };
         etc."t3code/policy.json".source = pkgs.runCommand "t3code-policy.json" { } ''
           HOME=$TMPDIR ${
@@ -169,8 +155,12 @@
             fastfetch
             gh
           ])
-          ++ [ inputs.agenix.packages.${system}.default ]
-          ++ lib.mapAttrsToList mkWrapper fishWrappers;
+          ++ [
+            inputs.agenix.packages.${system}.default
+            primeAgentFish
+            piFish
+            opencode2Fish
+          ];
       };
 
       programs = {
@@ -205,10 +195,10 @@
           enable = true;
           vendor.functions.enable = true;
           shellAliases = {
-            ls = ezaAlias "-al";
-            la = ezaAlias "-a";
-            ll = ezaAlias "-l";
-            lt = ezaAlias "-aT";
+            ls = "eza -al --color=always --group-directories-first --icons=always";
+            la = "eza -a --color=always --group-directories-first --icons=always";
+            ll = "eza -l --color=always --group-directories-first --icons=always";
+            lt = "eza -aT --color=always --group-directories-first --icons=always";
             "l." = "eza -a | grep -e '^\\.'";
             ".." = "cd ..";
             "..." = "cd ../..";
@@ -252,19 +242,43 @@
       age = {
         identityPaths = [ "/root/.ssh/id_ed25519" ];
         secrets = {
-          ollama-api-key = userSecret "ollama-api-key.age";
-          github-token = userSecret "GITHUB_TOKEN.age";
-          trilium-etapi = lib.mkIf (host.triliumMcpUrl != null) (userSecret "trilium-etapi.age");
-          opencode = userSecret "opencode.age";
-          llmgateway-api-key-shared = userSecret "llmgateway-api-key.age";
-          openrouter-api-key = userSecret "openrouter-api-key.age";
+          ollama-api-key = {
+            file = site.secretsDir + "/ollama-api-key.age";
+            owner = user;
+            mode = lib.mkDefault "0400";
+          };
+          github-token = {
+            file = site.secretsDir + "/GITHUB_TOKEN.age";
+            owner = user;
+            mode = lib.mkDefault "0400";
+          };
+          trilium-etapi = lib.mkIf (host.triliumMcpUrl != null) {
+            file = site.secretsDir + "/trilium-etapi.age";
+            owner = user;
+            mode = lib.mkDefault "0400";
+          };
+          opencode = {
+            file = site.secretsDir + "/opencode.age";
+            owner = user;
+            mode = lib.mkDefault "0400";
+          };
+          llmgateway-api-key-shared = {
+            file = site.secretsDir + "/llmgateway-api-key.age";
+            owner = user;
+            mode = lib.mkDefault "0400";
+          };
+          openrouter-api-key = {
+            file = site.secretsDir + "/openrouter-api-key.age";
+            owner = user;
+            mode = lib.mkDefault "0400";
+          };
         };
       };
 
       systemd = {
         services.ollama = lib.mkIf config.services.ollama.enable {
           serviceConfig = {
-            LoadCredential = [ "ollama-api-key:${secretPath "ollama-api-key"}" ];
+            LoadCredential = [ "ollama-api-key:${config.age.secrets.ollama-api-key.path}" ];
             # Nadpisuje ExecStart modułu ollama z nixpkgs, żeby wstrzyknąć OLLAMA_API_KEY z LoadCredential.
             ExecStart = lib.mkForce (lib.getExe ollamaServe);
           };
@@ -286,7 +300,7 @@
             mkdir -p "$conf_dir" && chmod 700 "$conf_dir"
             tmp="$(mktemp "$conf_dir/.nix.conf.XXXXXX")"
             trap 'rm -f "$tmp"' EXIT
-            printf 'access-tokens = github.com=%s\n' "$(cat ${lib.escapeShellArg (secretPath "github-token")})" > "$tmp"
+            printf 'access-tokens = github.com=%s\n' "$(cat ${lib.escapeShellArg config.age.secrets.github-token.path})" > "$tmp"
             chmod 600 "$tmp" && mv -f "$tmp" "$conf_dir/nix.conf"
           '';
         };
@@ -295,10 +309,16 @@
       networking.firewall =
         lib.mkIf (config.services.ollama.enable && config.networking.firewall.enable)
           {
-            extraCommands = ipTables (
-              cmd: "${cmd} -D ${ollamaRule} 2>/dev/null || true\n${cmd} -A ${ollamaRule}\n"
-            );
-            extraStopCommands = ipTables (cmd: "${cmd} -D ${ollamaRule} 2>/dev/null || true\n");
+            extraCommands = ''
+              iptables -D ${ollamaRule} 2>/dev/null || true
+              iptables -A ${ollamaRule}
+              ip6tables -D ${ollamaRule} 2>/dev/null || true
+              ip6tables -A ${ollamaRule}
+            '';
+            extraStopCommands = ''
+              iptables -D ${ollamaRule} 2>/dev/null || true
+              ip6tables -D ${ollamaRule} 2>/dev/null || true
+            '';
           };
     };
 }
