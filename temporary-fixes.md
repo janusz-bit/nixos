@@ -53,8 +53,10 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `intel_hasvk_icd`, `nvidia_icd.json` i pozostałych ICD Mesy. Tylko dla Zeda
   (Steam/gry/`GAMEMODERUNEXEC` potrzebują Vulkana NVIDII).
 - **Ograniczenie:** zmienną dziedziczą procesy uruchamiane z Zeda (wbudowany
-  terminal, taski, LSP) — gra albo `nvidia-offload` z terminala Zeda nie zobaczy
-  Vulkana NVIDII. CUDA/ollama bez zmian (nie używają loadera Vulkan).
+  terminal, taski, LSP) — zwykły proces z terminala Zeda nie zobaczy Vulkana
+  NVIDII (`nvidia-offload` i `gamemoderun` nadpisują ją własnym
+  `VK_LOADER_DRIVERS_SELECT=nvidia_icd.json`). CUDA/ollama bez zmian (nie
+  używają loadera Vulkan).
 - **Kiedy usunąć:** gdy sterownik NVIDII przestanie budzić dGPU przy
   `vkCreateInstance`. Sprawdzenie: usunąć nakładkę (wrócić do `zed-editor`),
   przebudować, przy uśpionym dGPU uruchomić `zeditor ~/projekt; sleep 2;

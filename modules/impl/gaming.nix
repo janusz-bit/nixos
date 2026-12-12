@@ -33,16 +33,29 @@
         '';
       };
 
+      nvidiaOn = config.hardware.nvidia.enabled;
       primeEnv = lib.optionals config.hardware.nvidia.prime.offload.enable (
-        lib.splitString " " "__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia NODEVICE_SELECT=1"
+        lib.splitString " " "__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia NODEVICE_SELECT=1 VK_LOADER_DRIVERS_SELECT=nvidia_icd.json"
       );
-      protonEnv = lib.splitString " " "PROTON_ENABLE_WAYLAND=1 PROTON_ENABLE_NGX_UPDATER=1 PROTON_FSR4_UPGRADE=1 PROTON_DLSS_UPGRADE=1 PROTON_XESS_UPGRADE=1";
+      protonEnv =
+        lib.splitString " " "PROTON_ENABLE_WAYLAND=1 PROTON_ENABLE_NGX_UPDATER=1 PROTON_DLSS_UPGRADE=1 PROTON_XESS_UPGRADE=1"
+        ++ [ (if nvidiaOn then "PROTON_FSR4_UPGRADE=0" else "PROTON_FSR4_UPGRADE=1") ];
 
-      # Dead by Daylight (Launch Options: `dbdrun %command%`).
+      # Dead by Daylight (Launch Options: `dbdrun %command%`; A/B z DX12: `DBD_DX12=1 dbdrun %command%`).
+      # Domyślnie -dx11 (DXVK 3.1.1 + dxvk-low-latency z VK_NV_low_latency2, bez Xid 109);
+      # tryb DBD_DX12=1 włącza vkd3d-low-latency + VK_EXT_descriptor_heap i omija VK_NV_raw_access_chains.
       dbdrun = pkgs.writeShellApplication {
         name = "dbdrun";
         text = ''
           export __GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1
+          export __GL_SHADER_DISK_CACHE_SIZE="''${__GL_SHADER_DISK_CACHE_SIZE:-10737418240}"
+          if [ "''${DBD_DX12:-0}" = "1" ]; then
+            export PROTON_VKD3D_LOWLATENCY="''${PROTON_VKD3D_LOWLATENCY:-1}"
+            export VKD3D_CONFIG="''${VKD3D_CONFIG:-descriptor_heap}"
+            export VKD3D_DISABLE_EXTENSIONS="''${VKD3D_DISABLE_EXTENSIONS:-VK_NV_raw_access_chains}"
+            exec ${lib.getExe' pkgs.gamemode "gamemoderun"} "$@"
+          fi
+          export PROTON_DXVK_LOWLATENCY="''${PROTON_DXVK_LOWLATENCY:-1}"
           exec ${lib.getExe' pkgs.gamemode "gamemoderun"} "$@" -dx11
         '';
       };
@@ -76,7 +89,12 @@
           gamemode = {
             enable = true;
             settings = {
-              general.renice = 10;
+              general = {
+                renice = 10;
+                # Wyłącza cofanie governorów do powersave przy obciążeniu iGPU (kompozytor KWin na iGPU).
+                igpu_power_threshold = -1;
+              };
+              cpu.pin_cores = "yes";
               custom = lib.mkIf config.services.power-profiles-daemon.enable {
                 start = "${lib.getExe gamemodePowerProfile} start";
                 end = "${lib.getExe gamemodePowerProfile} end";

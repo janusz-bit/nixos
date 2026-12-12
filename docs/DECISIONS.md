@@ -58,6 +58,13 @@ user decides something new, add a line here in the same commit.
   BF16 n-gram table and NInfer `2026-12-10.3`, 2026-12-10; switched from stock `IQ3_S` to
   `IQ3_XXS Uncensored` for red-teaming/uncensored use, 2026-12-12).
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
+- **Dead by Daylight wrapper (`dbdrun`) and GameMode hybrid tuning** (2026-12-12):
+  default `-dx11` with `PROTON_DXVK_LOWLATENCY=1` (`dxvk-low-latency` 3.1.1-2,
+  `VK_NV_low_latency2` pacing, 10 GiB NVIDIA shader cache without cleanup) and
+  optional `DBD_DX12=1` A/B path (`PROTON_VKD3D_LOWLATENCY=1`, `descriptor_heap`,
+  `VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains`); GameMode disables iGPU
+  governor fallback (`igpu_power_threshold = -1`) and pins games to P-cores;
+  PRIME offload restricts Vulkan ICD loading to `nvidia_icd.json`.
 - **No CPU undervolting** on host `nixos`: the LOQ firmware locks the voltage offsets (tested on
   2026-12-05); GPU clock offsets and power limits remain possible.
 - **Thermal limits instead** (2026-12-06): CPU PL1 60 W with throttling at 90 °C and the dGPU
