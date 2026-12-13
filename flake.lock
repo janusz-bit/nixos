@@ -47,11 +47,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797146153,
-        "narHash": "sha256-3JsQ6GC2hpEoGKM2/YUr0TO8+Q/fSk0oXTQf9yIMQYE=",
+        "lastModified": 1797175995,
+        "narHash": "sha256-a8lWv1zT+SJ2uP7q6/lRegqhivLAukJWCaZiphy42CI=",
         "owner": "janusz-bit",
         "repo": "brulion",
-        "rev": "67c60c949539fd2b3aec209d8c15548d63432ba1",
+        "rev": "766b69724699615230074b57d1fff08e51d612ec",
         "type": "github"
       },
       "original": {
