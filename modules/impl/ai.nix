@@ -56,6 +56,10 @@
           name = "manual-qa-skill";
           path = ../skills/manual-qa;
         };
+        todo-orchestrator.source = builtins.path {
+          name = "todo-orchestrator-skill";
+          path = ../skills/todo-orchestrator;
+        };
         wait-for-device.source = builtins.path {
           name = "wait-for-device-skill";
           path = ../skills/wait-for-device;
