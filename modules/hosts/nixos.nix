@@ -73,6 +73,7 @@
                   "frontend-design"
                   "manual-qa"
                   "nixos-system"
+                  "todo-orchestrator"
                   "ub-mode"
                   "ui-ux-pro-max"
                   "wait-for-device"

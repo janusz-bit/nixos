@@ -35,6 +35,7 @@
             ai.skills = [
               "manual-qa"
               "nixos-system"
+              "todo-orchestrator"
               "ub-mode"
               "wait-for-device"
             ];
