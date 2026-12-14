@@ -1,7 +1,7 @@
 # Sprzęt Lenovo LOQ 15IRX10 (implementacja; opcje: my.hardware.loq.* w options.nix):
 # i5-13450HX + RTX 5060 (PRIME offload, otwarty sterownik 620.85.02 dla RTD3 na 7.3,
-# KWIN_RENDER_NODES na iGPU), dodatki Lenovo i statyczne limity cieplne (PL1, TCC,
-# zegar dGPU) zastępujące zablokowany przez firmware undervolting.
+# KWIN_RENDER_NODES na iGPU), dodatki Lenovo i statyczne limity cieplne (domyślnie
+# tryb performance: PL1 85 W, fabryczne TCC 97 °C, bez limitu zegara dGPU).
 { inputs, ... }:
 {
   flake.modules.nixos.hardware-loq =
@@ -44,7 +44,7 @@
 
         services = {
           xserver.videoDrivers = [ "nvidia" ];
-          # thermald --adaptive nadpisuje limity RAPL polityką DPTF BIOS-u (85 W).
+          # thermald --adaptive nadpisuje limity RAPL polityką DPTF/PSVT BIOS-u (tnie PL1 do 35-50 W pod obciążeniem dGPU).
           thermald.enable = !tl.enable;
           power-profiles-daemon.enable = true;
           upower = {

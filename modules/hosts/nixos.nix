@@ -1,6 +1,6 @@
 # Host nixos: laptop Lenovo LOQ 15IRX10 (i5-13450HX + RTX 5060, PRIME offload).
 # Tu: wybór opcji my.*, tożsamość, dysk (disko + Snapper), rozruch (Limine +
-# Secure Boot), specjalizacje (stock, performance) oraz firewall dla telefonu.
+# Secure Boot), specjalizacje (stock, quiet) oraz firewall dla telefonu.
 { inputs, self, ... }:
 {
   flake.nixosConfigurations = {
@@ -228,11 +228,11 @@
                   hardware.nvidia.package = lib.mkForce config.boot.kernelPackages.nvidiaPackages.latest;
                 };
 
-              # Granie bez limitów cieplnych bazy (PL1 85 W, fabryczne TCC 97 °C, brak limitu zegara GPU).
-              performance.configuration.my.hardware.loq.thermalLimits = {
-                cpuPowerLimitWatts = 85;
-                tccOffsetCelsius = 3;
-                gpuMaxClockMhz = null;
+              # Cichszy tryb z niższymi limitami cieplnymi (PL1 60 W, TCC 90 °C, dGPU 2300 MHz).
+              quiet.configuration.my.hardware.loq.thermalLimits = {
+                cpuPowerLimitWatts = 60;
+                tccOffsetCelsius = 10;
+                gpuMaxClockMhz = 2300;
               };
             };
           }
