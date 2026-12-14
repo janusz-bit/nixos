@@ -74,6 +74,7 @@
                   "manual-qa"
                   "nixos-system"
                   "todo-orchestrator"
+                  "todo-orchestrator-init"
                   "ub-mode"
                   "ui-ux-pro-max"
                   "wait-for-device"

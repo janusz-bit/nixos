@@ -60,6 +60,10 @@
           name = "todo-orchestrator-skill";
           path = ../skills/todo-orchestrator;
         };
+        todo-orchestrator-init.source = builtins.path {
+          name = "todo-orchestrator-init-skill";
+          path = ../skills/todo-orchestrator-init;
+        };
         wait-for-device.source = builtins.path {
           name = "wait-for-device-skill";
           path = ../skills/wait-for-device;

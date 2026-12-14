@@ -36,6 +36,7 @@
               "manual-qa"
               "nixos-system"
               "todo-orchestrator"
+              "todo-orchestrator-init"
               "ub-mode"
               "wait-for-device"
             ];
