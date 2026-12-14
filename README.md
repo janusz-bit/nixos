@@ -33,7 +33,7 @@ modules/
     hardware-loq.nix           Lenovo LOQ 15IRX10: facter, NVIDIA PRIME + 620.85.02 + KWin iGPU render, thermal limits
     hardware-rpi4.nix          RPi 4B board, vendor kernel, LEDs off, PWM fan (`_pwm_fan.py`)
   hosts/                       host configs (option selections + host-only boot/disk/users/firewall):
-    nixos.nix                  laptop: disko, Limine+Secure Boot, Snapper, stock/performance specialisations
+    nixos.nix                  laptop: disko, Limine+Secure Boot, Snapper, stock/quiet specialisations
     raspberry-pi-4.nix         RPi: ext4 root, users and SSH authorized keys
   hardware/                    `facter.json` and `M27Q.icm` (external KWin ICC path — do not move)
   _secrets/                    agenix `*.age` files, `keys.nix` and `secrets.nix`

@@ -116,15 +116,15 @@ _: {
               };
               cpuPowerLimitWatts = mkOption {
                 type = types.ints.between 15 162;
-                default = 60;
+                default = 85;
               };
               tccOffsetCelsius = mkOption {
                 type = types.ints.between 0 63;
-                default = 10;
+                default = 3;
               };
               gpuMaxClockMhz = mkOption {
                 type = types.nullOr types.ints.positive;
-                default = 2300;
+                default = null;
               };
             };
           };

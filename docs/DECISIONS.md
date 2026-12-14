@@ -31,7 +31,7 @@ user decides something new, add a line here in the same commit.
   controlled zero-LoRA v2.2 adapter was re-enabled on 2026-12-07); OBLITERATED stays out
   (uncensored red-teaming is handled by `GSQ-RCO IQ3_XXS Uncensored` since 2026-12-12).
 - **The prebuilt NInfer release** (2026-12-06): NInfer is built from source.
-- **thermald on host `nixos`** (2026-12-06): its adaptive Intel DPTF policy overrode the measured static limits (PL1 60 W, TCC 90 °C); the user chose the static limits. It stays on in specialisation `stock`.
+- **thermald on host `nixos`** (2026-12-06): its adaptive Intel DPTF policy overrode the static RAPL limits (cutting PL1 to 35–50 W under dGPU load and overriding the 60 W quiet limit); the user keeps static RAPL limits instead. It stays on in specialisation `stock`.
 - **Agents reading the RPi's logs over SSH** (a separate read-only key, proposed 2026-12-06): not wanted. The user runs commands on the RPi and pastes the output.
 - **`tstack` skill pack and `opencharts` local package** (2026-12-07): unused on all hosts (`tstack` disabled 2026-12-05).
 - **LAN SSH (`base-ssh-lan`) on host `nixos`** (2026-12-07): laptop SSH is accepted only from the phone over `tailscale0` (`nixos-ssh`); home LAN subnet overlapped with hotel/cafe networks and had no declarative LAN keys.
@@ -67,10 +67,10 @@ user decides something new, add a line here in the same commit.
   PRIME offload restricts Vulkan ICD loading to `nvidia_icd.json`.
 - **No CPU undervolting** on host `nixos`: the LOQ firmware locks the voltage offsets (tested on
   2026-12-05); GPU clock offsets and power limits remain possible.
-- **Thermal limits instead** (2026-12-06): CPU PL1 60 W with throttling at 90 °C and the dGPU
-  core clock locked at 2300 MHz, chosen to keep at least 90 % of the performance
-  (`hardware-LOQ-15IRX10-thermal`).
-- **Specialisation `performance` for gaming** (2026-12-06): PL1 85 W, factory TCC, no dGPU clock
-  lock, thermald off; the base keeps the thermal limits (there is no undervolting to switch to).
+- **Performance thermal profile as the base default, specialisation `quiet` for lower limits**
+  (2026-12-14; reversed the 2026-12-06 split): base `nixos` now uses PL1 85 W (RAPL MSR + MMIO),
+  factory TCC offset 3 (97 °C), unlocked dGPU clock, and `thermald` off (previously specialisation
+  `performance`); the lower thermal limits measured on 2026-12-06 (CPU PL1 60 W, TCC offset 10 /
+  90 °C, dGPU core clock locked at 2300 MHz) move to specialisation `quiet` in Limine.
 - **Fixes in the base configuration, specialisation `stock` as the boot-menu fallback**
   (2026-12-06): picked over making a specialisation the default Limine entry.
