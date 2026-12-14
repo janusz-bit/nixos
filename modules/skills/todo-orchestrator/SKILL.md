@@ -81,6 +81,10 @@ templates.
    - Call `orchestrator_capabilities` once to inventory available providers and
      models, and choose `maxConcurrent` (stating it clearly to the user).
 2. **Audit existing `TODO.md` and gather proposals from multiple AI agents:**
+   - If the repository was just initialized with `todo-orchestrator-init`
+     (a live-verified, scope-tagged `TODO.md`, `docs/MANUAL_CHECKS.md`,
+     `docs/DECISIONS.md`, and multi-agent guide rules are already landed on
+     `<default-branch>`), skip Steps 2–3 and go straight to Step 4.
    - Launch parallel read-only audit children (`delegate_task`, `mode: "async"`)
      across **distinct strong providers/models** (skipping disabled,
      rate-limited, or broken-credential models) with complementary scopes (for
