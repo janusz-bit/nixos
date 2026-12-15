@@ -29,6 +29,9 @@ Constraints:
   <ACTIVE_THREADS_AND_PRS_OR_NONE>.
 - Cite exact `path/to/file.ext:line` evidence for every finding. Never guess or
   pad with speculative nitpicks.
+- Keep real bugs separate from feature/enhancement proposals (never bundle a
+  bug fix inside a large feature item), and collapse overlapping symptoms with
+  one root cause into a single proposal.
 
 Deliver TWO concise, evidence-backed sections (plus optional Owner Decisions):
 
@@ -65,20 +68,21 @@ Deliver TWO concise, evidence-backed sections (plus optional Owner Decisions):
 ```markdown
 # To do
 
-Actionable engineering backlog for <PROJECT> (<SHORT_STACK_SUMMARY>). Items are
-processed by the recurring `$todo-orchestrator` loop (sequentially or in
-parallel across disjoint write scopes) until this file has no open items left.
+Actionable engineering backlog for <PROJECT> (<SHORT_STACK_SUMMARY>). Items
+under `## Backlog` are processed by the recurring `$todo-orchestrator` loop
+(sequentially or in parallel across disjoint write scopes) until `## Backlog`
+has no open items left.
 
 ## Rules for AI agents
 
-- **Proposing new items:** Any AI agent working on <PROJECT> that finds a
-  verified bug, regression, missing test, or concrete improvement outside its
-  current PR scope should add a concise, self-contained bullet under
-  `## Backlog` (scope + problem with `file:line` + acceptance criteria +
-  automated test plan + source agent/thread). When parallel orchestrator
-  workers are active (`maxConcurrent > 1`), list follow-up proposals in the PR
-  body under `## Follow-up TODO Proposals` instead of editing `TODO.md`
-  directly.
+- **Follow-up bar (keep the backlog converging):** During an active orchestrator
+  loop, only propose verified out-of-scope **P0/P1 defects** (crash, data
+  loss/corruption, sync/concurrency race, security/privacy flaw, or broken
+  build/CI/packaging) for `## Backlog` — always with `**Scope:**`, `file:line`,
+  acceptance criteria, automated test plan, and source agent/thread. Do not pad
+  `## Backlog` with cosmetic polish, refactors, or speculative enhancements
+  (park genuine future ideas in a paused `## Deferred Features` section when
+  applicable). Deduplicate against existing entries before adding.
 - **Respect settled decisions:** Read `docs/DECISIONS.md` and `<AGENT_GUIDE>`
   first. Never propose dropped, paused, or rejected directions.
 - **Keep this list 100% agent-executable:** Put physical-device checks, real
@@ -86,9 +90,10 @@ parallel across disjoint write scopes) until this file has no open items left.
   approvals in `docs/MANUAL_CHECKS.md` instead.
 - **Done means verified and merged:** In single-worker mode (`maxConcurrent = 1`),
   delete the completed entry in the same PR. In parallel-worker mode
-  (`maxConcurrent > 1`), do NOT edit `TODO.md` or `docs/MANUAL_CHECKS.md`;
-  include `Implements TODO: <exact item title>` in the PR body so the
-  orchestrator deletes completed entries centrally without merge conflicts.
+  (`maxConcurrent > 1`), do **not** edit `TODO.md` or `docs/MANUAL_CHECKS.md`;
+  include `Implements TODO: <exact item title>` and (only for code-verified
+  P0/P1 defects) `## Follow-up TODO Proposals` in the PR body so the
+  orchestrator updates `TODO.md` centrally in batches after PRs merge.
 
 ## Backlog
 
@@ -155,14 +160,12 @@ Merge only what is missing into the repository's canonical agent guide
 ### Backlog and decisions
 
 - `TODO.md` — live, 100% agent-executable engineering backlog processed by
-  `$todo-orchestrator` until empty. Any AI agent discovering a verified bug,
-  regression, missing test, or concrete improvement outside its current PR
-  scope should record a self-contained item (write scope, `file:line`,
-  acceptance criteria, and automated test plan; respect `docs/DECISIONS.md`).
-  Delete completed entries in the same PR when working solo, or leave `TODO.md`
-  untouched and report `Implements TODO: <exact item title>` plus
-  `## Follow-up TODO Proposals` in the PR body when running as a parallel
-  orchestrator worker.
+  `$todo-orchestrator` until `## Backlog` is empty. Read `TODO.md` ("Rules for
+  AI agents") for the active mode (sequential vs parallel, full vs
+  bug-fix-only) and ownership rules. During active loops, only report
+  code-verified out-of-scope **P0/P1 defects** (write scope, `file:line`,
+  acceptance criteria, and automated test plan; respect `docs/DECISIONS.md`);
+  never edit `TODO.md` or `docs/MANUAL_CHECKS.md` from a parallel worker PR.
 - `docs/MANUAL_CHECKS.md` — physical-device, real-account, code-signing, and
   store/release checks that agents cannot automate.
 - `docs/DECISIONS.md` — settled project directions (dropped, paused, chosen).

@@ -35,14 +35,20 @@ stale items, or missing verification gates.
    unstated decisions and never propose dropped or paused directions. Inspect
    active project threads (locally and on reachable linked environments) plus
    open PRs so audits never duplicate in-flight work.
-5. **Prevent `TODO.md` merge conflicts in parallel mode.** Encode the dual-mode
-   ownership contract in both `TODO.md` and `AGENTS.md` / `CLAUDE.md`:
+5. **Prevent `TODO.md` merge conflicts and backlog bloat.** Encode the
+   dual-mode ownership contract and the anti-Hydra follow-up bar in `TODO.md`,
+   and keep `AGENTS.md` / `CLAUDE.md` **mode-agnostic** (pointing agents to
+   `TODO.md` for the currently active concurrency and bug-fix mode so mid-run
+   mode switches never leave stale rules in the repo guide):
    - Sequential / solo work (`maxConcurrent = 1`): worker deletes its completed
      entry from `TODO.md` in the same PR.
    - Parallel orchestrator work (`maxConcurrent > 1`): workers **must NOT edit
      `TODO.md` or `docs/MANUAL_CHECKS.md`**; instead they include
-     `Implements TODO: <exact item title>` and `## Follow-up TODO Proposals` in
-     the PR body, and the orchestrator updates both files centrally.
+     `Implements TODO: <exact item title>` and (only for code-verified P0/P1
+     defects) `## Follow-up TODO Proposals` in the PR body, and the orchestrator
+     updates both files centrally in batches after PRs merge.
+   - Keep real bugs separate from features/enhancements (never bundle a P0/P1
+     bug inside a large feature item) so bug-fix-only triage stays clean.
 6. **Clean git hygiene and real verification.** Work in an isolated branch or
    worktree branched off `origin/<default-branch>` (never commit directly into
    a shared main checkout and never use `git stash`). Run the repo's own
@@ -144,8 +150,10 @@ from multiple distinct AI models before writing `TODO.md`.
        `file:line`, `Scope`, `Done when`, and `Tests`).
    - **Section 2 — Propose 4–8 verified new tasks** in its assigned lens:
      backed by live `path:line` evidence, strictly respecting
-     `docs/DECISIONS.md`, excluding active threads/PRs, and specifying
-     `**Scope:**`, `**Problem:**`, `**Done when:**`, and `**Tests:**`.
+     `docs/DECISIONS.md`, excluding active threads/PRs, keeping real bugs
+     separate from feature/enhancement items (never bundling a bug fix inside a
+     large feature item), and specifying `**Scope:**`, `**Problem:**`,
+     `**Done when:**`, and `**Tests:**`.
    - Explicitly flag:
      - **Verification/CI blockers** (missing lint/test CI workflows, stale
        generated files, unguarded lockfiles) as high-priority candidates.
@@ -166,13 +174,17 @@ user-requested items at the very top of `## Backlog`.
 
 1. **Create or rewrite `TODO.md`** (Template 2 in
    [references/templates.md](./references/templates.md)):
-   - Add `## Rules for AI agents` covering: how agents propose verified
-     out-of-scope work, `docs/DECISIONS.md` compliance, 100% agent-executability
+   - Add `## Rules for AI agents` covering: the anti-Hydra follow-up bar
+     (during active loops, only code-verified P0/P1 defects enter `## Backlog`,
+     deduplicated before adding; never pad with cosmetic polish or speculative
+     enhancements), `docs/DECISIONS.md` compliance, 100% agent-executability
      (`docs/MANUAL_CHECKS.md`), and conflict-free dual-mode ownership
      (`maxConcurrent = 1` deletes in PR; `maxConcurrent > 1` leaves `TODO.md`
-     untouched and reports `Implements TODO:` + `## Follow-up TODO Proposals`
-     in the PR body).
-   - Order `## Backlog` by priority:
+     untouched and reports `Implements TODO:` + P0/P1-only
+     `## Follow-up TODO Proposals` in the PR body for batched post-merge sync).
+   - Order `## Backlog` by priority (and split real bugs from feature/polish
+     items into distinct entries so a mid-run switch to bug-fix-only mode never
+     defers a real bug alongside a feature):
      1. Explicit user-requested tasks.
      2. Critical missing CI/verification gates needed for safe autonomous
         merging, plus high-severity correctness, data-loss, or security bugs.
@@ -182,7 +194,8 @@ user-requested items at the very top of `## Backlog`.
      (`path:line`), `**Done when:**`, `**Tests:**`, and source attribution.
      Call out shared bottleneck files (generated RPC/schema types, lockfiles,
      global i18n, global CSS) inside `**Scope:**` so `$todo-orchestrator` never
-     schedules colliding parallel workers.
+     schedules colliding parallel workers. Deduplicate overlapping entries
+     touching the same files/root cause into a single bullet.
    - Keep unresolved owner product decisions **out** of destructive automated
      backlog tasks; surface them in Phase 5 instead.
 2. **Create or update `docs/MANUAL_CHECKS.md`** (Template 3):
@@ -204,7 +217,8 @@ user-requested items at the very top of `## Backlog`.
      create `AGENTS.md`.
    - Preserve all existing project instructions and add any missing sections
      required by `$todo-orchestrator` workers:
-     - Pointers to `TODO.md` (with multi-agent proposal obligation and solo vs
+     - Pointers to `TODO.md` (mode-agnostic — directing agents to `TODO.md` for
+       the active concurrency/bug-fix mode, P0/P1 follow-up bar, and solo vs
        parallel ownership rules), `docs/MANUAL_CHECKS.md`, and
        `docs/DECISIONS.md`.
      - **Worktree & PR workflow ("Done means merged"):** one thread / one
