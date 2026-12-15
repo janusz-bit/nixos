@@ -1,4 +1,4 @@
-# Wspólna podstawa każdego hosta (implementacja — opcje w modules/options.nix):
+# Wspólna podstawa każdego hosta (implementacja — opcje w modules/impl/options.nix):
 # Nix/nixpkgs, CLI, powłoka (bash -> fish, tmux), git, SSH, fail2ban, polityka
 # T3 Code bez telemetrii, aliasy update oraz agenix z per-process wrapperami.
 { inputs, self, ... }:
@@ -83,13 +83,7 @@
     {
       imports = [ inputs.agenix.nixosModules.default ];
 
-      assertions = [
-        {
-          assertion = config.my.tailscale.serve == { } || config.services.tailscale.enable;
-          message = "my.tailscale.serve wymaga my.tailscale.enable = true.";
-        }
-      ]
-      ++ lib.optional (config.services.ollama.enable && config.networking.firewall.enable) {
+      assertions = lib.optional (config.services.ollama.enable && config.networking.firewall.enable) {
         assertion = !config.networking.nftables.enable;
         message = "base: reguły owner dla Ollama wymagają wyłączonego nftables.";
       };

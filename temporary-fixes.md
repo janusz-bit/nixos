@@ -119,8 +119,10 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
 - **Od:** 2026-12-06.
 - **Plik:** `modules/impl/hardware-loq.nix`
   (`hardware.nvidia.package` = `nvidiaPackages.mkDriver` 620.85.02, tylko gdy
+  `my.hardware.loq.nvidiaDriverWorkaround` jest włączone i
   `nvidiaPackages.latest` jest starszy); specjalizacja `stock`
-  (`modules/hosts/nixos.nix`) wraca do sterownika z nixpkgs.
+  (`modules/hosts/nixos.nix`) ustawia `nvidiaDriverWorkaround = false`,
+  wracając do sterownika z nixpkgs.
 - **Objaw:** `/proc/driver/nvidia/gpus/0000:01:00.0/power` pokazuje
   `Runtime D3 status: Not supported` mimo `DynamicPowerManagement: 2`,
   `runtime_suspended_time` stoi na 0, a RTX 5060 nie wychodzi z D0
@@ -137,8 +139,8 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `nix-cachyos-kernel` będzie >= 620.85.02 (warunek w kodzie już wtedy wybiera
   nixpkgs). Sprawdzenie: `nix eval --raw
   .#nixosConfigurations.nixos.config.boot.kernelPackages.nvidiaPackages.latest.version`;
-  usunąć `mkDriver`, wrócić do `nvidiaPackages.latest`, `mkForce`
-  w specjalizacji `stock` też stanie się zbędny.
+  usunąć `mkDriver` i opcję `nvidiaDriverWorkaround`, wrócić do
+  `nvidiaPackages.latest`.
 
 ### 20. KWin — `KWIN_RENDER_NODES` tylko z iGPU
 

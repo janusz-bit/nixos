@@ -1,4 +1,4 @@
-# Usługi serwera domowego Raspberry Pi 4 (implementacja; opcja: my.rpi.enable):
+# Usługi serwera domowego Raspberry Pi 4 (implementacja; opcja: my.rpi.enable w modules/impl/options.nix):
 # zasoby (zRAM, swapfile, limity Nixa), sieć/Wi-Fi, SSH (LAN + tailnet),
 # Nextcloud 35, Gitea, Ollama, T3 Code WWW oraz Brulion ACP + MCP.
 { inputs, ... }:

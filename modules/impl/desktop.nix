@@ -1,4 +1,4 @@
-# Stacja robocza (implementacja; opcja: my.desktop.enable w modules/options.nix):
+# Stacja robocza (implementacja; opcja: my.desktop.enable w modules/impl/options.nix):
 # kernel CachyOS, strojenie pamięci/systemd, Plasma 6 (Wayland, HDR, tapeta),
 # audio, łączność, locale/GeoClue, drukowanie, przeglądarki, aktywne aplikacje,
 # Brulion, OBS, dev/Android i narzędzia AI.

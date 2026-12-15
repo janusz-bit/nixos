@@ -1,5 +1,5 @@
 # Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored na żądanie (implementacja; opcja:
-# my.qwen4.enable w modules/options.nix). Gniazdo na 127.0.0.1:8087 uruchamia
+# my.qwen4.enable w modules/impl/options.nix). Gniazdo na 127.0.0.1:8087 uruchamia
 # ninfer-serve przy pierwszym połączeniu i zwalnia GPU po 30 min bezczynności.
 # Nie dodawać --post-thinking-temperature: wyłącza spekulację MTP w NInfer.
 _: {

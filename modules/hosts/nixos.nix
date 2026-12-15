@@ -1,25 +1,20 @@
 # Host nixos: laptop Lenovo LOQ 15IRX10 (i5-13450HX + RTX 5060, PRIME offload).
 # Tu: wybór opcji my.*, tożsamość, dysk (disko + Snapper), rozruch (Limine +
-# Secure Boot), specjalizacje (stock, quiet) oraz firewall dla telefonu.
+# Secure Boot) i specjalizacje (stock, quiet).
 { inputs, self, ... }:
 {
   flake.nixosConfigurations = {
     nixos = inputs.nixpkgs.lib.nixosSystem {
       modules = [
-        self.modules.nixos.options
-        self.modules.nixos.site
-        self.modules.nixos.base
-        self.modules.nixos.tailscale
-        self.modules.nixos.ai
-        self.modules.nixos.desktop
-        self.modules.nixos.gaming
-        self.modules.nixos.qwen4
-        self.modules.nixos.hardware-loq
+        self.nixosModules.default
         inputs.disko.nixosModules.default
+        inputs.nixos-hardware.nixosModules.common-cpu-intel
+        inputs.nixos-hardware.nixosModules.common-gpu-nvidia
+        inputs.nixos-hardware.nixosModules.common-pc-laptop
+        inputs.nixos-hardware.nixosModules.common-pc-laptop-ssd
         (
           {
             config,
-            lib,
             pkgs,
             ...
           }:
@@ -27,31 +22,10 @@
             inherit (config.my) site;
             user = config.my.host.defaultUser;
             inherit (site.tailnet) phone;
-            tsIface = lib.escapeShellArg config.services.tailscale.interfaceName;
-
-            snapCommon = {
-              TIMELINE_CREATE = true;
-              TIMELINE_CLEANUP = true;
-              TIMELINE_LIMIT_HOURLY = 0;
-              TIMELINE_LIMIT_DAILY = 1;
-              TIMELINE_LIMIT_WEEKLY = 1;
-              TIMELINE_LIMIT_MONTHLY = 0;
-              TIMELINE_LIMIT_YEARLY = 0;
-            };
           in
           {
             nixpkgs.hostPlatform = "x86_64-linux";
             networking.hostName = "nixos";
-
-            assertions = [
-              {
-                assertion =
-                  config.services.tailscale.enable
-                  && config.networking.firewall.enable
-                  && !config.networking.nftables.enable;
-                message = "nixos: reguły SSH/Brulion na tailscale0 wymagają Tailscale oraz firewalla bez nftables.";
-              }
-            ];
 
             my = {
               host = {
@@ -66,6 +40,8 @@
               tailscale = {
                 enable = true;
                 t3codeLaptopRole = "laptop";
+                # SSH i agenci Brulionu (8790) wyłącznie z adresów tailnetu telefonu.
+                phoneAllowedTCPPorts = config.services.openssh.ports ++ [ 8790 ];
               };
               ai = {
                 skills = [
@@ -99,12 +75,7 @@
               ];
             };
 
-            # SSH i agenci Brulionu (8790) wyłącznie z adresów tailnetu telefonu.
             services.openssh.openFirewall = false;
-            networking.firewall.extraCommands = lib.concatMapStrings (port: ''
-              iptables -A nixos-fw -i ${tsIface} -s ${lib.escapeShellArg phone.ipv4} -p tcp --dport ${toString port} -j nixos-fw-accept
-              ip6tables -A nixos-fw -i ${tsIface} -s ${lib.escapeShellArg phone.ipv6} -p tcp --dport ${toString port} -j nixos-fw-accept
-            '') (config.services.openssh.ports ++ [ 8790 ]);
 
             boot = {
               resumeDevice = "/dev/mapper/swap";
@@ -196,12 +167,26 @@
                 snapshotInterval = "daily";
                 persistentTimer = true;
                 configs = {
-                  root = snapCommon // {
+                  root = {
                     SUBVOLUME = "/";
+                    TIMELINE_CREATE = true;
+                    TIMELINE_CLEANUP = true;
+                    TIMELINE_LIMIT_HOURLY = 0;
+                    TIMELINE_LIMIT_DAILY = 1;
+                    TIMELINE_LIMIT_WEEKLY = 1;
+                    TIMELINE_LIMIT_MONTHLY = 0;
+                    TIMELINE_LIMIT_YEARLY = 0;
                   };
-                  home = snapCommon // {
+                  home = {
                     ALLOW_USERS = [ user ];
                     SUBVOLUME = "/home";
+                    TIMELINE_CREATE = true;
+                    TIMELINE_CLEANUP = true;
+                    TIMELINE_LIMIT_HOURLY = 0;
+                    TIMELINE_LIMIT_DAILY = 1;
+                    TIMELINE_LIMIT_WEEKLY = 1;
+                    TIMELINE_LIMIT_MONTHLY = 0;
+                    TIMELINE_LIMIT_YEARLY = 0;
                   };
                 };
               };
@@ -219,16 +204,11 @@
 
             specialisation = {
               # Awaryjny wpis bez limitów cieplnych, KWIN_RENDER_NODES i sterownika 620.85.02.
-              stock.configuration =
-                { config, lib, ... }:
-                {
-                  my.hardware.loq = {
-                    kwinIgpuRenderOnly = false;
-                    thermalLimits.enable = false;
-                  };
-                  # Nadpisuje 620.85.02 (temporary fix #19) z hardware-loq.nix w specjalizacji awaryjnej.
-                  hardware.nvidia.package = lib.mkForce config.boot.kernelPackages.nvidiaPackages.latest;
-                };
+              stock.configuration.my.hardware.loq = {
+                kwinIgpuRenderOnly = false;
+                nvidiaDriverWorkaround = false;
+                thermalLimits.enable = false;
+              };
 
               # Cichszy tryb z niższymi limitami cieplnymi (PL1 60 W, TCC 90 °C, dGPU 2300 MHz).
               quiet.configuration.my.hardware.loq.thermalLimits = {
