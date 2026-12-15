@@ -1,5 +1,5 @@
 # Skille i modele agentów kodujących (Prime Agent, Pi, Claude Code, Codex,
-# opencode2, Antigravity) — implementacja opcji my.ai.* z modules/options.nix.
+# opencode2, Antigravity) — implementacja opcji my.ai.* z modules/impl/options.nix.
 { inputs, ... }:
 {
   flake.modules.nixos.ai =

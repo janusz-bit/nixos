@@ -1,5 +1,5 @@
-# Deklaracje wszystkich własnych opcji NixOS (`my.*`), oddzielone od
-# implementacji (modules/impl/), stałych (modules/site.nix) i hostów (modules/hosts/).
+# Deklaracje wszystkich własnych opcji NixOS (`my.*`), scalane w zbiorczym
+# module-overlay `modules/impl/default.nix` razem ze stałymi (`site.nix`) i implementacjami.
 _: {
   flake.modules.nixos.options =
     { config, lib, ... }:
@@ -81,6 +81,10 @@ _: {
             );
             default = null;
           };
+          phoneAllowedTCPPorts = mkOption {
+            type = types.listOf types.port;
+            default = [ ];
+          };
           serve = mkOption {
             type = types.attrsOf (
               types.submodule {
@@ -106,6 +110,10 @@ _: {
           loq = {
             enable = mkEnableOption "Lenovo LOQ 15IRX10";
             kwinIgpuRenderOnly = mkOption {
+              type = types.bool;
+              default = true;
+            };
+            nvidiaDriverWorkaround = mkOption {
               type = types.bool;
               default = true;
             };

@@ -1,6 +1,6 @@
 # janusz-bit/nixos
 
-Declarative NixOS flake for two machines ([flake-parts](https://flake.parts) + [import-tree](https://github.com/vic/import-tree), separated options and implementations, no Home Manager, secrets with [agenix](https://github.com/ryantm/agenix)).
+Declarative NixOS flake for two machines ([flake-parts](https://flake.parts) + [import-tree](https://github.com/vic/import-tree), all custom options and implementations bundled as one overlay in `modules/impl/`, no Home Manager, secrets with [agenix](https://github.com/ryantm/agenix)).
 
 | Host | Machine | Role |
 |---|---|---|
@@ -20,19 +20,20 @@ Declarative NixOS flake for two machines ([flake-parts](https://flake.parts) + [
 flake.nix                      inputs, outputs = flake-parts + import-tree ./modules
 modules/
   default.nix                  systems, local-packages overlay, packages, devShell, pre-commit
-  options.nix                  all custom NixOS option declarations (`my.*`) — zero implementation logic
-  site.nix                     owner/repo constants (`my.site.*`)
-  impl/                        pure NixOS implementations (zero `options =` declarations):
+  impl/                        all custom NixOS code (options, site constants, implementations, unified overlay):
+    default.nix                unified NixOS overlay module (`self.nixosModules.default` / `self.modules.nixos.default`)
+    options.nix                all custom NixOS option declarations (`my.*`) — zero implementation logic
+    site.nix                   owner/repo constants (`my.site.*`)
     base.nix                   Nix, shell (bash->fish, tmux), git, SSH, fail2ban, T3 policy, rebuild aliases, agenix
-    tailscale.nix              Tailscale, Tailscale Serve, localhost owner rules, RPi<->laptop T3 link
+    tailscale.nix              Tailscale, Tailscale Serve, phone allowlist, localhost owner rules, RPi<->laptop T3 link
     ai.nix                     AI skills, models and multi-agent harness (Prime Agent, Pi, Claude, Codex, opencode2, Antigravity)
     desktop.nix                CachyOS kernel, tuning, Plasma 6, audio, connectivity, locale, printing, apps, browsers, dev, Android, AI tools
     gaming.nix                 Steam + Proton-CachyOS, GameMode, dbdrun, The Dark Mod
     qwen4.nix                  on-demand socket-activated NInfer Looped Qwen4-35B-A3B
     rpi.nix                    RPi resources, network/Wi-Fi, SSH, Nextcloud, Gitea, Ollama, T3 Code, Brulion ACP+MCP
     hardware-loq.nix           Lenovo LOQ 15IRX10: facter, NVIDIA PRIME + 620.85.02 + KWin iGPU render, thermal limits
-    hardware-rpi4.nix          RPi 4B board, vendor kernel, LEDs off, PWM fan (`_pwm_fan.py`)
-  hosts/                       host configs (option selections + host-only boot/disk/users/firewall):
+    hardware-rpi4.nix          RPi 4B board: vendor kernel, LEDs off, PWM fan (`_pwm_fan.py`)
+  hosts/                       purely declarative host configs (`self.nixosModules.default` + upstream modules + options):
     nixos.nix                  laptop: disko, Limine+Secure Boot, Snapper, stock/quiet specialisations
     raspberry-pi-4.nix         RPi: ext4 root, users and SSH authorized keys
   hardware/                    `facter.json` and `M27Q.icm` (external KWin ICC path — do not move)

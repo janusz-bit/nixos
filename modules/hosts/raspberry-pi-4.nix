@@ -4,13 +4,8 @@
 {
   flake.nixosConfigurations.raspberry-pi-4 = inputs.nixpkgs.lib.nixosSystem {
     modules = [
-      self.modules.nixos.options
-      self.modules.nixos.site
-      self.modules.nixos.base
-      self.modules.nixos.tailscale
-      self.modules.nixos.ai
-      self.modules.nixos.rpi
-      self.modules.nixos.hardware-rpi4
+      self.nixosModules.default
+      inputs.nixos-hardware.nixosModules.raspberry-pi-4
       (
         { config, modulesPath, ... }:
         let

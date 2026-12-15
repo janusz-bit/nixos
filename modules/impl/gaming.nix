@@ -1,4 +1,4 @@
-# Gry na stacji roboczej (implementacja; opcja: my.gaming.enable w options.nix):
+# Gry na stacji roboczej (implementacja; opcja: my.gaming.enable w modules/impl/options.nix):
 # Steam z Proton-CachyOS (x86-64-v3), GameMode z przełączaniem profilu zasilania
 # i zmiennymi NVIDIA PRIME/Proton, wrapper dbdrun oraz The Dark Mod.
 { inputs, ... }:
@@ -72,49 +72,57 @@
     {
       imports = [ inputs.chaotic.nixosModules.default ];
 
-      config = lib.mkIf config.my.gaming.enable {
-        chaotic.nyx.cache.enable = false;
-
-        programs = {
-          steam = {
-            enable = true;
-            package = lib.mkIf config.hardware.nvidia.prime.offload.enable (
-              pkgs.steam.override { extraEnv.NODEVICE_SELECT = "1"; }
-            );
-            protontricks.enable = true;
-            remotePlay.openFirewall = true;
-            extraCompatPackages = [ pkgs.proton-cachyos-bin_x86_64_v3 ];
+      config = lib.mkMerge [
+        {
+          chaotic.nyx = {
+            cache.enable = false;
+            overlay.enable = lib.mkDefault config.my.gaming.enable;
+            registry.enable = lib.mkDefault config.my.gaming.enable;
+            nixPath.enable = lib.mkDefault config.my.gaming.enable;
           };
+        }
+        (lib.mkIf config.my.gaming.enable {
+          programs = {
+            steam = {
+              enable = true;
+              package = lib.mkIf config.hardware.nvidia.prime.offload.enable (
+                pkgs.steam.override { extraEnv.NODEVICE_SELECT = "1"; }
+              );
+              protontricks.enable = true;
+              remotePlay.openFirewall = true;
+              extraCompatPackages = [ pkgs.proton-cachyos-bin_x86_64_v3 ];
+            };
 
-          gamemode = {
-            enable = true;
-            settings = {
-              general = {
-                renice = 10;
-                # Wyłącza cofanie governorów do powersave przy obciążeniu iGPU (kompozytor KWin na iGPU).
-                igpu_power_threshold = -1;
-              };
-              cpu.pin_cores = "yes";
-              custom = lib.mkIf config.services.power-profiles-daemon.enable {
-                start = "${lib.getExe gamemodePowerProfile} start";
-                end = "${lib.getExe gamemodePowerProfile} end";
+            gamemode = {
+              enable = true;
+              settings = {
+                general = {
+                  renice = 10;
+                  # Wyłącza cofanie governorów do powersave przy obciążeniu iGPU (kompozytor KWin na iGPU).
+                  igpu_power_threshold = -1;
+                };
+                cpu.pin_cores = "yes";
+                custom = lib.mkIf config.services.power-profiles-daemon.enable {
+                  start = "${lib.getExe gamemodePowerProfile} start";
+                  end = "${lib.getExe gamemodePowerProfile} end";
+                };
               };
             };
           };
-        };
 
-        boot.kernelModules = [ "ntsync" ];
-        users.users.${config.my.host.defaultUser}.extraGroups = [ "gamemode" ];
+          boot.kernelModules = [ "ntsync" ];
+          users.users.${config.my.host.defaultUser}.extraGroups = [ "gamemode" ];
 
-        environment = {
-          sessionVariables.GAMEMODERUNEXEC = lib.concatStringsSep " " ([ "env" ] ++ primeEnv ++ protonEnv);
-          systemPackages = [
-            pkgs.low-latency-layer
-            dbdrun
-            pkgs.thedarkmod
-            tdmDesktop
-          ];
-        };
-      };
+          environment = {
+            sessionVariables.GAMEMODERUNEXEC = lib.concatStringsSep " " ([ "env" ] ++ primeEnv ++ protonEnv);
+            systemPackages = [
+              pkgs.low-latency-layer
+              dbdrun
+              pkgs.thedarkmod
+              tdmDesktop
+            ];
+          };
+        })
+      ];
     };
 }

@@ -74,3 +74,10 @@ user decides something new, add a line here in the same commit.
   90 °C, dGPU core clock locked at 2300 MHz) move to specialisation `quiet` in Limine.
 - **Fixes in the base configuration, specialisation `stock` as the boot-menu fallback**
   (2026-12-06): picked over making a specialisation the default Limine entry.
+- **Unified custom NixOS options overlay inside `modules/impl/`** (2026-12-15): moved
+  `modules/options.nix` and `modules/site.nix` into `modules/impl/`, moved host-level custom logic
+  (phone tailnet firewall rules, `stock` NVIDIA driver workaround toggle, Snapper helper) into
+  `modules/impl/`, and composed all custom options, site constants and implementations into a
+  single overlay module (`modules/impl/default.nix` -> `self.nixosModules.default` /
+  `self.modules.nixos.default`); host configs under `modules/hosts/` import that overlay plus
+  upstream hardware/disko modules and contain only plain option assignments.
