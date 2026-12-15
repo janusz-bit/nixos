@@ -64,6 +64,13 @@
           name = "todo-orchestrator-init-skill";
           path = ../skills/todo-orchestrator-init;
         };
+        todo-orchestrator-status = {
+          source = builtins.path {
+            name = "todo-orchestrator-status-skill";
+            path = ../skills/todo-orchestrator-status;
+          };
+          packages = [ pkgs.python3 ];
+        };
         wait-for-device.source = builtins.path {
           name = "wait-for-device-skill";
           path = ../skills/wait-for-device;

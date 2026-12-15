@@ -37,6 +37,7 @@
               "nixos-system"
               "todo-orchestrator"
               "todo-orchestrator-init"
+              "todo-orchestrator-status"
               "ub-mode"
               "wait-for-device"
             ];
