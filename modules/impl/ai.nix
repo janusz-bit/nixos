@@ -80,6 +80,10 @@
           name = "manual-qa-skill";
           path = ../skills/manual-qa;
         };
+        model-routing.source = builtins.path {
+          name = "model-routing-skill";
+          path = ../skills/model-routing;
+        };
         todo-orchestrator.source = builtins.path {
           name = "todo-orchestrator-skill";
           path = ../skills/todo-orchestrator;

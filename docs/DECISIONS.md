@@ -96,3 +96,9 @@ user decides something new, add a line here in the same commit.
   `rust-overlay`), with pinned upstream PR patches for Blackwell GB206/R620/Vulkan/PRIME
   (`temporary-fixes.md` #21); skips PR `#1023` (RTD3, semantic BAR1-revoke conflict with `#1210`
   and no post-use idle suspend yet) and PR `#1551` (refactored Xid/registry/UVM drift on `master`).
+- **Role-based `model-routing` skill in `modules/skills/`** (2026-12-17): added `model-routing` on
+  both `nixos` and `raspberry-pi-4` to encode the fixed task-to-model matrix (`claude-opus-5-5` for
+  architecture/specs/hard Rust & crypto, `gemini-4-neon` for orchestration/large-context/defensive
+  security, `claude-fable-5-2` strictly for UI/UX/prototypes/copy, `claude-sonnet-5-5` and
+  `gemini-4-carbon` for bulk implementation/tests, `gemini-4-hydrogen`/lightweight tiers for quick
+  triage), cross-family review (`Generator != Reviewer`), and quota-exhaustion fallbacks.
