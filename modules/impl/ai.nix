@@ -52,6 +52,30 @@
       # Kopiujemy do store same podkatalogi skilli (bez całych repo wejść).
       catalog = {
         nixos-system.source = nixosSystemSkill;
+        babysit-pr.source = builtins.path {
+          name = "babysit-pr-skill";
+          path = ../skills/babysit-pr;
+        };
+        catch-up.source = builtins.path {
+          name = "catch-up-skill";
+          path = ../skills/catch-up;
+        };
+        council.source = builtins.path {
+          name = "council-skill";
+          path = ../skills/council;
+        };
+        file-pr.source = builtins.path {
+          name = "file-pr-skill";
+          path = ../skills/file-pr;
+        };
+        full-send.source = builtins.path {
+          name = "full-send-skill";
+          path = ../skills/full-send;
+        };
+        full-stop.source = builtins.path {
+          name = "full-stop-skill";
+          path = ../skills/full-stop;
+        };
         manual-qa.source = builtins.path {
           name = "manual-qa-skill";
           path = ../skills/manual-qa;

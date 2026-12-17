@@ -45,8 +45,14 @@
               };
               ai = {
                 skills = [
+                  "babysit-pr"
                   "brulion"
+                  "catch-up"
+                  "council"
+                  "file-pr"
                   "frontend-design"
+                  "full-send"
+                  "full-stop"
                   "manual-qa"
                   "nixos-system"
                   "todo-orchestrator"

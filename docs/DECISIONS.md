@@ -33,7 +33,7 @@ user decides something new, add a line here in the same commit.
 - **The prebuilt NInfer release** (2026-12-06): NInfer is built from source.
 - **thermald on host `nixos`** (2026-12-06): its adaptive Intel DPTF policy overrode the static RAPL limits (cutting PL1 to 35–50 W under dGPU load and overriding the 60 W quiet limit); the user keeps static RAPL limits instead. It stays on in specialisation `stock`.
 - **Agents reading the RPi's logs over SSH** (a separate read-only key, proposed 2026-12-06): not wanted. The user runs commands on the RPi and pastes the output.
-- **`tstack` skill pack and `opencharts` local package** (2026-12-07): unused on all hosts (`tstack` disabled 2026-12-05).
+- **Upstream `tstack` flake input (`sol-loop`, `takeover`, standalone `leaving-pr-comments`/`modernize`) and `opencharts` local package** (2026-12-07; updated 2026-12-17): the upstream `tstack` input was removed as unused (disabled 2026-12-05) and remains out (`sol-loop` targets disabled OpenAI Codex/GPT Sol, `takeover` is for multi-contributor teams, and `pr-wait` assumes Macroscope/Greptile bots); the 6 useful workflows were replaced by locally adapted skills under `modules/skills/` (see **Stays**).
 - **LAN SSH (`base-ssh-lan`) on host `nixos`** (2026-12-07): laptop SSH is accepted only from the phone over `tailscale0` (`nixos-ssh`); home LAN subnet overlapped with hotel/cafe networks and had no declarative LAN keys.
 - **`cups-browsed` and `mullvad-exclude` setuid wrapper** (2026-12-07): `cups-browsed` caused 90 s shutdown hangs and untrusted-LAN IPP exposure; `mullvad-exclude` added an unneeded setuid-root binary.
 - **Post-thinking sampling (`--post-thinking-temperature 0.6`) on Qwen4** (added 2026-12-06, removed 2026-12-08): NInfer (`Qwen4ExpCore::speculates`) disables all speculative decoding throughout `<think>...</think>` while a sampler switch is pending; replaced with a single `--temperature 0.7` to keep MTP speculation active.
@@ -81,3 +81,9 @@ user decides something new, add a line here in the same commit.
   single overlay module (`modules/impl/default.nix` -> `self.nixosModules.default` /
   `self.modules.nixos.default`); host configs under `modules/hosts/` import that overlay plus
   upstream hardware/disko modules and contain only plain option assignments.
+- **Locally adapted PR/review workflow skills in `modules/skills/`** (2026-12-17): added
+  `babysit-pr`, `catch-up` (combining thread revival with stale-PR `modernize`), `council`,
+  `file-pr`, `full-send`, and `full-stop` (adapted from MIT-licensed `t3dotgg/tstack`) on both
+  `nixos` and `raspberry-pi-4`, tailored for solo repos with and without CI (`brulion`, `nixos`),
+  linked laptop/RPi T3 Code workflows, and active providers (`claudeAgent` + `antigravity` without
+  assuming disabled `codex`/GPT Sol or review bots).
