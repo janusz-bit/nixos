@@ -54,6 +54,7 @@
                   "full-send"
                   "full-stop"
                   "manual-qa"
+                  "model-routing"
                   "nixos-system"
                   "todo-orchestrator"
                   "todo-orchestrator-init"
