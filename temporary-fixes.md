@@ -163,6 +163,27 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status` musi dać
   `suspended`.
 
+### 21. Specjalizacja `nvdriver` — zestaw otwartych PR-ów upstream dla GB206 / R620 / PRIME
+
+- **Od:** 2026-12-17.
+- **Plik:** `modules/impl/nvdriver.nix` (`nvdriverPatches`),
+  `modules/impl/_nvdriver-patches/{1549-sec2-compat,1210-rmapi-engine,1240-modeset-24bpp}.patch`.
+- **Objaw:** czysty `nvdriver/nvdriver` `master` (`c25c91a1`) nie bootuje
+  Blackwell `GB206` na natywnym firmware/userspace R620 (`620.85.02`), nie
+  remapuje przesuniętych ioctl NVKMS R620, odrzuca graficzne dołączenia TSG,
+  odrzuca swapchainy WC/UC sysmem PRIME Wayland i nie ma vidmem DMA-BUF ani
+  Reverse PRIME dla zewnętrznego HDMI laptopów.
+- **Obejście:** przypięte `fetchpatch` z niezmiennych porównań commitów dla
+  PR-ów: `#1549` (R620 GB20x FMC/WPR2 + class DB, z łatką zgodności `Eng::Sec2`),
+  `#1548` (NVKMS R620 ioctl/1D GL), `#1620` (graficzne TSG/GR), `#1352`
+  (`de3bd1cb`, przypinanie `ALLOC_OS_DESCRIPTOR` dla Vulkan 620), `#1785`
+  (WC/UC sysmem PRIME Wayland), `#1850` (GB20x FB heap/regiony), `#1372`
+  (NVPCF `_DSM`), `#1210` (vidmem DMA-BUF + lokalny rebase `rmapi_engine.rs`)
+  i `#1240` (Reverse PRIME HDMI + lokalny rebase `nvidia_rs_modeset.c`).
+- **Kiedy usunąć:** sukcesywnie usuwać poszczególne `fetchpatch` i odpowiadające
+  im łatki z `_nvdriver-patches/` przy podbijaniu `nvdriverRev` po zmergowaniu
+  danych PR-ów do `nvdriver/nvdriver` `master`.
+
 ## Zamknięte
 
 - **`llama-cpp-prism` — obejścia testów forka PrismML (wpis 9)** — zamknięte

@@ -16,6 +16,8 @@
     disko.inputs.nixpkgs.follows = "nixpkgs";
     git-hooks-nix.url = "github:cachix/git-hooks.nix";
     git-hooks-nix.inputs.nixpkgs.follows = "nixpkgs";
+    rust-overlay.url = "github:oxalica/rust-overlay";
+    rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
     # Bez follows: pakiety llm-agents budują się pod własny nixpkgs.
     llm-agents.url = "github:numtide/llm-agents.nix";
     brulion.url = "github:janusz-bit/brulion?ref=release";

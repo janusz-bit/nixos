@@ -1,0 +1,76 @@
+diff --git a/src/nvidia/src/gpu/class_list_gmc.rs b/src/nvidia/src/gpu/class_list_gmc.rs
+index 4f3253ac..f030165e 100644
+--- a/src/nvidia/src/gpu/class_list_gmc.rs
++++ b/src/nvidia/src/gpu/class_list_gmc.rs
+@@ -49,9 +49,6 @@ pub enum Eng {
+     Vmmu,
+     /// `Pmu` 0xf3d722: `xor %r12d` arm, not supported [A] (re-added by [`class_list_580_into`]).
+     Pmu,
+-    /// `ENG_SEC2` (`HOPPER_SEC2_WORK_LAUNCH_A` on GB20x+, checked against `RM_ENGINE_TYPE_SEC2`
+-    /// caps in `ogkm-620.85.02` `gpu.c:7018-7020`).
+-    Sec2(u32),
+     /// Explicitly classified future firmware-owned engine instance. An extractor
+     /// must establish the report source before emitting this descriptor.
+     Reported(ReportedEngine),
+@@ -147,7 +144,7 @@ pub fn kept(eng: Eng, engines: &impl Engines) -> bool {
+         Eng::Sec2 => ReportedEngine::Caps(SEC2).present(engines),
+         Eng::Gr(t) => t == GR0 || ReportedEngine::Fifo(t).present(engines),
+         Eng::Ce(t) => ReportedEngine::Fifo(t).present(engines),
+-        Eng::Nvdec(t) | Eng::Nvenc(t) | Eng::Nvjpeg(t) | Eng::Ofa(t) | Eng::Sec2(t) => {
++        Eng::Nvdec(t) | Eng::Nvenc(t) | Eng::Nvjpeg(t) | Eng::Ofa(t) => {
+             ReportedEngine::Caps(t).present(engines)
+         }
+         Eng::Reported(report) => report.present(engines),
+diff --git a/src/nvidia/src/gpu/class_list_gmc_tests.rs b/src/nvidia/src/gpu/class_list_gmc_tests.rs
+index 9df8309f..9ada06f9 100644
+--- a/src/nvidia/src/gpu/class_list_gmc_tests.rs
++++ b/src/nvidia/src/gpu/class_list_gmc_tests.rs
+@@ -406,7 +406,7 @@ fn gb203_620_class_db_filters_sec2_by_caps() {
+         .find(|p| p.version == "620.85.02")
+         .expect("620.85.02 profile");
+     let db = local_class_db(p, 0x1b0, 3).expect("GB203 class_db admitted in 620.85.02");
+-    assert!(db.iter().any(|&(c, e)| c == 0xcba2 && e == Eng::Sec2(0x26)));
++    assert!(db.iter().any(|&(c, e)| c == 0xcba2 && e == Eng::Sec2));
+ 
+     struct Sec2Caps(bool);
+     impl Engines for Sec2Caps {
+diff --git a/src/nvidia/src/profile/v620_85_02/class_db.rs b/src/nvidia/src/profile/v620_85_02/class_db.rs
+index 5e300e8e..a6f6a482 100644
+--- a/src/nvidia/src/profile/v620_85_02/class_db.rs
++++ b/src/nvidia/src/profile/v620_85_02/class_db.rs
+@@ -259,7 +259,7 @@ static GB202: [(u32, Eng); 170] = [
+     (0x9096, KernelMemorySystem), // GF100_ZBC_CLEAR
+     (0xc076, Sw), // GP100_UVM_SW
+     (0xc86f, KernelFifo), // HOPPER_CHANNEL_GPFIFO_A
+-    (0xcba2, Sec2(0x26)), // HOPPER_SEC2_WORK_LAUNCH_A, ENG_SEC2
++    (0xcba2, Sec2), // HOPPER_SEC2_WORK_LAUNCH_A, ENG_SEC2
+     (0xc661, Gpu), // HOPPER_USERMODE_A
+     (0xa06c, KernelFifo), // KEPLER_CHANNEL_GROUP_A
+     (0xa080, Gpu), // KEPLER_DEVICE_VGPU
+@@ -433,7 +433,7 @@ static GB203: [(u32, Eng); 165] = [
+     (0x9096, KernelMemorySystem), // GF100_ZBC_CLEAR
+     (0xc076, Sw), // GP100_UVM_SW
+     (0xc86f, KernelFifo), // HOPPER_CHANNEL_GPFIFO_A
+-    (0xcba2, Sec2(0x26)), // HOPPER_SEC2_WORK_LAUNCH_A, ENG_SEC2
++    (0xcba2, Sec2), // HOPPER_SEC2_WORK_LAUNCH_A, ENG_SEC2
+     (0xc661, Gpu), // HOPPER_USERMODE_A
+     (0xa06c, KernelFifo), // KEPLER_CHANNEL_GROUP_A
+     (0xa080, Gpu), // KEPLER_DEVICE_VGPU
+@@ -602,7 +602,7 @@ static GB205: [(u32, Eng); 161] = [
+     (0x9096, KernelMemorySystem), // GF100_ZBC_CLEAR
+     (0xc076, Sw), // GP100_UVM_SW
+     (0xc86f, KernelFifo), // HOPPER_CHANNEL_GPFIFO_A
+-    (0xcba2, Sec2(0x26)), // HOPPER_SEC2_WORK_LAUNCH_A, ENG_SEC2
++    (0xcba2, Sec2), // HOPPER_SEC2_WORK_LAUNCH_A, ENG_SEC2
+     (0xc661, Gpu), // HOPPER_USERMODE_A
+     (0xa06c, KernelFifo), // KEPLER_CHANNEL_GROUP_A
+     (0xa080, Gpu), // KEPLER_DEVICE_VGPU
+@@ -767,7 +767,7 @@ static GB207: [(u32, Eng); 160] = [
+     (0x9096, KernelMemorySystem), // GF100_ZBC_CLEAR
+     (0xc076, Sw), // GP100_UVM_SW
+     (0xc86f, KernelFifo), // HOPPER_CHANNEL_GPFIFO_A
+-    (0xcba2, Sec2(0x26)), // HOPPER_SEC2_WORK_LAUNCH_A, ENG_SEC2
++    (0xcba2, Sec2), // HOPPER_SEC2_WORK_LAUNCH_A, ENG_SEC2
+     (0xc661, Gpu), // HOPPER_USERMODE_A
+     (0xa06c, KernelFifo), // KEPLER_CHANNEL_GROUP_A
+     (0xa080, Gpu), // KEPLER_DEVICE_VGPU

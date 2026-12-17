@@ -58,8 +58,12 @@ _: {
         ''
         + lib.optionalString config.hardware.nvidia.powerManagement.finegrained ''
           ACTION=="add|bind", SUBSYSTEM=="pci", DRIVERS=="nvidia", ATTR{vendor}=="0x10de", ATTR{class}=="0x03[0-9]*", TEST=="power/control", ATTR{power/control}="auto"
-          SUBSYSTEM=="drm", KERNEL=="renderD*", KERNELS=="0000:00:02.0", SYMLINK+="igpu-render"
         ''
+        +
+          lib.optionalString (config.hardware.nvidia.powerManagement.finegrained || config.my.nvdriver.enable)
+            ''
+              SUBSYSTEM=="drm", KERNEL=="renderD*", KERNELS=="0000:00:02.0", SYMLINK+="igpu-render"
+            ''
         + lib.optionalString tl.enable ''
           ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl:0", ATTR{constraint_0_power_limit_uw}="${pl1Uw}"
           ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl-mmio:0", ATTR{constraint_0_power_limit_uw}="${pl1Uw}"
@@ -71,7 +75,8 @@ _: {
       environment = {
         # Temporary fix #20: KWin nie trzyma kontekstu na dGPU.
         sessionVariables.KWIN_RENDER_NODES = lib.mkIf (
-          config.hardware.nvidia.powerManagement.finegrained && cfg.kwinIgpuRenderOnly
+          (config.hardware.nvidia.powerManagement.finegrained || config.my.nvdriver.enable)
+          && cfg.kwinIgpuRenderOnly
         ) "/dev/igpu-render";
 
         # Nadpisuje nvidia-offload z nixpkgs o NODEVICE_SELECT=1 i filtr ICD (bez mieszania z Mesą).
