@@ -13,7 +13,7 @@
       cfg = config.my.ai;
       user = config.my.host.defaultUser;
       inherit (pkgs.stdenv.hostPlatform) system;
-      brulionPkg = inputs.brulion.packages.${system}.default;
+      brulionCliPkg = inputs.brulion.packages.${system}.brulion-cli;
       primeDir = "${config.users.users.${user}.home}/.prime";
       geminiDir = "${config.users.users.${user}.home}/.gemini";
 
@@ -100,8 +100,8 @@
           path = ../skills/wait-for-device;
         };
         brulion = {
-          source = "${brulionPkg}/share/brulion/agent-skills/brulion";
-          packages = [ brulionPkg ];
+          source = "${brulionCliPkg}/share/brulion/agent-skills/brulion";
+          packages = [ brulionCliPkg ];
         };
         ub-mode.source = "${inputs.ub-mode}";
         web-design-guidelines.source = builtins.path {

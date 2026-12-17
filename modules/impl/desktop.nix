@@ -65,6 +65,13 @@
         hwdec = "auto-safe";
       };
 
+      # Temporary fix #22: wyścig między poll_exit() a wątkami odczytu stdout/stderr w code_pty.rs.
+      brulionPackage = inputs.brulion.packages.${system}.default.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [
+          ./_brulion-patches/code-pty-drain-before-exit.patch
+        ];
+      });
+
       # Temporary fix #4: ogranicza Zed do ICD Intela, żeby vkCreateInstance nie budził dGPU.
       zed =
         if prime.offload.enable && prime.intelBusId != "" then
@@ -192,6 +199,7 @@
           };
           brulion = {
             enable = true;
+            package = brulionPackage;
             autostart = true;
           };
           appimage = {
