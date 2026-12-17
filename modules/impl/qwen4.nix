@@ -134,6 +134,11 @@ _: {
                 "char-nvidiactl"
                 "char-nvidia-caps"
                 "char-nvidia-uvm"
+              ]
+              ++ lib.optionals config.my.nvdriver.enable [
+                "/dev/nvidia-rs-rmapi-ctl rw"
+                "/dev/nvidia-rs-rmapi-gpu0 rw"
+                "/dev/nvidia-rs-uvm rw"
               ];
             };
           };
