@@ -28,6 +28,12 @@
               t3codeLaptopRole = "rpi";
             };
             ai.skills = [
+              "babysit-pr"
+              "catch-up"
+              "council"
+              "file-pr"
+              "full-send"
+              "full-stop"
               "manual-qa"
               "nixos-system"
               "todo-orchestrator"
