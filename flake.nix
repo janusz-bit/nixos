@@ -24,6 +24,8 @@
     brulion.inputs.nixpkgs.follows = "nixpkgs";
     claude-plugins-official.url = "github:anthropics/claude-plugins-official";
     claude-plugins-official.flake = false;
+    oppi.url = "github:huggingface/oppi";
+    oppi.flake = false;
     ub-mode.url = "github:unclebob/ub-mode";
     ub-mode.flake = false;
     ui-ux-pro-max.url = "github:nextlevelbuilder/ui-ux-pro-max-skill";

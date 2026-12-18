@@ -49,6 +49,18 @@
         end
       '';
 
+      oppiFish = pkgs.writeTextDir "share/fish/vendor_functions.d/oppi.fish" ''
+        function oppi --description 'oppi z kluczami z agenix'
+        set -l __sec ${lib.escapeShellArg config.age.secrets.ollama-api-key.path}
+        test -r "$__sec"; or begin; echo "oppi: brak dostępu do $__sec" >&2; return 1; end
+        set -lx OLLAMA_API_KEY (command cat "$__sec")
+        set -l __sec ${lib.escapeShellArg config.age.secrets.openrouter-api-key.path}
+        test -r "$__sec"; or begin; echo "oppi: brak dostępu do $__sec" >&2; return 1; end
+        set -lx OPENROUTER_API_KEY (command cat "$__sec")
+        command oppi $argv
+        end
+      '';
+
       opencode2Fish = pkgs.writeTextDir "share/fish/vendor_functions.d/opencode2.fish" ''
         function opencode2 --description 'opencode2 z kluczami z agenix'
         set -l __sec ${lib.escapeShellArg config.age.secrets.llmgateway-api-key-shared.path}
@@ -153,6 +165,7 @@
             inputs.agenix.packages.${system}.default
             primeAgentFish
             piFish
+            oppiFish
             opencode2Fish
           ];
       };

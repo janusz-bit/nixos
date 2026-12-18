@@ -642,6 +642,22 @@
         "type": "github"
       }
     },
+    "oppi": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796023680,
+        "narHash": "sha256-FGX5nLy27MrVAvpOLJXbcX3CK3tfL6mPTGyH7Xr6f5w=",
+        "owner": "huggingface",
+        "repo": "oppi",
+        "rev": "0448f034eb893195c502671191decb8e27c9215f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "huggingface",
+        "repo": "oppi",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "agenix": "agenix",
@@ -658,6 +674,7 @@
         "nixos-hardware": "nixos-hardware",
         "nixos-raspberrypi": "nixos-raspberrypi",
         "nixpkgs": "nixpkgs_6",
+        "oppi": "oppi",
         "rust-overlay": "rust-overlay_2",
         "ub-mode": "ub-mode",
         "ui-ux-pro-max": "ui-ux-pro-max",

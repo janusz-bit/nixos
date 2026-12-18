@@ -95,6 +95,16 @@
       };
       sdkRoot = "${android.androidsdk}/libexec/android-sdk";
       piDir = "${home}/.pi";
+      oppiExtension = builtins.path {
+        name = "oppi.ts";
+        path = "${inputs.oppi}/extension/oppi.ts";
+      };
+      oppi = pkgs.writeShellApplication {
+        name = "oppi";
+        text = ''
+          exec ${lib.getExe pkgs.pi-coding-agent} --extension ${lib.escapeShellArg "${oppiExtension}"} "$@"
+        '';
+      };
     in
     {
       imports = [ inputs.brulion.nixosModules.default ];
@@ -256,6 +266,7 @@
             "xdg/kcminputrc".text = "[Keyboard]\nNumLock=0\n";
             "mpv/mpv.conf".source = mpvConf;
             "wallpapers/CapturedMotion".source = capturedMotionDir;
+            "pi/oppi.ts".source = oppiExtension;
           };
           systemPackages =
             (with pkgs; [
@@ -287,6 +298,7 @@
               hdrToggleShortcut
               wallpaperProfileLinks
               zed
+              oppi
               inputs.llm-agents.packages.${system}.antigravity-cli
               inputs.llm-agents.packages.${system}.opencode2
               inputs.llm-agents.packages.${system}.t3code-desktop

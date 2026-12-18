@@ -102,3 +102,8 @@ user decides something new, add a line here in the same commit.
   security, `claude-fable-5-2` strictly for UI/UX/prototypes/copy, `claude-sonnet-5-5` and
   `gemini-4-carbon` for bulk implementation/tests, `gemini-4-hydrogen`/lightweight tiers for quick
   triage), cross-family review (`Generator != Reviewer`), and quota-exhaustion fallbacks.
+- **Separate `oppi` wrapper instead of a global Pi extension on host `nixos`** (2026-12-18): pinned
+  `github:huggingface/oppi` (`flake = false`), exposed `/etc/pi/oppi.ts`, added an `oppi` CLI
+  wrapper (`pi --extension`) in `modules/impl/desktop.nix`, and added a per-process agenix fish
+  wrapper in `modules/impl/base.nix`. Keeps vanilla `pi` unchanged with its interactive prompt and
+  `/etc/pi/skills`, since `oppi.ts` replaces Pi's system prompt and tools.
