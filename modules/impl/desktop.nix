@@ -273,6 +273,7 @@
               # Przeglądarki i aplikacje użytkowe
               helium
               ungoogled-chromium
+              tor-browser
               vesktop
               waywallen
               waywallen-kde-plugin

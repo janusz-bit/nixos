@@ -44,6 +44,8 @@ user decides something new, add a line here in the same commit.
 
 ## Stays
 
+- **Tor Browser** (removed as unused on 2026-12-09, added back on 2026-12-19 at the user's
+  request): `tor-browser` in the desktop browser list on host `nixos`.
 - **The tailnet:** every device reaches every device (ACL, 2026-11-06); RPi services listen on
   localhost and are published to the tailnet through `customBot.tailscaleServe`.
 - **T3 Code** on the laptop, and on the RPi behind Tailscale Serve (after several rounds of adding
