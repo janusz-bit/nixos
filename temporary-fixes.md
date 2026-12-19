@@ -208,6 +208,31 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `nix build --no-link .#nixosConfigurations.nixos.config.programs.brulion.package`
   musi przejść.
 
+### 23. Proton-CachyOS — niepoprawna wartość `=latest` w `DXVK_NVAPI_DRS_SETTINGS`
+
+- **Od:** 2026-12-19.
+- **Plik:** `modules/impl/gaming.nix` (`dlssDrsEnv` w `GAMEMODERUNEXEC`).
+- **Objaw:** przy `PROTON_ENABLE_NGX_UPDATER=1` Proton-CachyOS (`11.0.20261204`)
+  pobiera i podmienia DLL na DLSS 4.5 (`310.9.16.0`), ale override presetu
+  renderowania (Transformer K/L/M) jest po cichu odrzucany przez `dxvk-nvapi`.
+- **Przyczyna:** skrypt `proton` w `CachyOS/proton-cachyos`
+  (`cachyos-11.0-20261204-slr`, linie 2446–2454) wywołuje
+  `env.setdefault('DXVK_NVAPI_DRS_SETTINGS', ...)` z wartościami
+  `ngx_dlss_{sr,rr,fg}_override_render_preset_selection=latest`, natomiast
+  dołączone `jp7677/dxvk-nvapi` (`4fc25a58`, `src/util/util_drs.h`) rozpoznaje
+  wyłącznie `render_preset_latest` (nie samo `latest`) i pomija wpis w
+  `parsedrsdwordvalue()`.
+- **Obejście:** ustawienie kompletnego `DXVK_NVAPI_DRS_SETTINGS` z
+  `render_preset_latest` w `GAMEMODERUNEXEC` (gdy NVIDIA jest włączona), dzięki
+  czemu `proton` nie nadpisuje zmiennej przez `setdefault`, a osobne zmienne
+  `DXVK_NVAPI_DRS_*` per gra (np. `rdr2run`) nadal mają pierwszeństwo w
+  `enrichwithenv()`.
+- **Kiedy usunąć:** gdy `proton-cachyos` poprawi wartość w `proton` na
+  `render_preset_latest` (albo `dxvk-nvapi` zacznie akceptować `latest`).
+  Sprawdzenie: `grep 'render_preset_selection='` w skrypcie `proton` aktualnego
+  `proton-cachyos-bin_x86_64_v3` pokazuje `render_preset_latest` — wtedy usunąć
+  `dlssDrsEnv` z `modules/impl/gaming.nix`.
+
 ## Zamknięte
 
 - **`llama-cpp-prism` — obejścia testów forka PrismML (wpis 9)** — zamknięte

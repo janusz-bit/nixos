@@ -1,6 +1,6 @@
 # Gry na stacji roboczej (implementacja; opcja: my.gaming.enable w modules/impl/options.nix):
 # Steam z Proton-CachyOS (x86-64-v3), GameMode z przełączaniem profilu zasilania
-# i zmiennymi NVIDIA PRIME/Proton, wrapper dbdrun oraz The Dark Mod.
+# i zmiennymi NVIDIA PRIME/Proton, wrappery dbdrun i rdr2run oraz The Dark Mod.
 { inputs, ... }:
 {
   flake.modules.nixos.gaming =
@@ -37,11 +37,27 @@
       primeEnv = lib.optionals config.hardware.nvidia.prime.offload.enable (
         lib.splitString " " "__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia NODEVICE_SELECT=1 VK_LOADER_DRIVERS_SELECT=nvidia_icd.json"
       );
+      # Temporary fix #23: Proton-CachyOS (11.0.20261204) wpisuje w DXVK_NVAPI_DRS_SETTINGS
+      # `=latest`, ale dxvk-nvapi wymaga `=render_preset_latest` (inaczej po cichu odrzuca preset).
+      # Osobne zmienne DXVK_NVAPI_DRS_* per gra dalej nadpisują ten zestaw.
+      dlssDrsEnv = lib.optional nvidiaOn (
+        "DXVK_NVAPI_DRS_SETTINGS="
+        + lib.concatStringsSep "," [
+          "sl_dlss_override=on"
+          "ngx_dlss_sr_override=on"
+          "ngx_dlss_rr_override=on"
+          "ngx_dlss_fg_override=on"
+          "ngx_dlss_sr_override_render_preset_selection=render_preset_latest"
+          "ngx_dlss_rr_override_render_preset_selection=render_preset_latest"
+          "ngx_dlss_fg_override_render_preset_selection=render_preset_latest"
+        ]
+      );
       # Bez globalnego PROTON_ENABLE_WAYLAND=1: na PRIME (RTX 5060 -> Intel iGPU)
       # winewayland.drv dokłada narzut prezentacji (~1-1.5 ms/kl.); opt-in per gra.
       protonEnv =
         lib.splitString " " "PROTON_ENABLE_NGX_UPDATER=1 PROTON_DLSS_UPGRADE=1 PROTON_XESS_UPGRADE=1"
-        ++ [ (if nvidiaOn then "PROTON_FSR4_UPGRADE=0" else "PROTON_FSR4_UPGRADE=1") ];
+        ++ [ (if nvidiaOn then "PROTON_FSR4_UPGRADE=0" else "PROTON_FSR4_UPGRADE=1") ]
+        ++ dlssDrsEnv;
 
       # Dead by Daylight (Launch Options: `dbdrun %command%`; A/B z DX12: `DBD_DX12=1 dbdrun %command%`).
       # Domyślnie -dx11 (DXVK 3.1.1 + dxvk-low-latency z VK_NV_low_latency2, bez Xid 109);
@@ -59,6 +75,26 @@
           fi
           export PROTON_DXVK_LOWLATENCY="''${PROTON_DXVK_LOWLATENCY:-1}"
           exec ${lib.getExe' pkgs.gamemode "gamemoderun"} "$@" -dx11
+        '';
+      };
+
+      # Red Dead Redemption 2 (Launch Options: `rdr2run %command%`;
+      # preset: `RDR2_DLSS_PRESET=render_preset_m rdr2run %command%`;
+      # własna skala np. Ultra Quality 77%: `RDR2_DLSS_SCALE=77 rdr2run %command%`;
+      # weryfikacja HUD-em NGX: `PROTON_DLSS_INDICATOR=1 rdr2run %command%`).
+      # W grze włącz NVIDIA DLSS (np. Jakość) i ustaw Ostrość DLSS na 0.
+      rdr2run = pkgs.writeShellApplication {
+        name = "rdr2run";
+        text = ''
+          export DXVK_NVAPI_DRS_NGX_DLSS_SR_OVERRIDE=on
+          export DXVK_NVAPI_DRS_NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION="''${RDR2_DLSS_PRESET:-render_preset_latest}"
+          if [ -n "''${RDR2_DLSS_SCALE:-}" ]; then
+            export DXVK_NVAPI_DRS_NGX_DLSS_SR_MODE=custom
+            export DXVK_NVAPI_DRS_NGX_DLSS_SR_OVERRIDE_SCALING_RATIO="$RDR2_DLSS_SCALE"
+          else
+            export DXVK_NVAPI_DRS_NGX_DLSS_SR_MODE="''${RDR2_DLSS_MODE:-dlaa}"
+          fi
+          exec ${lib.getExe' pkgs.gamemode "gamemoderun"} "$@"
         '';
       };
 
@@ -120,6 +156,7 @@
             systemPackages = [
               pkgs.low-latency-layer
               dbdrun
+              rdr2run
               pkgs.thedarkmod
               tdmDesktop
             ];

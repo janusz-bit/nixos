@@ -113,3 +113,10 @@ user decides something new, add a line here in the same commit.
   wrapper (`pi --extension`) in `modules/impl/desktop.nix`, and added a per-process agenix fish
   wrapper in `modules/impl/base.nix`. Keeps vanilla `pi` unchanged with its interactive prompt and
   `/etc/pi/skills`, since `oppi.ts` replaces Pi's system prompt and tools.
+- **Red Dead Redemption 2 DLAA wrapper (`rdr2run`) and `render_preset_latest` DRS fix** (2026-12-19):
+  uses NVIDIA driver/NGX DRS overrides through `dxvk-nvapi` (`NGX_DLSS_SR_MODE=dlaa`, optional
+  `RDR2_DLSS_SCALE` for custom scaling ratios like Ultra Quality, and
+  `NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION=render_preset_latest`) instead of file-modifying
+  wrappers like DLSSTweaks, keeping Rockstar Games Launcher files untouched; also fixes
+  Proton-CachyOS `11.0.20261204`'s invalid `=latest` DRS preset string globally in
+  `GAMEMODERUNEXEC` (`temporary-fixes.md` #23).
