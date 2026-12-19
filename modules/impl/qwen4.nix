@@ -17,13 +17,13 @@ _: {
       modelName = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
 
       artifact = pkgs.fetchurl {
-        url = "https://huggingface.co/WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-v3/resolve/fe397664f3117eb6dba881b054ac472056960390/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-ninfer-v3.ninfer";
+        url = "https://huggingface.co/WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-all/resolve/a34345d6b71be05c9b6c3bb4223578e841b548c8/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-ninfer-v3.ninfer";
         sha256 = "bbcb5eb33261278e528545b193057efe8d8e542eda5c921015bea70895c9176a";
       };
       # BF16 n-gram table (38.15 GiB, czytana z dysku bez zużycia VRAM/RAM):
       # ISTA-DASLab kalibrował GSQ-RCO na BF16 i odradza 4-bitowe tablice.
       ngramTable = pkgs.fetchurl {
-        url = "https://huggingface.co/WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3/resolve/92204f96be61cf515011bebe002f70685f4e0f5c/Qwen4-35B-A3B-ngram-table-BF16-ninfer-v3.ninfer";
+        url = "https://huggingface.co/WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-all/resolve/f11ba7adcab2d13907ca6d264c7428484bf76ff3/Qwen4-35B-A3B-ngram-table-BF16-ninfer-v3.ninfer";
         sha256 = "2dae82829102881527d4f8401146638d121c784cdbd622dd7661d9a6ae3d5c7b";
       };
       qwenConfig = pkgs.fetchurl {
@@ -122,7 +122,7 @@ _: {
                   "--loop-adapter"
                   "${loopAdapterDir}/${loopAdapterName}.ninfer"
                 ]
-                ++ lib.splitString " " "--host 127.0.0.1 --port ${toString backendPort} --model-id qwen4-35b-a3b --max-context 131072 --max-concurrency 1 --expert-residency host --embedding-residency host --kv-dtype int8 --kv-resident 16384 --host-cache-mib 2048 --temperature 0.7"
+                ++ lib.splitString " " "--host 127.0.0.1 --port ${toString backendPort} --model-id qwen4-35b-a3b --max-context 131072 --max-concurrency 1 --expert-residency host --embedding-residency host --kv-dtype rk4v4 --kv-resident 32768 --host-cache-mib 2048 --temperature 0.7"
               );
               ExecStartPost = lib.getExe waitReady;
               TimeoutStartSec = "15min";
