@@ -37,8 +37,10 @@
       primeEnv = lib.optionals config.hardware.nvidia.prime.offload.enable (
         lib.splitString " " "__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia NODEVICE_SELECT=1 VK_LOADER_DRIVERS_SELECT=nvidia_icd.json"
       );
+      # Bez globalnego PROTON_ENABLE_WAYLAND=1: na PRIME (RTX 5060 -> Intel iGPU)
+      # winewayland.drv dokłada narzut prezentacji (~1-1.5 ms/kl.); opt-in per gra.
       protonEnv =
-        lib.splitString " " "PROTON_ENABLE_WAYLAND=1 PROTON_ENABLE_NGX_UPDATER=1 PROTON_DLSS_UPGRADE=1 PROTON_XESS_UPGRADE=1"
+        lib.splitString " " "PROTON_ENABLE_NGX_UPDATER=1 PROTON_DLSS_UPGRADE=1 PROTON_XESS_UPGRADE=1"
         ++ [ (if nvidiaOn then "PROTON_FSR4_UPGRADE=0" else "PROTON_FSR4_UPGRADE=1") ];
 
       # Dead by Daylight (Launch Options: `dbdrun %command%`; A/B z DX12: `DBD_DX12=1 dbdrun %command%`).
