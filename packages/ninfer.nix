@@ -7,17 +7,17 @@ let
 in
 assert lib.assertMsg
   (
-    cudaPackages.cudaAtLeast "13.0"
+    cudaPackages.cudaAtLeast "13.1"
     && !(lib.elem cudaPackages.cudaMajorMinorPatchVersion [
       "13.2.0"
       "13.2.1"
     ])
   )
-  "ninfer: CUDA ${cudaPackages.cudaMajorMinorPatchVersion} źle kompiluje kernele IQ3_S dla sm_120a (wymagane >= 13.0 poza 13.2.0-13.2.1).";
+  "ninfer: CUDA ${cudaPackages.cudaMajorMinorPatchVersion} źle kompiluje kernele dla sm_120a (wymagane >= 13.1 poza 13.2.0-13.2.1).";
 
 cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
   pname = "ninfer";
-  version = "2026-12-10.3";
+  version = "2026-12-19.2";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -26,7 +26,7 @@ cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
     owner = "iamwavecut";
     repo = "ninfer-all";
     tag = finalAttrs.version;
-    hash = "sha256-rkENYkuVhcEj0nvpVxX9nSJzO87bVaTyg7/EMDM2KKU=";
+    hash = "sha256-wsQm+CUeoHDP5xbilptMg6/BG+m95jIYLDOKNaN+sE0=";
   };
 
   mediaSources = pkgs.linkFarm "ninfer-media-sources" [

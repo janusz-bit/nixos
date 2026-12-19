@@ -52,13 +52,20 @@ user decides something new, add a line here in the same commit.
   and removing it, 2026-11-02 to 2026-11-05).
 - **Snapper:** one daily and one weekly snapshot of `/` and `/home` (2026-12-04).
 - **Local models:** Qwen4-35B-A3B in the `GSQ-RCO IQ3_XXS Uncensored` quantization
-  (`WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-v3`, `alesha-pro` refusal directions
+  (`WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-all`, `alesha-pro` refusal directions
   merged into 39 attention/GDN output matrices) with the BF16 n-gram table (on disk, replacing
   `IQ4_NL` which ISTA-DASLab warns against for GSQ-RCO), the v2.2 zero-LoRA loop adapter (T=3,
-  LoopCD off), `int8` KV (`--kv-resident 16384`), `--embedding-residency host`, single
-  `--temperature 0.7`, served on demand (2026-12-06; v2.2 loop added 2026-12-07; tuned 2026-12-08;
-  BF16 n-gram table and NInfer `2026-12-10.3`, 2026-12-10; switched from stock `IQ3_S` to
-  `IQ3_XXS Uncensored` for red-teaming/uncensored use, 2026-12-12).
+  LoopCD off), `rk4v4` KV (`--kv-resident 32768`, doubling GPU-resident context over `int8` at
+  16K in the same VRAM budget while keeping streamed KV compatibility — sealed `sk*` formats reject
+  `--kv-resident` and 2-bit `sk4v2`/`sk2v2` shift Qwen4 refusal behavior), `--embedding-residency
+  host`, automatic MTP + context lookup (keeping automatic OOM fallback on 8 GB VRAM instead of
+  forcing `--spec dflash2`), single `--temperature 0.7`, served on demand (2026-12-06; v2.2 loop
+  added 2026-12-07; tuned 2026-12-08; BF16 n-gram table and NInfer `2026-12-10.3`, 2026-12-10;
+  switched from stock `IQ3_S` to `IQ3_XXS Uncensored` for red-teaming/uncensored use, 2026-12-12;
+  bumped NInfer to `2026-12-19.2`, moved to canonical `-NInfer-all` HF URLs and switched KV from
+  `int8`/`16384` to `rk4v4`/`32768`, 2026-12-19). Also evaluated Muse Glimmer 1.5 30B (dense,
+  requires ~10 GB CPU offload on 8 GB VRAM) and Mistral 5 Nano 95B-A7B (57 GiB MXFP4, too large for
+  8 GB VRAM + 32 GiB RAM) on 2026-12-19; Qwen4-35B-A3B stays the local default.
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
 - **Dead by Daylight wrapper (`dbdrun`) and GameMode hybrid tuning** (2026-12-12):
   default `-dx11` with `PROTON_DXVK_LOWLATENCY=1` (`dxvk-low-latency` 3.1.1-2,
