@@ -97,12 +97,17 @@ user decides something new, add a line here in the same commit.
   `nixos` and `raspberry-pi-4`, tailored for solo repos with and without CI (`brulion`, `nixos`),
   linked laptop/RPi T3 Code workflows, and active providers (`claudeAgent` + `antigravity` without
   assuming disabled `codex`/GPT Sol or review bots).
-- **Role-based `model-routing` skill in `modules/skills/`** (2026-12-17): added `model-routing` on
-  both `nixos` and `raspberry-pi-4` to encode the fixed task-to-model matrix (`claude-opus-5-5` for
-  architecture/specs/hard Rust & crypto, `gemini-4-neon` for orchestration/large-context/defensive
-  security, `claude-fable-5-2` strictly for UI/UX/prototypes/copy, `claude-sonnet-5-5` and
-  `gemini-4-carbon` for bulk implementation/tests, `gemini-4-hydrogen`/lightweight tiers for quick
-  triage), cross-family review (`Generator != Reviewer`), and quota-exhaustion fallbacks.
+- **Role-based `model-routing` skill in `modules/skills/`** (2026-12-17; updated 2026-12-20):
+  added `model-routing` on both `nixos` and `raspberry-pi-4` to encode evidence-backed model
+  strengths, the task-to-model matrix (`claude-fable-5-2` for high-stakes UI/UX design/prototypes
+  and hardest architectural/research escalations; `claude-opus-5-5` for daily-driver architecture,
+  specs, hard Rust/crypto/concurrency and polished UI code; `gemini-4-carbon` selectively for deep
+  cybersecurity/CWE audits, formal proofs and stubborn deadlocks; `gemini-4-neon` for orchestration,
+  1M-context repo audits and multi-file refactors; `claude-sonnet-5-5` and `gemini-helium` —
+  replacing `gemini-4-hydrogen` — for bulk/scoped implementation, CLI/CI fixes, webdev, parallel
+  workers, tests and triage; `pi` local `qwen4` / `kimi-k3:cloud` for private, offline, uncensored
+  or zero-quota fallback), cross-family review (`Generator != Reviewer`), and quota-exhaustion
+  fallbacks.
 - **Separate `oppi` wrapper instead of a global Pi extension on host `nixos`** (2026-12-18): pinned
   `github:huggingface/oppi` (`flake = false`), exposed `/etc/pi/oppi.ts`, added an `oppi` CLI
   wrapper (`pi --extension`) in `modules/impl/desktop.nix`, and added a per-process agenix fish
