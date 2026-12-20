@@ -45,6 +45,10 @@ user decides something new, add a line here in the same commit.
   activating `winewayland.drv` globally on NVIDIA PRIME offload (RTX 5060 -> Intel iGPU / KWin)
   added ~1–1.9 ms/frame presentation overhead in native Vulkan RDR2 (~8–13% FPS loss vs XWayland);
   XWayland stays the default under `gamemoderun`, with `PROTON_ENABLE_WAYLAND=1` opt-in per game.
+- **Experimental `nvdriver` (`nvidia_rs`) boot-menu specialisation on host `nixos`** (added 2026-12-17,
+  removed 2026-12-20): removed `modules/impl/nvdriver.nix` (`my.nvdriver.enable`),
+  `modules/impl/_nvdriver-patches/`, specialisation `nvdriver` in Limine, and the root `rust-overlay`
+  flake input; stock `nvidia-open` 620.85.02 stays the driver.
 
 ## Stays
 
@@ -93,15 +97,6 @@ user decides something new, add a line here in the same commit.
   `nixos` and `raspberry-pi-4`, tailored for solo repos with and without CI (`brulion`, `nixos`),
   linked laptop/RPi T3 Code workflows, and active providers (`claudeAgent` + `antigravity` without
   assuming disabled `codex`/GPT Sol or review bots).
-- **Experimental `nvdriver` (`nvidia_rs`) boot-menu specialisation on host `nixos`** (2026-12-17):
-  added `modules/impl/nvdriver.nix` (`my.nvdriver.enable`) and specialisation `nvdriver` in Limine
-  next to `stock` and `quiet`, keeping stock `nvidia-open` 620.85.02 as the base default. Replaces
-  only the kernel modules (`nvidia_rs`, `nvidia_rs_modeset`, `nvidia_rs_drm`, `nvidia_rs_peermem`)
-  on the native R620 (`620.85.02`) GSP-RM path (extracting GB202 `bootloader`/`fmc` ucode from the
-  stock `620.85.02` installer and building with pinned Rust `1.100.0` + `x86_64-unknown-none` via
-  `rust-overlay`), with pinned upstream PR patches for Blackwell GB206/R620/Vulkan/PRIME
-  (`temporary-fixes.md` #21); skips PR `#1023` (RTD3, semantic BAR1-revoke conflict with `#1210`
-  and no post-use idle suspend yet) and PR `#1551` (refactored Xid/registry/UVM drift on `master`).
 - **Role-based `model-routing` skill in `modules/skills/`** (2026-12-17): added `model-routing` on
   both `nixos` and `raspberry-pi-4` to encode the fixed task-to-model matrix (`claude-opus-5-5` for
   architecture/specs/hard Rust & crypto, `gemini-4-neon` for orchestration/large-context/defensive

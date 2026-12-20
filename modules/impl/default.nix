@@ -14,7 +14,6 @@
         self.modules.nixos.ai
         self.modules.nixos.desktop
         self.modules.nixos.gaming
-        self.modules.nixos.nvdriver
         self.modules.nixos.qwen4
         self.modules.nixos.qwen4-basalt
         self.modules.nixos.rpi

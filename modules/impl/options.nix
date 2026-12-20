@@ -103,7 +103,6 @@ _: {
 
         desktop.enable = mkEnableOption "stacja robocza";
         gaming.enable = mkEnableOption "gry (Steam, GameMode, The Dark Mod)";
-        nvdriver.enable = mkEnableOption "otwarty sterownik jądra NVIDIA w Rust (nvdriver / nvidia_rs)";
         qwen4.enable = mkEnableOption "serwer NInfer Looped Qwen4-35B-A3B na żądanie";
         qwen4Basalt.enable = mkEnableOption "serwer Basalt Qwen4-35B-A3B Abliterated NVFP4 na żądanie";
         rpi.enable = mkEnableOption "usługi serwera Raspberry Pi 4";

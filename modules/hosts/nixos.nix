@@ -1,6 +1,6 @@
 # Host nixos: laptop Lenovo LOQ 15IRX10 (i5-13450HX + RTX 5060, PRIME offload).
 # Tu: wybór opcji my.*, tożsamość, dysk (disko + Snapper), rozruch (Limine +
-# Secure Boot) i specjalizacje (stock, quiet, nvdriver).
+# Secure Boot) i specjalizacje (stock, quiet).
 { inputs, self, ... }:
 {
   flake.nixosConfigurations = {
@@ -224,9 +224,6 @@
                 tccOffsetCelsius = 10;
                 gpuMaxClockMhz = 2300;
               };
-
-              # Eksperymentalny otwarty sterownik jądra w Rust (nvdriver / nvidia_rs, R620 + patche GB206/Vulkan/PRIME).
-              nvdriver.configuration.my.nvdriver.enable = true;
             };
           }
         )
