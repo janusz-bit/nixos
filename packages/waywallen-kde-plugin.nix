@@ -2,11 +2,11 @@
 { lib, pkgs }:
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "waywallen-kde-plugin";
-  version = "0.4.9";
+  version = "0.4.10";
 
   src = pkgs.fetchurl {
     url = "https://github.com/waywallen/waywallen-display/releases/download/v${finalAttrs.version}/waywallen-kde-${finalAttrs.version}-x86_64.zip";
-    hash = "sha256-Epy6SMrod03zB8Uh2lhi4UMPTDxxDgoACRIsu8/OYEk=";
+    hash = "sha256-3pUQ+z1mnIXKOR39VU8M+tPqU/X/MtN0hb64JyE50N8=";
   };
 
   dontConfigure = true;
