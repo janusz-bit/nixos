@@ -1,11 +1,14 @@
 # Strata (Niko1221/Strata): silnik inferencji dużych modeli MoE na zwykłym GPU.
-# `flake-update` podbija version/src; tagi silników (engineTag/q4LiteTag) podbija się ręcznie.
+# `flake-update` podbija version/src; wersje silników (*Release/*Version, bez prefiksu `v`,
+# żeby `nix-update` nie nadpisywał ich przy podmianie tagu `v${version}`) podbija się ręcznie.
 { lib, pkgs }:
 let
-  engineTag = "v0.2.25";
-  engineVersion = "0.1.73";
-  q4LiteTag = "v0.2.35";
-  q4LiteVersion = "0.1.75.1";
+  engineRelease = "0.2.34";
+  engineVersion = "0.1.84";
+  inklingRelease = "0.2.33";
+  inklingVersion = "0.1.83";
+  q4LiteRelease = "0.2.34";
+  q4LiteVersion = "0.1.84";
 
   python = pkgs.python3.withPackages (
     ps: with ps; [
@@ -62,16 +65,16 @@ pkgs.stdenv.mkDerivation (finalAttrs: {
   };
 
   engine = pkgs.fetchurl {
-    url = "https://github.com/Niko1221/Strata/releases/download/${engineTag}/strata-engine-${engineVersion}-linux-x86_64-cuda-cuda13.tar.gz";
-    hash = "sha256-yya3Sk5isPgg5gDj2tDTDTO7afjeDyrTkW+ciCzuQaI=";
+    url = "https://github.com/Niko1221/Strata/releases/download/v${engineRelease}/strata-engine-${engineVersion}-linux-x86_64-cuda-cuda13.tar.gz";
+    hash = "sha256-eVmW/w1PiYuYeH9keW8YnXyoaCh0RKK1Z4dW2lTB7ig=";
   };
   inkling = pkgs.fetchurl {
-    url = "https://github.com/Niko1221/Strata/releases/download/${engineTag}/strata-inkling-${engineVersion}-linux-x86_64-cuda-cuda13.tar.gz";
-    hash = "sha256-gK2ixbYWBrLi1lUYG06rraFbY+OJiehA7NWbomoRB/Q=";
+    url = "https://github.com/Niko1221/Strata/releases/download/v${inklingRelease}/strata-inkling-${inklingVersion}-linux-x86_64-cuda-cuda13.tar.gz";
+    hash = "sha256-0hIq9xksIbxZZg8lgvhL+wIy3KE7IvXRkQNmHojlTjo=";
   };
   q4Lite = pkgs.fetchurl {
-    url = "https://github.com/Niko1221/Strata/releases/download/${q4LiteTag}/strata-q4-lite-${q4LiteVersion}-linux-x86_64-cuda-cuda13.tar.gz";
-    hash = "sha256-Yf1/FZbzZmX2FM5zxRqfEyGs9Z4s2Wjl4ewD6cI6dxk=";
+    url = "https://github.com/Niko1221/Strata/releases/download/v${q4LiteRelease}/strata-q4-lite-${q4LiteVersion}-linux-x86_64-cuda-cuda13.tar.gz";
+    hash = "sha256-OvFE721Y8ailen9KSm9gBxaFgVhxVwCmHjLn3b8pMWM=";
   };
 
   nativeBuildInputs = with pkgs; [
@@ -124,7 +127,7 @@ pkgs.stdenv.mkDerivation (finalAttrs: {
       mv "$TMPDIR/engine-component.json" "$dir/engine-component.json"
     }
     installEngine "$app/components/engine" ${engineVersion} ${finalAttrs.engine}
-    installEngine "$app/components/shapes/inkling2/engine" ${engineVersion} ${finalAttrs.inkling}
+    installEngine "$app/components/shapes/inkling2/engine" ${inklingVersion} ${finalAttrs.inkling}
     installEngine "$app/components/shapes/q4_lite/engine" ${q4LiteVersion} ${finalAttrs.q4Lite}
 
     install -Dm755 ${lib.getExe wrapper} $out/bin/strata
