@@ -184,30 +184,6 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   im łatki z `_nvdriver-patches/` przy podbijaniu `nvdriverRev` po zmergowaniu
   danych PR-ów do `nvdriver/nvdriver` `master`.
 
-### 22. Brulion (`code_pty.rs`) — wyścig między `poll_exit()` a wątkami odczytu `stdout`/`stderr`
-
-- **Od:** 2026-12-17.
-- **Plik:** `modules/impl/desktop.nix` (`programs.brulion.package`),
-  `modules/impl/_brulion-patches/code-pty-drain-before-exit.patch`.
-- **Objaw:** budowa `brulion-tauri-0.50.3` potrafi losowo paść w `checkPhase`
-  na teście `code_pty::tests::non_zero_and_zero_exits_are_reported_with_polish_output_intact`:
-  `Polish output lost (uses_pty=false)`.
-- **Przyczyna:** PR `janusz-bit/brulion#614` (`3dbf56f090`) dodał `self.poll_exit()`
-  w `PtySessionHandle::info()` i `snapshot()` (oraz wywołuje `handle.info()`
-  w `spawn_session_inner()` jeszcze przed startem wątków czytających
-  `stdout`/`stderr`). Gdy krótka komenda (`printf ...; exit 7`) zakończy się
-  przed opróżnieniem potoku przez wątek czytający, `child.try_wait()` zbiera
-  proces i ustawia `running = false`, zanim `Terminal::feed()` przetworzy wyjście.
-  Dodatkowo `snapshot()` czytał `exit_code` przed `running`.
-- **Obejście:** łatka zlicza otwarte wątki czytające (`pending_readers: AtomicUsize`)
-  i wstrzymuje `poll_exit()` do ich EOF, zapisuje status wyjścia przed
-  wyzerowaniem `self.child` i odczytuje `running` przed `exit_code` w `snapshot()`.
-- **Kiedy usunąć:** po wydaniu `brulion` (gałąź `release`) z poprawką tego wyścigu
-  w `src-tauri/src/code_pty.rs`. Sprawdzenie: usunąć `brulionPackage` z
-  `modules/impl/desktop.nix` i katalog `_brulion-patches/`, po czym
-  `nix build --no-link .#nixosConfigurations.nixos.config.programs.brulion.package`
-  musi przejść.
-
 ### 23. Proton-CachyOS — niepoprawna wartość `=latest` w `DXVK_NVAPI_DRS_SETTINGS`
 
 - **Od:** 2026-12-19.
@@ -234,6 +210,16 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `dlssDrsEnv` z `modules/impl/gaming.nix`.
 
 ## Zamknięte
+
+- **Brulion (`code_pty.rs`) — wyścig między `poll_exit()` a wątkami odczytu
+  `stdout`/`stderr` (wpis 22)** — zamknięte 2026-12-20. Przypięty `brulion`
+  0.52.0 (`0dd30857`) zawiera już upstreamową poprawkę w
+  `src-tauri/src/code_pty.rs` (`pending_readers`, `child_exited`,
+  `sync_running()`, zapis statusu przed wyzerowaniem `self.child` i odczyt
+  `running` przed `exit_code`), więc lokalna łatka przestała się nakładać
+  (wszystkie 9 hunków odrzucone jako już zastosowane). Usunięto
+  `brulionPackage` z `modules/impl/desktop.nix` i katalog
+  `modules/impl/_brulion-patches/`.
 
 - **`llama-cpp-prism` — obejścia testów forka PrismML (wpis 9)** — zamknięte
   2026-12-09. Pakiet usunięty razem z wycofanymi modelami Bonsai (zastąpił je
