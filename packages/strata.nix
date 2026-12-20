@@ -4,7 +4,7 @@
 let
   engineTag = "v0.2.25";
   engineVersion = "0.1.73";
-  q4LiteTag = "v0.2.29";
+  q4LiteTag = "v0.2.35";
   q4LiteVersion = "0.1.75.1";
 
   python = pkgs.python3.withPackages (
@@ -52,13 +52,13 @@ let
 in
 pkgs.stdenv.mkDerivation (finalAttrs: {
   pname = "strata";
-  version = "0.2.29";
+  version = "0.2.35";
 
   src = pkgs.fetchFromGitHub {
     owner = "Niko1221";
     repo = "Strata";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-R6x4TS2vj+8aZYD5hf2Jh5QJ5G9BGKelgNyRwxhM6f0=";
+    hash = "sha256-bp+aKZLT3U07ir1NUPDi9M4LKriXSrNRis7QZAyBzLk=";
   };
 
   engine = pkgs.fetchurl {
