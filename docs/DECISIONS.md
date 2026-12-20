@@ -120,3 +120,13 @@ user decides something new, add a line here in the same commit.
   wrappers like DLSSTweaks, keeping Rockstar Games Launcher files untouched; also fixes
   Proton-CachyOS `11.0.20261204`'s invalid `=latest` DRS preset string globally in
   `GAMEMODERUNEXEC` (`temporary-fixes.md` #23).
+- **Basalt (`jesdga95/basalt`) and separate on-demand Qwen4-35B-A3B Abliterated NVFP4 service (`qwen4-basalt`)**
+  (2026-12-20): packaged prebuilt Linux x64 Blackwell (`sm_120`) release in `packages/basalt.nix`
+  (bundled Python env + `libcublas` 13 + driver RUNPATH + `ffmpeg`) alongside a dedicated
+  socket-activated `qwen4-basalt{,-proxy.socket,-proxy}` service on `127.0.0.1:8088`
+  (`modules/impl/qwen4-basalt.nix`, `SC117/Qwen4-35B-A3B-abliterated-Basalt` `NVFP4`, `--kv int8`,
+  `--max-context 131072` with elastic KV, `--ple-io direct`, `--vision dynamic`, 30 min idle stop)
+  exposed as a separate `basalt-qwen4` provider in Prime Agent, Pi and opencode2. Mutually exclusive
+  with `qwen4.service` (`Conflicts=` + `After=`) so switching between NInfer (Looped v2.2
+  Uncensored + BF16 n-gram) and Basalt (native NVFP4 Abliterated + DFlash 2 + vision) automatically
+  frees the 8 GiB RTX 5060 VRAM.

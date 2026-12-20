@@ -109,6 +109,14 @@ _: {
         services = {
           qwen4 = {
             description = "${modelName} (ninfer-serve)";
+            conflicts = lib.optionals config.my.qwen4Basalt.enable [
+              "qwen4-basalt.service"
+              "qwen4-basalt-proxy.service"
+            ];
+            after = lib.optionals config.my.qwen4Basalt.enable [
+              "qwen4-basalt.service"
+              "qwen4-basalt-proxy.service"
+            ];
             unitConfig.StopWhenUnneeded = true;
             environment.XDG_CACHE_HOME = "/var/cache/qwen4";
             serviceConfig = hardening // {

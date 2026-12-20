@@ -36,6 +36,7 @@
               desktop.enable = true;
               gaming.enable = true;
               qwen4.enable = true;
+              qwen4Basalt.enable = true;
               hardware.loq.enable = true;
               tailscale = {
                 enable = true;

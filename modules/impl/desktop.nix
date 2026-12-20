@@ -304,7 +304,10 @@
               inputs.llm-agents.packages.${system}.opencode2
               inputs.llm-agents.packages.${system}.t3code-desktop
             ]
-            ++ lib.optional nvidiaOn pkgs.strata;
+            ++ lib.optionals nvidiaOn [
+              pkgs.basalt
+              pkgs.strata
+            ];
         };
 
         systemd = {

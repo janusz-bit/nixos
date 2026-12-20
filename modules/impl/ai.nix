@@ -237,6 +237,35 @@
               }
             ];
           };
+        }
+        // lib.optionalAttrs config.my.qwen4Basalt.enable {
+          basalt-qwen4 = {
+            api = "openai-completions";
+            baseUrl = "http://127.0.0.1:8088/v1";
+            apiKey = "basalt";
+            models = [
+              {
+                id = "qwen4-35b-a3b";
+                name = "Qwen4-35B-A3B Abliterated NVFP4 (Basalt, local)";
+                contextWindow = 131072;
+                maxTokens = 16384;
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                thinkingLevelMap = {
+                  minimal = null;
+                  medium = null;
+                  max = null;
+                  off = "none";
+                  low = "low";
+                  high = "high";
+                  xhigh = "xhigh";
+                };
+              }
+            ];
+          };
         };
       };
 
@@ -248,40 +277,75 @@
         };
       };
 
+      opencodeProviders =
+        lib.optionalAttrs config.my.qwen4.enable {
+          ninfer-qwen4 = {
+            name = "NInfer Looped Qwen4 (local)";
+            package = "@opencode/ai/providers/openai-compatible";
+            settings.baseURL = "http://127.0.0.1:8087/v1";
+            models.qwen4-35b-a3b = {
+              modelID = "qwen4-35b-a3b";
+              name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
+              capabilities = {
+                tools = true;
+                input = [ "text" ];
+                output = [ "text" ];
+                reasoning = {
+                  supported = true;
+                  effort = [
+                    "low"
+                    "high"
+                    "xhigh"
+                  ];
+                };
+              };
+              limit = {
+                context = 131072;
+                output = 16384;
+              };
+              compatibility.reasoningField = "reasoning_content";
+            };
+          };
+        }
+        // lib.optionalAttrs config.my.qwen4Basalt.enable {
+          basalt-qwen4 = {
+            name = "Basalt Qwen4 Abliterated NVFP4 (local)";
+            package = "@opencode/ai/providers/openai-compatible";
+            settings.baseURL = "http://127.0.0.1:8088/v1";
+            models.qwen4-35b-a3b = {
+              modelID = "qwen4-35b-a3b";
+              name = "Qwen4-35B-A3B Abliterated NVFP4 (Basalt, local)";
+              capabilities = {
+                tools = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                output = [ "text" ];
+                reasoning = {
+                  supported = true;
+                  effort = [
+                    "low"
+                    "high"
+                    "xhigh"
+                  ];
+                };
+              };
+              limit = {
+                context = 131072;
+                output = 16384;
+              };
+              compatibility.reasoningField = "reasoning_content";
+            };
+          };
+        };
+
       opencodeConfig = {
         update = "disable";
         share = "disabled";
       }
       // lib.optionalAttrs (cfg.opencodeModel != null) { model = cfg.opencodeModel; }
-      // lib.optionalAttrs config.my.qwen4.enable {
-        providers.ninfer-qwen4 = {
-          name = "NInfer Looped Qwen4 (local)";
-          package = "@opencode/ai/providers/openai-compatible";
-          settings.baseURL = "http://127.0.0.1:8087/v1";
-          models.qwen4-35b-a3b = {
-            modelID = "qwen4-35b-a3b";
-            name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
-            capabilities = {
-              tools = true;
-              input = [ "text" ];
-              output = [ "text" ];
-              reasoning = {
-                supported = true;
-                effort = [
-                  "low"
-                  "high"
-                  "xhigh"
-                ];
-              };
-            };
-            limit = {
-              context = 131072;
-              output = 16384;
-            };
-            compatibility.reasoningField = "reasoning_content";
-          };
-        };
-      };
+      // lib.optionalAttrs (opencodeProviders != { }) { providers = opencodeProviders; };
 
       primeSettings = {
         defaultProvider = "ollama-cloud";

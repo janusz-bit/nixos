@@ -307,6 +307,7 @@
           "display-manager.service"
           "ollama.service"
           "qwen4.service"
+          "qwen4-basalt.service"
         ];
         serviceConfig = {
           Type = "oneshot";

@@ -4,6 +4,7 @@
 pkgs:
 let
   local = {
+    basalt = pkgs.callPackage ./basalt.nix { };
     helium = pkgs.callPackage ./helium.nix { };
     ninfer = pkgs.callPackage ./ninfer.nix { };
     strata = pkgs.callPackage ./strata.nix { };
@@ -38,7 +39,7 @@ let
         nix-update --system aarch64-linux -F "$pkg" --version skip
         amend "$pkg" "packages/$pkg.nix"
       done
-      for pkg in waywallen-kde-plugin strata; do
+      for pkg in waywallen-kde-plugin strata basalt; do
         nix-update --commit --system x86_64-linux -F "$pkg"
       done
     '';
