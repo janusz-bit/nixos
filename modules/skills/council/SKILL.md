@@ -19,7 +19,7 @@ Call `orchestrator_capabilities` once to inspect actually enabled, healthy provi
 - If the user names specific models, honor them (or report clearly if an explicitly named model is unavailable — never substitute silently).
 - Otherwise, launch **2 to 3 read-only delegates in parallel** (`delegate_task` with `role: "review"`, `mode: "async"`) at high/xhigh reasoning effort:
   1. Pick 1 flagship model per enabled healthy provider first (for example, `claudeAgent/claude-opus-5-5` + `antigravity/gemini-4-neon`, plus a healthy 3rd provider if available).
-  2. When only two providers are active and healthy (typical when `codex` is disabled and `opencode` has no active credits), add a third distinct flagship model family from the active providers (such as `claudeAgent/claude-fable-5-2` or `antigravity/gemini-4-hydrogen`) for a 3-seat council — or use 2 cross-provider delegates when the user asks for a fast/lean review.
+  2. When only two providers are active and healthy (typical when `codex` is disabled and `opencode` has no active credits), add a third distinct model from the active providers (such as `claudeAgent/claude-fable-5-2` or `antigravity/gemini-helium`) for a 3-seat council — or use 2 cross-provider delegates when the user asks for a fast/lean review.
 
 ## Review brief
 
