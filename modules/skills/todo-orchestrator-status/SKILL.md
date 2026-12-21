@@ -73,7 +73,7 @@ a tiny JSON array to `<scratch>/active_workers.json`:
 
 ```json
 [
-  { "title": "TODO: ...", "model": "claude-opus-5-5", "status": "running" }
+  { "title": "TODO: ...", "model": "claude-opus-5-6", "status": "running" }
 ]
 ```
 
