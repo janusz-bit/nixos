@@ -24,8 +24,6 @@ Verified strengths and quota characteristics across the models configured in T3 
 | **Orchestrator (Neon / Carbon)** | `antigravity` / `gemini-pro-orchestrator-neon` or `gemini-pro-orchestrator` | *(built-in; no `thought_level`)* | Antigravity's built-in planner + fast-executor pairing (Neon or Carbon plans and recovers while Helium/Hydrogen executes edits and tests). Quota-efficient for single-session multi-step implementation. | Less suited for pure read-only reviews or tasks needing explicit `thought_level` tuning. |
 | **Pi cloud & local models** | `pi` / `ollama/kimi-k3:cloud`, `basalt-qwen4/qwen4-35b-a3b`, `ninfer-qwen4/qwen4-35b-a3b`, `ollama/ornith:35b` | `thinking`: `off`..`high` (`kimi-k3`); `off`, `low`, `high`, `xhigh` (`qwen4`) | `kimi-k3:cloud`: 1M-ctx multimodal ~3T MoE for long-horizon coding when cloud subscriptions are unavailable. Local `qwen4-35b-a3b` (131K ctx, on-demand RTX 5060): private/offline work, zero-quota fallback, and uncensored/abliterated red-teaming (Basalt NVFP4 adds vision; NInfer Looped v2.2 is text-only). `ornith:35b`: agentic-coding 35B-A3B MoE (~21 GB quantized). | Local `qwen4` services are mutually exclusive and hold the 8 GiB dGPU VRAM while active; `ornith:35b` spills past 8 GiB VRAM. |
 
-Note for standalone CLI setups outside T3 Code (`prime-agent`, `opencode2` when enabled): `glm-5.3-flash:cloud` is stronger on multi-file debugging logic, while `deepseek-v4.1-flash` prioritizes raw generation throughput and cheap cached prototyping.
-
 ## 2. Fixed role matrix
 
 | Role / task type | Primary target (`providerInstanceId` / `model`) | Default reasoning option | When to use |

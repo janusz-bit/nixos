@@ -20,10 +20,8 @@ let
 in
 {
   "GITHUB_TOKEN.age" = toAllHosts;
-  "ollama-api-key.age" = toAllHosts;
   "opencode.age" = toAllHosts;
   "llmgateway-api-key.age" = toAllHosts;
-  "openrouter-api-key.age" = toAllHosts;
   # Wi-Fi RPi (modules/hosts/raspberry-pi-4/network.nix): WIFI_SSID=…, WIFI_PSK=…
   "wifi.age" = toAllHosts;
   # Hasło aplikacji Nextclouda dla agentów Brulionu na RPi (raspberry-pi-4/brulion-agent.nix).

@@ -49,6 +49,14 @@ user decides something new, add a line here in the same commit.
   removed 2026-12-20): removed `modules/impl/nvdriver.nix` (`my.nvdriver.enable`),
   `modules/impl/_nvdriver-patches/`, specialisation `nvdriver` in Limine, and the root `rust-overlay`
   flake input; stock `nvidia-open` 620.85.02 stays the driver.
+- **`OLLAMA_API_KEY` and `OPENROUTER_API_KEY` secrets and cloud providers** (removed 2026-12-21):
+  no longer used; removed `modules/_secrets/ollama-api-key.age` and `openrouter-api-key.age` (and
+  their `secrets.nix` / `age.secrets` entries), dropped the `pi`/`oppi` fish secret wrappers,
+  `ollama-serve` `LoadCredential` wrapper and `OLLAMA_API_KEY`/`OPENROUTER_API_KEY` injections from
+  `prime-agent`/`opencode2` (`prime-agent` wrapper stays only on hosts with `triliumMcpUrl`),
+  removed `ollama-cloud` and `openrouter` providers from `modules/impl/ai.nix`, and switched
+  `prime-agent`'s default model to local `basalt-qwen4/qwen4-35b-a3b` (falling back to
+  `ninfer-qwen4` / `ollama/ornith:35b`).
 
 ## Stays
 
@@ -110,11 +118,11 @@ user decides something new, add a line here in the same commit.
   implementation, CLI/CI fixes, webdev, parallel workers, tests and triage; `pi` local `qwen4` / `kimi-k3:cloud` for private, offline, uncensored
   or zero-quota fallback), cross-family review (`Generator != Reviewer`), and quota-exhaustion
   fallbacks.
-- **Separate `oppi` wrapper instead of a global Pi extension on host `nixos`** (2026-12-18): pinned
-  `github:huggingface/oppi` (`flake = false`), exposed `/etc/pi/oppi.ts`, added an `oppi` CLI
-  wrapper (`pi --extension`) in `modules/impl/desktop.nix`, and added a per-process agenix fish
-  wrapper in `modules/impl/base.nix`. Keeps vanilla `pi` unchanged with its interactive prompt and
-  `/etc/pi/skills`, since `oppi.ts` replaces Pi's system prompt and tools.
+- **Separate `oppi` wrapper instead of a global Pi extension on host `nixos`** (2026-12-18; updated
+  2026-12-21): pinned `github:huggingface/oppi` (`flake = false`), exposed `/etc/pi/oppi.ts`, and
+  added an `oppi` CLI wrapper (`pi --extension`) in `modules/impl/desktop.nix`. Keeps vanilla `pi`
+  unchanged with its interactive prompt and `/etc/pi/skills`, since `oppi.ts` replaces Pi's system
+  prompt and tools.
 - **Red Dead Redemption 2 DLAA wrapper (`rdr2run`) and `render_preset_latest` DRS fix** (2026-12-19):
   uses NVIDIA driver/NGX DRS overrides through `dxvk-nvapi` (`NGX_DLSS_SR_MODE=dlaa`, optional
   `RDR2_DLSS_SCALE` for custom scaling ratios like Ultra Quality, and

@@ -165,53 +165,6 @@
               supportsReasoningEffort = false;
             };
           };
-          ollama-cloud = {
-            api = "openai-completions";
-            baseUrl = "https://ollama.com/v1";
-            apiKey = "OLLAMA_API_KEY";
-            models = [
-              {
-                id = "deepseek-v4.1-flash:cloud";
-                reasoning = true;
-                input = [
-                  "text"
-                  "image"
-                ];
-              }
-              {
-                id = "glm-5.3-flash:cloud";
-                reasoning = true;
-                input = [
-                  "text"
-                  "image"
-                ];
-              }
-            ];
-          };
-          openrouter = {
-            api = "openai-completions";
-            baseUrl = "https://openrouter.ai/api/v1";
-            apiKey = "OPENROUTER_API_KEY";
-            models = [
-              {
-                id = "deepseek/deepseek-v4.1-flash";
-                name = "DeepSeek V4.1 Flash (OpenRouter)";
-                reasoning = true;
-                input = [
-                  "text"
-                  "image"
-                ];
-                contextWindow = 1048576;
-                maxTokens = 384000;
-                cost = {
-                  input = 0.15;
-                  output = 0.6;
-                  cacheRead = 0.003;
-                  cacheWrite = 0;
-                };
-              }
-            ];
-          };
         }
         // lib.optionalAttrs config.my.qwen4.enable {
           ninfer-qwen4 = {
@@ -266,14 +219,6 @@
               }
             ];
           };
-        };
-      };
-
-      # Pi wymaga "$NAZWA" dla zmiennych środowiskowych w apiKey.
-      piModels = lib.recursiveUpdate primeModels {
-        providers = {
-          ollama-cloud.apiKey = "$OLLAMA_API_KEY";
-          openrouter.apiKey = "$OPENROUTER_API_KEY";
         };
       };
 
@@ -348,8 +293,15 @@
       // lib.optionalAttrs (opencodeProviders != { }) { providers = opencodeProviders; };
 
       primeSettings = {
-        defaultProvider = "ollama-cloud";
-        defaultModel = "glm-5.3-flash:cloud";
+        defaultProvider =
+          if config.my.qwen4Basalt.enable then
+            "basalt-qwen4"
+          else if config.my.qwen4.enable then
+            "ninfer-qwen4"
+          else
+            "ollama";
+        defaultModel =
+          if config.my.qwen4Basalt.enable || config.my.qwen4.enable then "qwen4-35b-a3b" else "ornith:35b";
         telemetry.enabled = false;
         skills = [
           "/etc/ai-skills"
@@ -389,7 +341,7 @@
         etc = skillLinks // {
           "prime-agent/settings.json".text = builtins.toJSON primeSettings + "\n";
           "prime-agent/models.json".text = builtins.toJSON primeModels + "\n";
-          "pi/models.json".text = builtins.toJSON piModels + "\n";
+          "pi/models.json".text = builtins.toJSON primeModels + "\n";
           "opencode/opencode.json".text = builtins.toJSON opencodeConfig + "\n";
           "antigravity/skills.json".text = builtins.toJSON antigravitySkills + "\n";
         };

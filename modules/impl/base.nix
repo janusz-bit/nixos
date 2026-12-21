@@ -16,48 +16,12 @@
       inherit (pkgs.stdenv.hostPlatform) system;
 
       # Sekrety wstrzykiwane per proces zamiast globalnych exportów.
-      primeAgentFish = pkgs.writeTextDir "share/fish/vendor_functions.d/prime-agent.fish" (
-        ''
-          function prime-agent --description 'prime-agent z kluczami z agenix'
-          set -l __sec ${lib.escapeShellArg config.age.secrets.ollama-api-key.path}
-          test -r "$__sec"; or begin; echo "prime-agent: brak dostępu do $__sec" >&2; return 1; end
-          set -lx OLLAMA_API_KEY (command cat "$__sec")
-          set -l __sec ${lib.escapeShellArg config.age.secrets.openrouter-api-key.path}
-          test -r "$__sec"; or begin; echo "prime-agent: brak dostępu do $__sec" >&2; return 1; end
-          set -lx OPENROUTER_API_KEY (command cat "$__sec")
-        ''
-        + lib.optionalString (config.age.secrets ? trilium-etapi) ''
-          set -l __sec ${lib.escapeShellArg config.age.secrets.trilium-etapi.path}
-          test -r "$__sec"; or begin; echo "prime-agent: brak dostępu do $__sec" >&2; return 1; end
-          set -lx TRILIUM_ETAPI_TOKEN (command cat "$__sec")
-        ''
-        + ''
-          command prime-agent $argv
-          end
-        ''
-      );
-
-      piFish = pkgs.writeTextDir "share/fish/vendor_functions.d/pi.fish" ''
-        function pi --description 'pi z kluczami z agenix'
-        set -l __sec ${lib.escapeShellArg config.age.secrets.ollama-api-key.path}
-        test -r "$__sec"; or begin; echo "pi: brak dostępu do $__sec" >&2; return 1; end
-        set -lx OLLAMA_API_KEY (command cat "$__sec")
-        set -l __sec ${lib.escapeShellArg config.age.secrets.openrouter-api-key.path}
-        test -r "$__sec"; or begin; echo "pi: brak dostępu do $__sec" >&2; return 1; end
-        set -lx OPENROUTER_API_KEY (command cat "$__sec")
-        command pi $argv
-        end
-      '';
-
-      oppiFish = pkgs.writeTextDir "share/fish/vendor_functions.d/oppi.fish" ''
-        function oppi --description 'oppi z kluczami z agenix'
-        set -l __sec ${lib.escapeShellArg config.age.secrets.ollama-api-key.path}
-        test -r "$__sec"; or begin; echo "oppi: brak dostępu do $__sec" >&2; return 1; end
-        set -lx OLLAMA_API_KEY (command cat "$__sec")
-        set -l __sec ${lib.escapeShellArg config.age.secrets.openrouter-api-key.path}
-        test -r "$__sec"; or begin; echo "oppi: brak dostępu do $__sec" >&2; return 1; end
-        set -lx OPENROUTER_API_KEY (command cat "$__sec")
-        command oppi $argv
+      primeAgentFish = pkgs.writeTextDir "share/fish/vendor_functions.d/prime-agent.fish" ''
+        function prime-agent --description 'prime-agent z tokenem Trilium z agenix'
+        set -l __sec ${lib.escapeShellArg config.age.secrets.trilium-etapi.path}
+        test -r "$__sec"; or begin; echo "prime-agent: brak dostępu do $__sec" >&2; return 1; end
+        set -lx TRILIUM_ETAPI_TOKEN (command cat "$__sec")
+        command prime-agent $argv
         end
       '';
 
@@ -66,9 +30,6 @@
         set -l __sec ${lib.escapeShellArg config.age.secrets.llmgateway-api-key-shared.path}
         test -r "$__sec"; or begin; echo "opencode2: brak dostępu do $__sec" >&2; return 1; end
         set -lx LLMGATEWAY_API_KEY (command cat "$__sec" | string split -m1 -f2 '=')
-        set -l __sec ${lib.escapeShellArg config.age.secrets.ollama-api-key.path}
-        test -r "$__sec"; or begin; echo "opencode2: brak dostępu do $__sec" >&2; return 1; end
-        set -lx OLLAMA_API_KEY (command cat "$__sec")
         set -l __sec ${lib.escapeShellArg config.age.secrets.opencode.path}
         test -r "$__sec"; or begin; echo "opencode2: brak dostępu do $__sec" >&2; return 1; end
         set -lx OPENCODE_GO_API_KEY (command cat "$__sec")
@@ -76,14 +37,6 @@
         end
       '';
 
-      ollamaServe = pkgs.writeShellApplication {
-        name = "ollama-serve";
-        text = ''
-          OLLAMA_API_KEY="$(<"$CREDENTIALS_DIRECTORY/ollama-api-key")"
-          export OLLAMA_API_KEY
-          exec ${lib.getExe config.services.ollama.package} serve
-        '';
-      };
       ollamaRule = "OUTPUT -o lo -p tcp --dport ${toString config.services.ollama.port} -m owner ! --uid-owner root -m owner ! --uid-owner ${lib.escapeShellArg user} -j REJECT";
 
       t3Policy = (pkgs.formats.json { }).generate "t3code-policy.json" {
@@ -163,11 +116,9 @@
           ])
           ++ [
             inputs.agenix.packages.${system}.default
-            primeAgentFish
-            piFish
-            oppiFish
             opencode2Fish
-          ];
+          ]
+          ++ lib.optional (host.triliumMcpUrl != null) primeAgentFish;
       };
 
       programs = {
@@ -249,11 +200,6 @@
       age = {
         identityPaths = [ "/root/.ssh/id_ed25519" ];
         secrets = {
-          ollama-api-key = {
-            file = site.secretsDir + "/ollama-api-key.age";
-            owner = user;
-            mode = lib.mkDefault "0400";
-          };
           github-token = {
             file = site.secretsDir + "/GITHUB_TOKEN.age";
             owner = user;
@@ -274,43 +220,28 @@
             owner = user;
             mode = lib.mkDefault "0400";
           };
-          openrouter-api-key = {
-            file = site.secretsDir + "/openrouter-api-key.age";
-            owner = user;
-            mode = lib.mkDefault "0400";
-          };
         };
       };
 
-      systemd = {
-        services.ollama = lib.mkIf config.services.ollama.enable {
-          serviceConfig = {
-            LoadCredential = [ "ollama-api-key:${config.age.secrets.ollama-api-key.path}" ];
-            # Nadpisuje ExecStart modułu ollama z nixpkgs, żeby wstrzyknąć OLLAMA_API_KEY z LoadCredential.
-            ExecStart = lib.mkForce (lib.getExe ollamaServe);
-          };
+      systemd.user.services.nix-access-tokens = {
+        description = "Render ~/.config/nix/nix.conf z github-token z agenix (0600)";
+        wantedBy = [ "default.target" ];
+        unitConfig.ConditionUser = user;
+        serviceConfig = {
+          Type = "oneshot";
+          UMask = "0077";
+          Restart = "on-failure";
+          RestartSec = "5s";
         };
-
-        user.services.nix-access-tokens = {
-          description = "Render ~/.config/nix/nix.conf z github-token z agenix (0600)";
-          wantedBy = [ "default.target" ];
-          unitConfig.ConditionUser = user;
-          serviceConfig = {
-            Type = "oneshot";
-            UMask = "0077";
-            Restart = "on-failure";
-            RestartSec = "5s";
-          };
-          script = ''
-            set -euo pipefail
-            conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/nix"
-            mkdir -p "$conf_dir" && chmod 700 "$conf_dir"
-            tmp="$(mktemp "$conf_dir/.nix.conf.XXXXXX")"
-            trap 'rm -f "$tmp"' EXIT
-            printf 'access-tokens = github.com=%s\n' "$(cat ${lib.escapeShellArg config.age.secrets.github-token.path})" > "$tmp"
-            chmod 600 "$tmp" && mv -f "$tmp" "$conf_dir/nix.conf"
-          '';
-        };
+        script = ''
+          set -euo pipefail
+          conf_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/nix"
+          mkdir -p "$conf_dir" && chmod 700 "$conf_dir"
+          tmp="$(mktemp "$conf_dir/.nix.conf.XXXXXX")"
+          trap 'rm -f "$tmp"' EXIT
+          printf 'access-tokens = github.com=%s\n' "$(cat ${lib.escapeShellArg config.age.secrets.github-token.path})" > "$tmp"
+          chmod 600 "$tmp" && mv -f "$tmp" "$conf_dir/nix.conf"
+        '';
       };
 
       networking.firewall =
