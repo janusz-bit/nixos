@@ -29,7 +29,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - `modules/hardware/` — `facter.json` and `M27Q.icm` (referenced by KWin `~/.config/kwinoutputconfig.json` -> `/etc/nixos/modules/hardware/M27Q.icm` — **do not move it**).
 - `modules/_secrets/` — agenix `*.age` files, `keys.nix` and `secrets.nix`.
 - `modules/skills/` — local skills (`nixos-system` host-facts skill, `babysit-pr`, `catch-up`, `council`, `file-pr`, `full-send`, `full-stop`, `manual-qa`, `model-routing`, `todo-orchestrator`, `todo-orchestrator-init`, `todo-orchestrator-status`, `wait-for-device`).
-- `packages/` — `default.nix` (overlay + `flake-update`), `install.sh` (backing `packages.x86_64-linux.install`, documented in `docs/INSTALL.md`), and local packages: `basalt.nix`, `helium.nix`, `ninfer.nix`, `strata.nix`, `thedarkmod.nix`, `waywallen.nix`, `waywallen-kde-plugin.nix`.
+- `packages/` — `default.nix` (overlay + `flake-update`), `install.sh` (backing `packages.x86_64-linux.install`, documented in `docs/INSTALL.md`), and local packages: `basalt.nix`, `helium.nix`, `ninfer.nix`, `pi-roam.nix` (pinned by upstream's unmodified `pi-roam.json` manifest), `strata.nix`, `thedarkmod.nix`, `waywallen.nix`, `waywallen-kde-plugin.nix`.
 - `.claude/` — `settings.json` and `hooks/post-edit.sh` (nixfmt after `.nix` edits).
 
 ## Hosts
@@ -48,6 +48,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - Wi-Fi (RTL8852BE): scans freeze the link for ~4-5 s, so GeoClue uses static coordinates (`my.site.locale`) and regdom is set via kernel param.
 - Local LLM: stock `llama-cpp` (CUDA) in PATH; never set `GGML_CUDA_ENABLE_UNIFIED_MEMORY`. On-demand `qwen4` (`modules/impl/qwen4.nix`, `127.0.0.1:8087`, NInfer `sm_120a` + CUDA 13.5, v2.2 loop adapter converted by `pkgs.ninfer.converter`, `--embedding-residency host`, `--kv-resident 16384`, `--temperature 0.7`, 30 min idle stop; free GPU with `sudo systemctl stop qwen4-proxy.service`) and separate on-demand `qwen4-basalt` (`modules/impl/qwen4-basalt.nix`, `127.0.0.1:8088`, Basalt `SC117/Qwen4-35B-A3B-abliterated-Basalt` `NVFP4`, `--kv int8`, elastic 131K context, `--ple-io direct`, `--vision dynamic`, 30 min idle stop; free GPU with `sudo systemctl stop qwen4-basalt-proxy.service`; mutually exclusive with `qwen4` via systemd `Conflicts=` + `After=`). **Never** set `--post-thinking-temperature` on `qwen4` (disables MTP speculation) and **never** make either Qwen4 service permanently running. Bump `ninfer` manually (`nix-update -F ninfer --version <tag>` + check `cmake/MediaSources.cmake`).
 - Pi (`pi-coding-agent`): `~/.pi/agent/models.json` and `skills` link to `/etc/pi/`; never link `settings.json` (Pi writes to it). Oppi (`oppi` wrapper, `/etc/pi/oppi.ts`) runs Pi with the pinned `huggingface/oppi` extension without altering plain `pi`.
+- Pi Roam (`pi-roam`, alpha): browser agent server started by hand as the user (`pi-roam` prints the sign-in link, `pi-roam stop`), `127.0.0.1:8799` only, no sandbox; no systemd unit and no Tailscale Serve. It reads `/etc/pi/*.json` as device policy (`models.json` there must keep keys in `!command`/`$NAME` form; never put a literal key).
 
 ### `raspberry-pi-4` (server)
 - Vendor kernel `linuxPackages_rpi4` from `nixos-raspberrypi` (`modules/impl/hardware-rpi4.nix`). **Never** set `inputs.nixpkgs.follows` on `nixos-raspberrypi`.
@@ -78,7 +79,7 @@ Only `cache.nixos.org`: no `nixConfig` and no custom binary cache. CachyOS kerne
 ## Development workflow
 - Work inside `nix develop` (pre-commit hooks: gitleaks, nixfmt, statix, deadnix). Claude Code: alias `claude-nixos`.
 - **No GitHub Actions:** test and verify everything locally.
-- `flake-update` updates `flake.lock` and local packages (`helium`, `waywallen` in two arch passes; `waywallen-kde-plugin`, `strata`, `basalt`).
+- `flake-update` updates `flake.lock` and local packages (`helium`, `waywallen` in two arch passes; `waywallen-kde-plugin`, `strata`, `basalt`; `pi-roam` by replacing its manifest).
 - **Git (mandatory):** commit every change (`area: short lowercase summary`: `nixos:`, `rpi:`, `base:`, `packages:`, `docs:`). Push to `origin` only after verification (`update` deploys straight from GitHub). Work started outside `/etc/nixos` and pushed to `master`: fast-forward `git -C /etc/nixos pull --ff-only` when clean.
 - Temporary upstream workarounds get an entry in `temporary-fixes.md` with removal condition and code comment.
 - Record added/removed/rejected directions in `docs/DECISIONS.md` in the same commit.

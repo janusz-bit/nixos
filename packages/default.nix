@@ -7,6 +7,7 @@ let
     basalt = pkgs.callPackage ./basalt.nix { };
     helium = pkgs.callPackage ./helium.nix { };
     ninfer = pkgs.callPackage ./ninfer.nix { };
+    pi-roam = pkgs.callPackage ./pi-roam.nix { };
     strata = pkgs.callPackage ./strata.nix { };
     thedarkmod = pkgs.callPackage ./thedarkmod.nix { };
     waywallen = pkgs.callPackage ./waywallen.nix { };
@@ -16,6 +17,7 @@ let
   flake-update = pkgs.writeShellApplication {
     name = "flake-update";
     runtimeInputs = with pkgs; [
+      curl
       git
       nix-update
     ];
@@ -42,6 +44,15 @@ let
       for pkg in waywallen-kde-plugin strata basalt; do
         nix-update --commit --system x86_64-linux -F "$pkg"
       done
+
+      # pi-roam: manifest kanału stable jest pinem, nix-update go nie obsługuje.
+      roam=.#packages.x86_64-linux.pi-roam
+      old=$(nix eval --raw "$roam.version")
+      curl -fsSL https://dl.earendil.com/pi-roam/stable/manifest.json -o packages/pi-roam.json
+      if ! git diff --quiet -- packages/pi-roam.json; then
+        nix build --no-link "$roam"
+        git commit -m "pi-roam: $old -> $(nix eval --raw "$roam.version")" -- packages/pi-roam.json
+      fi
     '';
   };
 in

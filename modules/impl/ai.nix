@@ -222,6 +222,12 @@
         };
       };
 
+      # Pi Roam czyta /etc/pi/models.json jako politykę urządzenia i odrzuca wpisy z kluczem
+      # podanym dosłownie; zwykłe `pi` też rozumie postać `!polecenie`.
+      piModels.providers = lib.mapAttrs (
+        _: p: p // { apiKey = "!echo ${p.apiKey}"; }
+      ) primeModels.providers;
+
       opencodeProviders =
         lib.optionalAttrs config.my.qwen4.enable {
           ninfer-qwen4 = {
@@ -341,7 +347,7 @@
         etc = skillLinks // {
           "prime-agent/settings.json".text = builtins.toJSON primeSettings + "\n";
           "prime-agent/models.json".text = builtins.toJSON primeModels + "\n";
-          "pi/models.json".text = builtins.toJSON primeModels + "\n";
+          "pi/models.json".text = builtins.toJSON piModels + "\n";
           "opencode/opencode.json".text = builtins.toJSON opencodeConfig + "\n";
           "antigravity/skills.json".text = builtins.toJSON antigravitySkills + "\n";
         };

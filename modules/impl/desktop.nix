@@ -285,6 +285,7 @@
               nodejs
               (python3.withPackages (ps: [ ps.pip ]))
               pi-coding-agent
+              pi-roam
               (llama-cpp.override { cudaSupport = nvidiaOn; })
             ])
             ++ [

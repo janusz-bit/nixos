@@ -140,3 +140,10 @@ user decides something new, add a line here in the same commit.
   with `qwen4.service` (`Conflicts=` + `After=`) so switching between NInfer (Looped v2.2
   Uncensored + BF16 n-gram) and Basalt (native NVFP4 Abliterated + DFlash 2 + vision) automatically
   frees the 8 GiB RTX 5060 VRAM.
+- **Pi Roam (`pi-roam`) as a hand-started command on host `nixos`** (2026-12-22): Earendil's browser
+  agent workspace (public alpha) packaged in `packages/pi-roam.nix` from upstream's prebuilt `stable`
+  pieces, with their manifest committed unmodified as the pin (`packages/pi-roam.json`), instead of
+  `curl | sh` into `~/.local/share` or an npm build (no published lockfile, Node newer than nixpkgs).
+  No service, autostart, Tailscale Serve or Radius enrollment: its agents run unsandboxed as the
+  user. Roam reads `/etc/pi/models.json` as device policy and refuses literal keys, so that file
+  carries the local providers' dummy keys as `!echo <key>`, which plain `pi` accepts too.
