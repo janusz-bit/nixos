@@ -58,6 +58,28 @@ Verify changes locally (no GitHub Actions CI):
 (`nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`)
 and `nixos-rebuild build --flake .#nixos`.
 
+## First switch with the binary caches
+
+A system uses the caches from this flake only after it has switched to it once. Run the host's
+command below on a fresh install, or after a cache address or key changes; otherwise that one switch
+compiles the kernel and the AI agents locally. Afterwards plain `update` is enough. It has to run as
+root (`sudo nixos-rebuild`, not `update`): Nix ignores these options from other users.
+
+```sh
+# raspberry-pi-4
+sudo nixos-rebuild switch --flake github:janusz-bit/nixos#raspberry-pi-4 --refresh \
+  --option extra-substituters 'https://nixos-raspberrypi.cachix.org https://cache.numtide.com?priority=41' \
+  --option extra-trusted-public-keys 'nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g='
+
+# nixos (laptop)
+sudo nixos-rebuild switch --flake github:janusz-bit/nixos#nixos --refresh \
+  --option extra-substituters 'https://cache.lantian.pub/lantian https://cache.numtide.com?priority=41' \
+  --option extra-trusted-public-keys 'lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g='
+```
+
+The addresses and keys repeat `nix.settings` from `modules/impl/base.nix`, `desktop.nix` and
+`hardware-rpi4.nix`; change both places together.
+
 ## Reinstalling `nixos`
 
 See [`docs/INSTALL.md`](docs/INSTALL.md) for the backup checklist, RPi 4 steps and Insyde Secure Boot notes:

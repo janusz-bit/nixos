@@ -74,7 +74,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - Tailscale: `--netfilter-mode=nodivert` (RPi also `--accept-dns=false`); never `trustedInterfaces = [ "tailscale0" ]`, `--operator` or Funnel. Local `lo` traffic to `100.64.0.0/10` and `fd7a:115c:a1e0::/48` is always rejected; `my.tailscale.serve.<port>.users` enforces local owner rules; `ollama` enforces localhost owner rules.
 
 ## Binary caches
-Set in `nix.settings` next to what they serve, always from the input's own author:
+Set in `nix.settings` next to what they serve, always from the input's own author (addresses and keys are repeated in the first-switch commands in `README.md`; change both):
 - both hosts: `cache.nixos.org` and `cache.numtide.com` (`llm-agents`, `modules/impl/base.nix`; `?priority=41` keeps nixpkgs paths on `cache.nixos.org`, **never** set `inputs.nixpkgs.follows` on `llm-agents`),
 - one kernel cache per host, not trusted by the other: `cache.lantian.pub/lantian` (`nix-cachyos-kernel`, `modules/impl/desktop.nix`) on `nixos` and `nixos-raspberrypi.cachix.org` (`modules/impl/hardware-rpi4.nix`) on `raspberry-pi-4`.
 
