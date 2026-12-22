@@ -146,12 +146,16 @@ user decides something new, add a line here in the same commit.
   (2026-12-20): packaged prebuilt Linux x64 Blackwell (`sm_120`) release in `packages/basalt.nix`
   (bundled Python env + `libcublas` 13 + driver RUNPATH + `ffmpeg`) alongside a dedicated
   socket-activated `qwen4-basalt{,-proxy.socket,-proxy}` service on `127.0.0.1:8088`
-  (`modules/impl/qwen4-basalt.nix`, `SC117/Qwen4-35B-A3B-abliterated-Basalt` `NVFP4`, `--kv int8`,
-  `--max-context 131072` with elastic KV, `--ple-io direct`, `--vision dynamic`, 30 min idle stop)
+  (`modules/impl/qwen4-basalt.nix`, `SC117/Qwen4-35B-A3B-abliterated-Basalt` `NVFP4`, elastic KV,
+  `--ple-io direct`, `--vision dynamic`, 30 min idle stop)
   exposed as a separate `basalt-qwen4` provider in Prime Agent, Pi and opencode2. Mutually exclusive
   with `qwen4.service` (`Conflicts=` + `After=`) so switching between NInfer (Looped v2.2
   Uncensored + BF16 n-gram) and Basalt (native NVFP4 Abliterated + DFlash 2 + vision) automatically
-  frees the 8 GiB RTX 5060 VRAM.
+  frees the 8 GiB RTX 5060 VRAM. Context raised from 131072 with `--kv int8` to 262144 with
+  `--kv nvfp4` (2026-12-22): by `basalt --gpu-plan` the largest context that starts on this card is
+  275456 with `int8` (about 150 MiB of VRAM to spare at 262144) and 456704 with `nvfp4`, for a small
+  quality cost. `--kv-resident` reaches 1M but gives up VRAM experts in short conversations and
+  needs more pinned RAM.
 - **Pi Roam (`pi-roam`) as a hand-started command on host `nixos`** (2026-12-22): Earendil's browser
   agent workspace (public alpha) packaged in `packages/pi-roam.nix` from upstream's prebuilt `stable`
   pieces, with their manifest committed unmodified as the pin (`packages/pi-roam.json`), instead of

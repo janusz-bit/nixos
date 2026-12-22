@@ -96,13 +96,15 @@ _: {
               Type = "exec";
               # Eksperci przelani z 8 GiB VRAM do RAM wymagają pamięci page-locked.
               LimitMEMLOCK = "infinity";
+              # KV w nvfp4, bo int8 przy 262144 zostawia tylko ok. 150 MiB zapasu VRAM; limity
+              # klientów (contextWindow, limit.context) w ai.nix muszą odpowiadać --max-context.
               ExecStart = utils.escapeSystemdExecArgs (
                 [
                   (lib.getExe pkgs.basalt)
                   "serve"
                   artifact
                 ]
-                ++ lib.splitString " " "--host 127.0.0.1 --port ${toString backendPort} --alias qwen4-35b-a3b --gpu 0 --max-context 131072 --max-running 1 --kv int8 --ple-io direct --vision dynamic --health-loading 503"
+                ++ lib.splitString " " "--host 127.0.0.1 --port ${toString backendPort} --alias qwen4-35b-a3b --gpu 0 --max-context 262144 --max-running 1 --kv nvfp4 --ple-io direct --vision dynamic --health-loading 503"
               );
               ExecStartPost = lib.getExe waitReady;
               TimeoutStartSec = "15min";

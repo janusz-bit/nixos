@@ -200,7 +200,7 @@
               {
                 id = "qwen4-35b-a3b";
                 name = "Qwen4-35B-A3B Abliterated NVFP4 (Basalt, local)";
-                contextWindow = 131072;
+                contextWindow = 262144;
                 maxTokens = 16384;
                 reasoning = true;
                 input = [
@@ -283,7 +283,7 @@
                 };
               };
               limit = {
-                context = 131072;
+                context = 262144;
                 output = 16384;
               };
               compatibility.reasoningField = "reasoning_content";
