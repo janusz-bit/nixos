@@ -12,9 +12,8 @@ user decides something new, add a line here in the same commit.
   RPi (2026-11-20); picoclaw (tried and reverted before a merge, 2026-11-19). Brulion now delivers notifications
   from AI agents.
 - **Own Nix binary caches.** The tailnet cache on the RPi (2026-11-26), the own `janusz-bit`
-  cachix (2026-12-04), the numtide cache (2026-10-20). Attic inside the tailnet was asked about on
-  2026-11-26 and is not in the config. The two upstream kernel caches dropped in the same period are
-  back, see **Stays**.
+  cachix (2026-12-04). Attic inside the tailnet was asked about on 2026-11-26 and is not in the
+  config. The three upstream caches dropped in the same period are back, see **Stays**.
 - **Publishing from the RPi to the internet.** Cloudflare Tunnel and ttyd (2026-11-06): every
   service is reached only through the tailnet (Tailscale Serve). The home network is behind CGNAT
   with no inbound ports, so headscale cannot run at home.
@@ -75,11 +74,17 @@ user decides something new, add a line here in the same commit.
   `--temperature 0.7`, served on demand (2026-12-06; v2.2 loop added 2026-12-07; tuned 2026-12-08;
   BF16 n-gram table and NInfer `2026-12-10.3`, 2026-12-10; switched from stock `IQ3_S` to
   `IQ3_XXS Uncensored` for red-teaming/uncensored use, 2026-12-12).
-- **One upstream kernel cache per host** (2026-12-22, at the user's request), the only caches besides
-  `cache.nixos.org`; neither host trusts the other's. Host `nixos`: `cache.lantian.pub/lantian` from
-  the `nix-cachyos-kernel` author, which replaces `attic.xuyh0120.win/lantian`, dropped on 2026-10-16
-  during its outage (new address and key since 2026-10-24). `raspberry-pi-4`:
-  `nixos-raspberrypi.cachix.org`, dropped on 2026-12-04 and added back.
+- **Codex** on both hosts and in the standalone Home Manager config (removal asked for and withdrawn
+  on 2026-12-22).
+- **The numtide cache for `llm-agents` on both hosts** (`cache.numtide.com`, dropped on 2026-10-20,
+  added back on 2026-12-22 at the user's request): T3 Code, opencode2, Antigravity CLI and Prime Agent
+  are fetched instead of compiled. `?priority=41` overrides its advertised 30, so `cache.nixos.org`
+  stays the first source for everything it has.
+- **One upstream kernel cache per host** (2026-12-22, at the user's request); neither host trusts the
+  other's. No caches besides these, numtide's and `cache.nixos.org`. Host `nixos`:
+  `cache.lantian.pub/lantian` from the `nix-cachyos-kernel` author, which replaces
+  `attic.xuyh0120.win/lantian`, dropped on 2026-10-16 during its outage (new address and key since
+  2026-10-24). `raspberry-pi-4`: `nixos-raspberrypi.cachix.org`, dropped on 2026-12-04 and added back.
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
 - **Dead by Daylight wrapper (`dbdrun`) and GameMode hybrid tuning** (2026-12-12):
   default `-dx11` with `PROTON_DXVK_LOWLATENCY=1` (`dxvk-low-latency` 3.1.1-2,

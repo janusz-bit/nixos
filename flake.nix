@@ -16,7 +16,7 @@
     disko.inputs.nixpkgs.follows = "nixpkgs";
     git-hooks-nix.url = "github:cachix/git-hooks.nix";
     git-hooks-nix.inputs.nixpkgs.follows = "nixpkgs";
-    # Bez follows: pakiety llm-agents budują się pod własny nixpkgs.
+    # Bez follows: pakiety llm-agents są w cache.numtide.com tylko dla własnego nixpkgs.
     llm-agents.url = "github:numtide/llm-agents.nix";
     brulion.url = "github:janusz-bit/brulion?ref=release";
     brulion.inputs.nixpkgs.follows = "nixpkgs";

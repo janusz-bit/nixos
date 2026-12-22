@@ -59,10 +59,16 @@
       };
 
       nix = {
-        settings.experimental-features = [
-          "nix-command"
-          "flakes"
-        ];
+        settings = {
+          experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
+          # Cache autora llm-agents (T3 Code, opencode2, Antigravity, Prime Agent). Sam
+          # ogłasza priorytet 30; 41 zostawia paczki z nixpkgs przy cache.nixos.org (40).
+          substituters = [ "https://cache.numtide.com?priority=41" ];
+          trusted-public-keys = [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
+        };
         gc = {
           automatic = true;
           dates = lib.mkDefault "weekly";
