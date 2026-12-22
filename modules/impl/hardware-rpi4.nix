@@ -34,6 +34,14 @@
         }
       ];
 
+      # Cache autora nixos-raspberrypi: ma kernel zbudowany nixpkgs-em tego inputu.
+      nix.settings = {
+        substituters = [ "https://nixos-raspberrypi.cachix.org" ];
+        trusted-public-keys = [
+          "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+        ];
+      };
+
       boot = {
         kernelPackages = inputs.nixos-raspberrypi.packages.aarch64-linux.linuxPackages_rpi4;
         initrd.allowMissingModules = true;

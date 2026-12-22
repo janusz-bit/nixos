@@ -51,7 +51,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - Pi Roam (`pi-roam`, alpha): browser agent server started by hand as the user (`pi-roam` prints the sign-in link, `pi-roam stop`), `127.0.0.1:8799` only, no sandbox; no systemd unit and no Tailscale Serve. It reads `/etc/pi/*.json` as device policy (`models.json` there must keep keys in `!command`/`$NAME` form; never put a literal key).
 
 ### `raspberry-pi-4` (server)
-- Vendor kernel `linuxPackages_rpi4` from `nixos-raspberrypi` (`modules/impl/hardware-rpi4.nix`). **Never** set `inputs.nixpkgs.follows` on `nixos-raspberrypi`.
+- Vendor kernel `linuxPackages_rpi4` from `nixos-raspberrypi` (`modules/impl/hardware-rpi4.nix`), built with that input's nixpkgs and fetched from its author's cache; the input follows `develop`, which can be ahead of the cache, so check with `nix build --dry-run` after bumping it. **Never** set `inputs.nixpkgs.follows` on `nixos-raspberrypi`.
 - Assertion in `modules/impl/rpi.nix` keeps Nextcloud PHP >= 8.4.27 (PHP2Shell).
 - Nothing is published to the internet. Web services bind localhost (`nginx.defaultListenAddresses`) and reach the tailnet via Tailscale Serve (`my.tailscale.serve`): 443 T3 Code (`t3code` system user, `t3code pair` prints URL+QR), 8443 Nextcloud (local access: root + `brulion-acp`), 3000 Gitea (git over system sshd), 8790 Brulion ACP (Claude Code in synced Nextcloud `Notatki` copy, `brulion-acp-nextcloud.age`; T3 agents access it via local `brulion-mcp` on `127.0.0.1:8780` with OAuth). sshd accepts home LAN and `tailscale0` (`PermitRootLogin = "prohibit-password"`).
 - T3 Code on RPi sends sessions to laptop (`my.tailscale.t3codeLaptopRole`): laptop serves T3 desktop on `https://nixos.<tailnet>` (443 -> 3773, local owner rule root + `dinosaur`); RPi resolves it via `networking.hosts` and restricts new `tailscale0` outbound connections to `t3code`.
@@ -74,7 +74,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - Tailscale: `--netfilter-mode=nodivert` (RPi also `--accept-dns=false`); never `trustedInterfaces = [ "tailscale0" ]`, `--operator` or Funnel. Local `lo` traffic to `100.64.0.0/10` and `fd7a:115c:a1e0::/48` is always rejected; `my.tailscale.serve.<port>.users` enforces local owner rules; `ollama` enforces localhost owner rules.
 
 ## Binary caches
-`cache.nixos.org` everywhere, plus `cache.lantian.pub/lantian` (the `nix-cachyos-kernel` author's cache, `nix.settings` in `modules/impl/desktop.nix`) on host `nixos` for the CachyOS kernel. No `nixConfig` and no other or own binary cache. Proton-CachyOS, RPi vendor kernel, the `nvidia-open` module, `brulion` and `llm-agents` compile locally when updated.
+`cache.nixos.org` everywhere, plus one kernel cache per host, set in `nix.settings` next to the kernel: `cache.lantian.pub/lantian` (`nix-cachyos-kernel` author, `modules/impl/desktop.nix`) on `nixos` and `nixos-raspberrypi.cachix.org` (`modules/impl/hardware-rpi4.nix`) on `raspberry-pi-4`. Neither host trusts the other's cache. No `nixConfig` and no other or own binary cache. Proton-CachyOS, the `nvidia-open` module, `brulion` and `llm-agents` compile locally when updated.
 
 ## Development workflow
 - Work inside `nix develop` (pre-commit hooks: gitleaks, nixfmt, statix, deadnix). Claude Code: alias `claude-nixos`.
