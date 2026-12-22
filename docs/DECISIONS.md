@@ -123,11 +123,13 @@ user decides something new, add a line here in the same commit.
   `gemini-4-carbon` selectively for deep cybersecurity/CWE audits, formal proofs, stubborn
   deadlocks, and the cryptography and pretraining research that Opus 5.6 reroutes;
   `gemini-4-neon` for orchestration, 1M-context repo audits and multi-file refactors;
-  `gemini-helium` — replacing `gemini-4-hydrogen` — for bulk/scoped implementation, CLI/CI fixes,
-  webdev, parallel workers, tests and triage; `pi` local `qwen4` / `kimi-k3:cloud` for private,
-  offline, uncensored or zero-quota fallback), cross-family review (`Generator != Reviewer`), and
-  quota-exhaustion fallbacks. `claude-opus-5-5` and `claude-sonnet-5-5` were taken out at the
-  user's request on 2026-12-22 and are no longer routing targets or fallbacks.
+  `claude-sonnet-5-6` (added 2026-12-22) and `gemini-helium` — replacing `gemini-4-hydrogen` — for
+  bulk/scoped implementation, CLI/CI fixes, webdev, parallel workers and tests, split over two
+  quota pools, with `gemini-helium` also for triage; `pi` local `qwen4` / `kimi-k3:cloud` for
+  private, offline, uncensored or zero-quota fallback), cross-family review
+  (`Generator != Reviewer`), and quota-exhaustion fallbacks. `claude-opus-5-5` and
+  `claude-sonnet-5-5` were taken out at the user's request on 2026-12-22 and are no longer routing
+  targets or fallbacks.
 - **Separate `oppi` wrapper instead of a global Pi extension on host `nixos`** (2026-12-18; updated
   2026-12-21): pinned `github:huggingface/oppi` (`flake = false`), exposed `/etc/pi/oppi.ts`, and
   added an `oppi` CLI wrapper (`pi --extension`) in `modules/impl/desktop.nix`. Keeps vanilla `pi`
