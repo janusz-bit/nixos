@@ -43,6 +43,12 @@
                 t3codeLaptopRole = "laptop";
                 # SSH i agenci Brulionu (8790) wyłącznie z adresów tailnetu telefonu.
                 phoneAllowedTCPPorts = config.services.openssh.ports ++ [ 8790 ];
+                # Pi Roam (uruchamiany ręcznie) dla telefonu. Port Serve jest dostępny dla całego
+                # tailnetu; do telefonu zawęża go dopiero polityka dostępu w panelu Tailscale.
+                serve."8799" = {
+                  port = 8799;
+                  users = [ user ];
+                };
               };
               ai = {
                 skills = [

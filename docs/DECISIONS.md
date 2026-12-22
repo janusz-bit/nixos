@@ -154,6 +154,8 @@ user decides something new, add a line here in the same commit.
   agent workspace (public alpha) packaged in `packages/pi-roam.nix` from upstream's prebuilt `stable`
   pieces, with their manifest committed unmodified as the pin (`packages/pi-roam.json`), instead of
   `curl | sh` into `~/.local/share` or an npm build (no published lockfile, Node newer than nixpkgs).
-  No service, autostart, Tailscale Serve or Radius enrollment: its agents run unsandboxed as the
-  user. Roam reads `/etc/pi/models.json` as device policy and refuses literal keys, so that file
+  No service, autostart or Radius enrollment: its agents run unsandboxed as the user. The user
+  wanted it on the phone, so Tailscale Serve publishes it on port 8799 (2026-12-22), which reverses
+  the initial "no Serve"; the tailnet access policy has to keep other devices, the RPi first, off
+  that port. Roam reads `/etc/pi/models.json` as device policy and refuses literal keys, so that file
   carries the local providers' dummy keys as `!echo <key>`, which plain `pi` accepts too.
