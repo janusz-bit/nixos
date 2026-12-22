@@ -1,0 +1,100 @@
+# Kompiluje ciężkie pakiety laptopa (hydraJobs.nixos z modules/ci.nix) i wypycha je do
+# janusz-bit.cachix.org. Osobny runner na pakiet: cały system nie mieści się na dysku
+# runnera (wagi modeli ~30 GB) ani w limicie 6 h na zadanie.
+# Akcje przypięte do SHA, bo widzą CACHIX_AUTH_TOKEN, a laptop ufa temu cache'owi.
+name: laptop-cache
+
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - .github/workflows/laptop-cache.yml
+      - flake.lock
+      - "**.nix"
+      - packages/**
+  pull_request:
+    branches: [master]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CACHE: janusz-bit
+
+jobs:
+  plan:
+    # Forki nie dostają sekretów, więc nie miałyby gdzie wypchnąć wyniku.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      missing: ${{ steps.plan.outputs.missing }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Znajdź pakiety, których nie ma w cache
+        id: plan
+        shell: bash
+        run: |
+          # shellcheck disable=SC2016
+          nix eval --json .#hydraJobs.nixos \
+            --apply 'builtins.mapAttrs (_: p: map (o: p.${o}.outPath) p.outputs)' > outputs.json
+          missing=()
+          while read -r attr paths; do
+            # shellcheck disable=SC2086
+            if nix path-info --store "https://$CACHE.cachix.org" $paths > /dev/null 2>&1; then
+              echo "- $attr: w cache" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $attr: do zbudowania" >> "$GITHUB_STEP_SUMMARY"
+              missing+=("$attr")
+            fi
+          done < <(jq -r 'to_entries[] | "\(.key) \(.value | join(" "))"' outputs.json)
+          # nvidia-open wymaga kernela, więc oba idą na jeden runner (kernel kompiluje się ~4 h).
+          jq -nc '$ARGS.positional
+            | if any(.[]; . == "kernel" or . == "nvidia-open")
+              then ["kernel nvidia-open"] + (. - ["kernel", "nvidia-open"])
+              else . end
+            | "missing=\(tojson)"' -r --args "${missing[@]}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.missing != '[]'
+    name: ${{ matrix.attrs }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    # Ten sam pakiet z PR i z mastera: drugi czeka na pierwszy i bierze wynik z cache.
+    concurrency:
+      group: laptop-cache-${{ matrix.attrs }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        attrs: ${{ fromJSON(needs.plan.outputs.missing) }}
+    steps:
+      - name: Zwolnij miejsce na dysku
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+        with:
+          name: ${{ env.CACHE }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          # Bez automatu: wypychałby też źródła kernela i narzędzia CUDA (limit 5 GB).
+          skipPush: true
+      - name: Zbuduj i wypchnij
+        shell: bash
+        env:
+          ATTRS: ${{ matrix.attrs }}
+        run: |
+          for attr in $ATTRS; do
+            nix build --no-link --print-build-logs --print-out-paths ".#hydraJobs.nixos.$attr^*" \
+              | cachix push "$CACHE"
+          done

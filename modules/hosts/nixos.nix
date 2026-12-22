@@ -27,6 +27,14 @@
             nixpkgs.hostPlatform = "x86_64-linux";
             networking.hostName = "nixos";
 
+            # Ciężkie pakiety skompilowane w GitHub Actions (modules/ci.nix).
+            nix.settings = {
+              substituters = [ "https://janusz-bit.cachix.org" ];
+              trusted-public-keys = [
+                "janusz-bit.cachix.org-1:4stTiufAF02BAXw8HNvYslAmUlPbZPIRhIGht0gSMoo="
+              ];
+            };
+
             my = {
               host = {
                 flakeTarget = "nixos";

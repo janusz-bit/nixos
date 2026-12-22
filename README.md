@@ -20,6 +20,7 @@ Declarative NixOS flake for two machines ([flake-parts](https://flake.parts) + [
 flake.nix                      inputs, outputs = flake-parts + import-tree ./modules
 modules/
   default.nix                  systems, local-packages overlay, packages, devShell, pre-commit
+  ci.nix                       `hydraJobs.nixos`: slow laptop packages built by GitHub Actions
   impl/                        all custom NixOS code (options, site constants, implementations, unified overlay):
     default.nix                unified NixOS overlay module (`self.nixosModules.default` / `self.modules.nixos.default`)
     options.nix                all custom NixOS option declarations (`my.*`) — zero implementation logic
@@ -53,7 +54,15 @@ nix develop         # dev shell: nixfmt, statix, deadnix, gitleaks, flake-update
 flake-update        # update flake.lock and local packages (alias: update-my-pkgs)
 ```
 
-Verify changes locally (no GitHub Actions CI):
+Heavy laptop packages (CachyOS kernel, `nvidia-open`, CUDA, Rust apps from `modules/ci.nix`) are compiled by
+the `laptop-cache` GitHub Actions workflow and downloaded from `janusz-bit.cachix.org`. After pushing an update,
+wait for it before running `update`, otherwise the laptop compiles them itself:
+
+```sh
+gh run watch "$(gh run list -w laptop-cache -L 1 --json databaseId -q '.[0].databaseId')"
+```
+
+Verify changes locally (GitHub Actions only fill the cache):
 `nix build --no-link .#checks.<system>.pre-commit`, host evaluation
 (`nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`)
 and `nixos-rebuild build --flake .#nixos`.

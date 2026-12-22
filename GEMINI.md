@@ -11,6 +11,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 `flake-parts` + `import-tree ./modules` flake (no Home Manager), with **all custom options, constants and implementations kept inside `modules/impl/`** and exposed as a single overlay module (`self.nixosModules.default` / `self.modules.nixos.default`), leaving `modules/hosts/` strictly declarative (every `.nix` under `modules/` is auto-imported as a flake-parts module; `_`-prefixed segments are skipped):
 - `flake.nix` — inputs and `outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);`.
 - `modules/default.nix` — systems, `flake-parts.flakeModules.modules`, `git-hooks-nix.flakeModule`, `overlays.local-packages`, per-system `packages` (local packages + `flake-update` + `x86_64-linux` `install`), `formatter` (`nixfmt-tree`), `pre-commit` hooks (`gitleaks`, `nixfmt`, `statix`, `deadnix`) and `devShells.default`.
+- `modules/ci.nix` — `hydraJobs.nixos`: the laptop's slow-to-compile packages that `cache.nixos.org` does not have (kernel, `nvidia-open`, CUDA, Rust apps), taken from the evaluated `nixos` host. Built by `.github/workflows/laptop-cache.yml`; add a package here when it starts compiling on the laptop.
 - `modules/impl/` — **all custom NixOS code**, composed into one overlay module (`default.nix` -> `flake.modules.nixos.default` and `flake.nixosModules.default`, `key = "nixos:impl:default"`):
   - `default.nix` — unified NixOS overlay module importing `options`, `site`, and all implementation modules below.
   - `options.nix` — **pure option declarations** (`flake.modules.nixos.options` declaring `options.my.*`: `site`, `host`, `tailscale`, `desktop`, `gaming`, `qwen4`, `qwen4Basalt`, `rpi`, `hardware.{loq, rpi4}`, `ai`). Zero implementation logic.
@@ -74,11 +75,14 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - Tailscale: `--netfilter-mode=nodivert` (RPi also `--accept-dns=false`); never `trustedInterfaces = [ "tailscale0" ]`, `--operator` or Funnel. Local `lo` traffic to `100.64.0.0/10` and `fd7a:115c:a1e0::/48` is always rejected; `my.tailscale.serve.<port>.users` enforces local owner rules; `ollama` enforces localhost owner rules.
 
 ## Binary caches
-Only `cache.nixos.org`: no `nixConfig` and no custom binary cache. CachyOS kernel, Proton-CachyOS, RPi vendor kernel, `brulion` and `llm-agents` compile locally when updated.
+`cache.nixos.org` everywhere, plus `janusz-bit.cachix.org` on host `nixos` only (`nix.settings` in `modules/hosts/nixos.nix`; no `nixConfig`). RPi packages (vendor kernel, `brulion`, `llm-agents`) still compile locally when updated.
+- `.github/workflows/laptop-cache.yml` (push to `master` and PRs touching Nix files, or `workflow_dispatch`) builds every `hydraJobs.nixos` package missing from the cache, one runner per package, and pushes its runtime closure. The kernel takes about 4 h; `update` before the run is green compiles locally.
+- The cache is public: only redistributable packages go into `hydraJobs` (never `claude-code`, `cursor-agent`, the NVIDIA driver or model weights). The free plan holds 5 GB and drops the least recently used paths.
+- Whoever holds `CACHIX_AUTH_TOKEN` can put code on the laptop: keep it only as a GitHub secret, keep actions pinned to commit SHAs, never expose it to fork PRs (`pull_request_target`), and never trust this key on the RPi.
 
 ## Development workflow
 - Work inside `nix develop` (pre-commit hooks: gitleaks, nixfmt, statix, deadnix). Claude Code: alias `claude-nixos`.
-- **No GitHub Actions:** test and verify everything locally.
+- **GitHub Actions only fill the laptop's binary cache** (`laptop-cache`); it is not a merge gate. Test and verify everything locally.
 - `flake-update` updates `flake.lock` and local packages (`helium`, `waywallen` in two arch passes; `waywallen-kde-plugin`, `strata`, `basalt`; `pi-roam` by replacing its manifest).
 - **Git (mandatory):** commit every change (`area: short lowercase summary`: `nixos:`, `rpi:`, `base:`, `packages:`, `docs:`). Push to `origin` only after verification (`update` deploys straight from GitHub). Work started outside `/etc/nixos` and pushed to `master`: fast-forward `git -C /etc/nixos pull --ff-only` when clean.
 - Temporary upstream workarounds get an entry in `temporary-fixes.md` with removal condition and code comment.

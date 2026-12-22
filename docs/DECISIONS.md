@@ -12,7 +12,7 @@ user decides something new, add a line here in the same commit.
   RPi (2026-11-20); picoclaw (tried and reverted before a merge, 2026-11-19). Brulion now delivers notifications
   from AI agents.
 - **Own Nix binary caches.** The tailnet cache on the RPi (2026-11-26), the own `janusz-bit`
-  cachix (2026-12-04), `nixos-raspberrypi.cachix.org` (2026-12-04), `attic.xuyh0120.win`
+  cachix (2026-12-04; back since 2026-12-22 for host `nixos` only, see **Stays**), `nixos-raspberrypi.cachix.org` (2026-12-04), `attic.xuyh0120.win`
   (2026-10-16), the numtide cache (2026-10-20). Attic inside the tailnet was asked about on
   2026-11-26 and is not in the config.
 - **Publishing from the RPi to the internet.** Cloudflare Tunnel and ttyd (2026-11-06): every
@@ -37,7 +37,7 @@ user decides something new, add a line here in the same commit.
 - **LAN SSH (`base-ssh-lan`) on host `nixos`** (2026-12-07): laptop SSH is accepted only from the phone over `tailscale0` (`nixos-ssh`); home LAN subnet overlapped with hotel/cafe networks and had no declarative LAN keys.
 - **`cups-browsed` and `mullvad-exclude` setuid wrapper** (2026-12-07): `cups-browsed` caused 90 s shutdown hangs and untrusted-LAN IPP exposure; `mullvad-exclude` added an unneeded setuid-root binary.
 - **Post-thinking sampling (`--post-thinking-temperature 0.6`) on Qwen4** (added 2026-12-06, removed 2026-12-08): NInfer (`Qwen4ExpCore::speculates`) disables all speculative decoding throughout `<think>...</think>` while a sampler switch is pending; replaced with a single `--temperature 0.7` to keep MTP speculation active.
-- **GitHub Actions CI** (2026-12-08): removed `.github/workflows/`, `modules/github-actions.nix`, `hosts.<name>.buildOnTags` and the `github-actions-nix` input; all linting, evaluation, builds and VM tests run locally.
+- **GitHub Actions CI** (2026-12-08): removed `.github/workflows/`, `modules/github-actions.nix`, `hosts.<name>.buildOnTags` and the `github-actions-nix` input; all linting, evaluation, builds and VM tests run locally. A cache-filling workflow came back on 2026-12-22 (see **Stays**); verification stays local.
 - **Niri and Noctalia second desktop session** (`desktop-noctalia`, 2026-12-09): removed; KDE Plasma 6 stays the only graphical session.
 - **Repository simplification and removal of unused features** (2026-12-09): kept `flake-parts` + `import-tree ./modules`, dropped generated `docs/reference/` (`modules/docs.nix`), separated pure option declarations (`modules/options.nix`) + site constants (`modules/site.nix`) from pure implementations (`modules/impl/`) and host configs (`modules/hosts/`); removed unused `wsl` host (`nixos-wsl`), replaced `modules/installer/` (`install-system`, `post-install`) with a minimal `packages/install.sh` (`packages.x86_64-linux.install`) + `docs/INSTALL.md`, removed `base-lockdown` + `modules/checks/` VM tests, `rpi-sd-image`, unused scripts (`flake-release`, `package-import`, `repo-sync`), unused local packages (`bootdev-cli`, `llama-cpp-prism`, `unsloth-desktop`), `nix-index-database`/comma, `syncthing`, `flatpak`, `devenv`, `podman`, `mullvad-vpn`, `gaming/launchers.nix` (`heroic`, `lutris`, `prismlauncher`, `protonup-qt`), unused skills (`claude-usage`, `obscura`, `impeccable`) and unused desktop/dev/AI apps (`tor-browser`, `mullvad-browser`, `vscode`, `vscodium`, `jupyter-all`, `mingwW64`/`wine64`, `tea`, `chatgpt`, `antigravity-ide-fhs`, `repomix`, `vlc`, `alacritty`, `element-desktop`, `joplin-desktop`, `pinta`, `losange`, `foliate`, `elisa`, `kdenlive`, `krecorder`, `qrca`, `kolourpaint`, `kleopatra`, `partitionmanager`, `freecad-qt6`, `qbittorrent-enhanced`, `hw-probe`, `libreoffice-qt`, `vulnix`, `chafa`).
 - **`mkHost` and custom Nix helper functions** (2026-12-12): removed `_module.args.mkHost`, `flake.modules.nixos.host-*` wrappers, and bespoke local helper/DSL functions (`opt`/`req`, `mkWrapper`, `userSecret`, `secretPath`, `ipTables`, `rebuild`, `ezaAlias`, `mkRule`/`ipBoth`/`del`/`tsUnit`, `skillDir`/`fact`/`oai`/`vr`/`modelsJson`, `oomDropin`, `hf`, `ledOff`, `phoneRule`, `btrfsSub`, `media`, `fetchEngine`); hosts call `inputs.nixpkgs.lib.nixosSystem` directly with plain NixOS attribute sets.
@@ -147,3 +147,9 @@ user decides something new, add a line here in the same commit.
   No service, autostart, Tailscale Serve or Radius enrollment: its agents run unsandboxed as the
   user. Roam reads `/etc/pi/models.json` as device policy and refuses literal keys, so that file
   carries the local providers' dummy keys as `!echo <key>`, which plain `pi` accepts too.
+- **GitHub Actions compile the laptop's heavy packages into `janusz-bit.cachix.org`** (2026-12-22;
+  partly reverses the 2026-12-04 and 2026-12-08 removals): the user wants the laptop to download
+  instead of compile. `laptop-cache.yml` builds only `hydraJobs.nixos` (`modules/ci.nix`), one runner
+  per package, because the old whole-system job kept failing with "No space left on device" (model
+  weights and CUDA) and on vanished upstream downloads. Pushes are explicit closures, without
+  kernel sources and CUDA tools, to fit the free 5 GB plan. Only host `nixos` trusts the cache key.
