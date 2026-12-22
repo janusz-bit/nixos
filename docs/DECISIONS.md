@@ -115,19 +115,19 @@ user decides something new, add a line here in the same commit.
   `nixos` and `raspberry-pi-4`, tailored for solo repos with and without CI (`brulion`, `nixos`),
   linked laptop/RPi T3 Code workflows, and active providers (`claudeAgent` + `antigravity` without
   assuming disabled `codex`/GPT Sol or review bots).
-- **Role-based `model-routing` skill in `modules/skills/`** (2026-12-17; updated 2026-12-21):
+- **Role-based `model-routing` skill in `modules/skills/`** (2026-12-17; updated 2026-12-22):
   added `model-routing` on both `nixos` and `raspberry-pi-4` to encode evidence-backed model
   strengths, the task-to-model matrix (`claude-fable-5-2` for high-stakes UI/UX design/prototypes
-  and escalations that `claude-opus-5-6` did not solve; `claude-opus-5-6` — replacing
-  `claude-opus-5-5` at the same price — for daily-driver architecture, specs, hard Rust/crypto
-  engineering/concurrency and polished UI code; `claude-opus-5-5` kept for cryptography and
-  pretraining research, which Opus 5.6 reroutes to it, and as the only Opus on Antigravity;
-  `gemini-4-carbon` selectively for deep cybersecurity/CWE audits, formal proofs and stubborn
-  deadlocks; `gemini-4-neon` for orchestration, 1M-context repo audits and multi-file refactors;
-  `claude-sonnet-5-5` and `gemini-helium` — replacing `gemini-4-hydrogen` — for bulk/scoped
-  implementation, CLI/CI fixes, webdev, parallel workers, tests and triage; `pi` local `qwen4` / `kimi-k3:cloud` for private, offline, uncensored
-  or zero-quota fallback), cross-family review (`Generator != Reviewer`), and quota-exhaustion
-  fallbacks.
+  and escalations that `claude-opus-5-6` did not solve; `claude-opus-5-6` for daily-driver
+  architecture, specs, hard Rust/crypto engineering/concurrency and polished UI code;
+  `gemini-4-carbon` selectively for deep cybersecurity/CWE audits, formal proofs, stubborn
+  deadlocks, and the cryptography and pretraining research that Opus 5.6 reroutes;
+  `gemini-4-neon` for orchestration, 1M-context repo audits and multi-file refactors;
+  `gemini-helium` — replacing `gemini-4-hydrogen` — for bulk/scoped implementation, CLI/CI fixes,
+  webdev, parallel workers, tests and triage; `pi` local `qwen4` / `kimi-k3:cloud` for private,
+  offline, uncensored or zero-quota fallback), cross-family review (`Generator != Reviewer`), and
+  quota-exhaustion fallbacks. `claude-opus-5-5` and `claude-sonnet-5-5` were taken out at the
+  user's request on 2026-12-22 and are no longer routing targets or fallbacks.
 - **Separate `oppi` wrapper instead of a global Pi extension on host `nixos`** (2026-12-18; updated
   2026-12-21): pinned `github:huggingface/oppi` (`flake = false`), exposed `/etc/pi/oppi.ts`, and
   added an `oppi` CLI wrapper (`pi --extension`) in `modules/impl/desktop.nix`. Keeps vanilla `pi`
