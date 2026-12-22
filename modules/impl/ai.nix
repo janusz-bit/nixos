@@ -49,6 +49,22 @@
           )
         );
 
+      # Upstream trzyma bibliotekę uwag i TASTE.md w katalogu skilla, a ten leży w /nix/store.
+      # Dane idą do ~/.local/share/frontend-skill konta, które uruchamia agenta.
+      frontendSkill = pkgs.runCommand "frontend-skill" { } ''
+        mkdir $out
+        cp -r --no-preserve=mode ${inputs.frontend-skill}/{LICENSE,SETUP.md,SKILL.md,agents,scripts} $out
+        substituteInPlace $out/scripts/common.py --replace-fail \
+          "ROOT = pathlib.Path(__file__).resolve().parent.parent" \
+          "ROOT = pathlib.Path.home() / '.local/share/frontend-skill'"
+        substituteInPlace $out/SKILL.md \
+          --replace-fail "\`feedback/entries.jsonl\` in this skill's folder" "\`~/.local/share/frontend-skill/feedback/entries.jsonl\`" \
+          --replace-fail "\`TASTE.md\` exists in this folder" "\`~/.local/share/frontend-skill/TASTE.md\` exists"
+        substituteInPlace $out/SETUP.md \
+          --replace-fail "\`TASTE.md\` in this folder" "\`~/.local/share/frontend-skill/TASTE.md\`" \
+          --replace-fail "\`work/" "\`~/.local/share/frontend-skill/work/"
+      '';
+
       # Kopiujemy do store same podkatalogi skilli (bez całych repo wejść).
       catalog = {
         nixos-system.source = nixosSystemSkill;
@@ -122,6 +138,10 @@
         frontend-design.source = builtins.path {
           name = "frontend-design-skill";
           path = "${inputs.claude-plugins-official}/plugins/frontend-design/skills/frontend-design";
+        };
+        frontend = {
+          source = frontendSkill;
+          packages = [ pkgs.python3 ];
         };
       };
 

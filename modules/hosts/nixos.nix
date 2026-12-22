@@ -57,6 +57,7 @@
                   "catch-up"
                   "council"
                   "file-pr"
+                  "frontend"
                   "frontend-design"
                   "full-send"
                   "full-stop"

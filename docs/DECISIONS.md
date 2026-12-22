@@ -165,3 +165,10 @@ user decides something new, add a line here in the same commit.
   the initial "no Serve"; the tailnet access policy has to keep other devices, the RPi first, off
   that port. Roam reads `/etc/pi/models.json` as device policy and refuses literal keys, so that file
   carries the local providers' dummy keys as `!echo <key>`, which plain `pi` accepts too.
+- **`frontend` skill from `github:adamholter/frontend-skill` on host `nixos`** (2026-12-22): asked for
+  by the user next to `frontend-design`, `ui-ux-pro-max` and `web-design-guidelines`. Pinned as a
+  `flake = false` input and named `frontend`, as its `SKILL.md` declares. Upstream keeps the feedback
+  library, `work/` and `TASTE.md` inside the skill folder, which is read-only in the Nix store, so
+  `modules/impl/ai.nix` points the scripts and instructions to `~/.local/share/frontend-skill`
+  (`--replace-fail`: a build error after `flake-update` means upstream reworded one of those lines).
+  The library is built by hand from the user's own chats (`SETUP.md`), never at activation.

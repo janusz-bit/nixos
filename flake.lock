@@ -302,6 +302,22 @@
         "url": "https://flakehub.com/f/DeterminateSystems/flake-schemas/%3D0.5.0.tar.gz"
       }
     },
+    "frontend-skill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796327132,
+        "narHash": "sha256-oPsVAE5I1IFSFrMHR/TIgQFUUlDL3R2rxcCCRwYuBn4=",
+        "owner": "adamholter",
+        "repo": "frontend-skill",
+        "rev": "196f27ee8a2388a8bb36bd0087747d9d7c596846",
+        "type": "github"
+      },
+      "original": {
+        "owner": "adamholter",
+        "repo": "frontend-skill",
+        "type": "github"
+      }
+    },
     "git-hooks-nix": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -666,6 +682,7 @@
         "claude-plugins-official": "claude-plugins-official",
         "disko": "disko",
         "flake-parts": "flake-parts_2",
+        "frontend-skill": "frontend-skill",
         "git-hooks-nix": "git-hooks-nix_2",
         "home-manager": "home-manager_2",
         "import-tree": "import-tree_2",
