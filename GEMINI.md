@@ -39,7 +39,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 | `raspberry-pi-4` | aarch64 | `nixos` | headless home server, services only in the tailnet (Tailscale Serve), stateVersion 26.05 |
 
 ### `nixos` (laptop)
-- Kernel (`modules/impl/desktop.nix`) via `nix-cachyos-kernel.overlays.pinned` (built with that input's nixpkgs; compiles locally). **Never** set `inputs.nixpkgs.follows` on `nix-cachyos-kernel`. x86-64-v3 covers the kernel and Proton-CachyOS only; userspace stays generic from `cache.nixos.org`.
+- Kernel (`modules/impl/desktop.nix`) via `nix-cachyos-kernel.overlays.pinned` (built with that input's nixpkgs; fetched from its author's cache, which hits only with `pinned`). **Never** set `inputs.nixpkgs.follows` on `nix-cachyos-kernel`. x86-64-v3 covers the kernel and Proton-CachyOS only; userspace stays generic from `cache.nixos.org`.
 - Secure Boot is **enabled** with own keys (PK = sbctl, KEK/db = sbctl + Microsoft + Lenovo, dbx = `dbxDefault`). **Insyde firmware quirk:** Linux sees only ~12 EFI variables, so `sbctl status`/`bootctl`/`efibootmgr` report nonsense; read state from `journalctl -k -b | grep -i "secure boot"` or TPM event log. Never write boot entries with `efibootmgr`.
 - Browser extensions/policies live in `modules/impl/desktop.nix` (Chromium policies read by Helium and ungoogled-chromium); login apps are declared in Nix (`programs.brulion.autostart`).
 - Hibernation (`boot.resumeDevice = "/dev/mapper/swap"`): `nvidia` MUST stay out of initrd (`hardware.facter.detected.boot.graphics.kernelModules = [ "i915" ]`), otherwise resume fails with `-5`.
@@ -74,7 +74,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - Tailscale: `--netfilter-mode=nodivert` (RPi also `--accept-dns=false`); never `trustedInterfaces = [ "tailscale0" ]`, `--operator` or Funnel. Local `lo` traffic to `100.64.0.0/10` and `fd7a:115c:a1e0::/48` is always rejected; `my.tailscale.serve.<port>.users` enforces local owner rules; `ollama` enforces localhost owner rules.
 
 ## Binary caches
-Only `cache.nixos.org`: no `nixConfig` and no custom binary cache. CachyOS kernel, Proton-CachyOS, RPi vendor kernel, `brulion` and `llm-agents` compile locally when updated.
+`cache.nixos.org` everywhere, plus `cache.lantian.pub/lantian` (the `nix-cachyos-kernel` author's cache, `nix.settings` in `modules/impl/desktop.nix`) on host `nixos` for the CachyOS kernel. No `nixConfig` and no other or own binary cache. Proton-CachyOS, RPi vendor kernel, the `nvidia-open` module, `brulion` and `llm-agents` compile locally when updated.
 
 ## Development workflow
 - Work inside `nix develop` (pre-commit hooks: gitleaks, nixfmt, statix, deadnix). Claude Code: alias `claude-nixos`.

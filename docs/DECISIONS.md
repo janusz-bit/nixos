@@ -13,8 +13,8 @@ user decides something new, add a line here in the same commit.
   from AI agents.
 - **Own Nix binary caches.** The tailnet cache on the RPi (2026-11-26), the own `janusz-bit`
   cachix (2026-12-04), `nixos-raspberrypi.cachix.org` (2026-12-04), `attic.xuyh0120.win`
-  (2026-10-16), the numtide cache (2026-10-20). Attic inside the tailnet was asked about on
-  2026-11-26 and is not in the config.
+  (2026-10-16; its successor is back, see **Stays**), the numtide cache (2026-10-20). Attic inside
+  the tailnet was asked about on 2026-11-26 and is not in the config.
 - **Publishing from the RPi to the internet.** Cloudflare Tunnel and ttyd (2026-11-06): every
   service is reached only through the tailnet (Tailscale Serve). The home network is behind CGNAT
   with no inbound ports, so headscale cannot run at home.
@@ -75,6 +75,10 @@ user decides something new, add a line here in the same commit.
   `--temperature 0.7`, served on demand (2026-12-06; v2.2 loop added 2026-12-07; tuned 2026-12-08;
   BF16 n-gram table and NInfer `2026-12-10.3`, 2026-12-10; switched from stock `IQ3_S` to
   `IQ3_XXS Uncensored` for red-teaming/uncensored use, 2026-12-12).
+- **The CachyOS kernel's upstream cache on host `nixos`** (2026-12-22, at the user's request):
+  `cache.lantian.pub/lantian` from the `nix-cachyos-kernel` author, the only cache besides
+  `cache.nixos.org`. It replaces `attic.xuyh0120.win/lantian`, dropped on 2026-10-16 during its outage;
+  the author moved it to a new address and a new key on 2026-10-24. The RPi does not trust it.
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
 - **Dead by Daylight wrapper (`dbdrun`) and GameMode hybrid tuning** (2026-12-12):
   default `-dx11` with `PROTON_DXVK_LOWLATENCY=1` (`dxvk-low-latency` 3.1.1-2,

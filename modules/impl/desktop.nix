@@ -108,6 +108,13 @@
           config.android_sdk.accept_license = true;
         };
 
+        # Cache autora nix-cachyos-kernel: ma kernel z gałęzi release tylko przy
+        # overlays.pinned. Moduł nvidia-open dalej buduje się lokalnie.
+        nix.settings = {
+          substituters = [ "https://cache.lantian.pub/lantian" ];
+          trusted-public-keys = [ "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=" ];
+        };
+
         boot = {
           kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-bore-lto-x86_64-v3;
           kernelParams = [
