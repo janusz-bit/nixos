@@ -55,6 +55,7 @@
                   "babysit-pr"
                   "brulion"
                   "catch-up"
+                  "cloud-factory"
                   "council"
                   "cpu-xray"
                   "file-pr"

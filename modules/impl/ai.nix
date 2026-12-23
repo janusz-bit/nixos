@@ -65,6 +65,22 @@
           --replace-fail "\`work/" "\`~/.local/share/frontend-skill/work/"
       '';
 
+      # Pomocnik CLI dla skilla cloud-factory (Claude Cloud + Antigravity Remote Agents w tmux).
+      cloudAgentPkg = pkgs.writeShellApplication {
+        name = "cloud-agent";
+        runtimeInputs = [
+          pkgs.claude-code
+          inputs.llm-agents.packages.${system}.antigravity-cli
+          pkgs.coreutils
+          pkgs.gh
+          pkgs.git
+          pkgs.gnugrep
+          pkgs.jq
+          pkgs.tmux
+        ];
+        text = builtins.readFile ./_cloud-agent.sh;
+      };
+
       # Kopiujemy do store same podkatalogi skilli (bez całych repo wejść).
       catalog = {
         nixos-system.source = nixosSystemSkill;
@@ -75,6 +91,13 @@
         catch-up.source = builtins.path {
           name = "catch-up-skill";
           path = ../skills/catch-up;
+        };
+        cloud-factory = {
+          source = builtins.path {
+            name = "cloud-factory-skill";
+            path = ../skills/cloud-factory;
+          };
+          packages = [ cloudAgentPkg ];
         };
         council.source = builtins.path {
           name = "council-skill";
@@ -377,15 +400,21 @@
         };
       };
 
-      systemd.tmpfiles.rules = [
-        "d ${primeDir} 0700 ${user} users - -"
-        "d ${primeDir}/agent 0700 ${user} users - -"
-        "L+ ${primeDir}/agent/models.json - - - - /etc/prime-agent/models.json"
-        "L+ ${primeDir}/agent/settings.json - - - - /etc/prime-agent/settings.json"
-        "d ${geminiDir} 0700 ${user} users - -"
-        "d ${geminiDir}/config 0700 ${user} users - -"
-        "L+ ${geminiDir}/config/skills.json - - - - /etc/antigravity/skills.json"
-      ]
-      ++ lib.optional (enabledSkills != { }) "d /etc/ai 0755 ${user} root - -";
+      systemd = {
+        tmpfiles.rules = [
+          "d ${primeDir} 0700 ${user} users - -"
+          "d ${primeDir}/agent 0700 ${user} users - -"
+          "L+ ${primeDir}/agent/models.json - - - - /etc/prime-agent/models.json"
+          "L+ ${primeDir}/agent/settings.json - - - - /etc/prime-agent/settings.json"
+          "d ${geminiDir} 0700 ${user} users - -"
+          "d ${geminiDir}/config 0700 ${user} users - -"
+          "L+ ${geminiDir}/config/skills.json - - - - /etc/antigravity/skills.json"
+        ]
+        ++ lib.optional (enabledSkills != { }) "d /etc/ai 0755 ${user} root - -";
+
+        services = lib.mkIf (config.my.rpi.enable && enabledSkills ? cloud-factory) {
+          t3code.path = [ cloudAgentPkg ];
+        };
+      };
     };
 }

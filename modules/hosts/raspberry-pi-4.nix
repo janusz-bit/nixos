@@ -30,6 +30,7 @@
             ai.skills = [
               "babysit-pr"
               "catch-up"
+              "cloud-factory"
               "council"
               "file-pr"
               "full-send"

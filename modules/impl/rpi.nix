@@ -273,7 +273,12 @@
               description = "T3 Code (127.0.0.1:${toString t3Port})";
               wantedBy = [ "multi-user.target" ];
               path = [
+                pkgs.claude-code
+                pkgs.gh
                 pkgs.git
+                pkgs.jq
+                pkgs.tmux
+                inputs.llm-agents.packages.${system}.antigravity-cli
                 config.nix.package
               ];
               serviceConfig = {
