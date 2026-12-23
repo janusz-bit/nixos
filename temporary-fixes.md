@@ -188,6 +188,25 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   `proton-cachyos-bin_x86_64_v3` pokazuje `render_preset_latest` — wtedy usunąć
   `dlssDrsEnv` z `modules/impl/gaming.nix`.
 
+### 24. cpu-xray — liczniki na hybrydowym Intelu i ułamki przy `pl_PL`
+
+- **Od:** 2026-12-23.
+- **Plik:** `packages/cpu-xray.nix` (`postPatch` dla `linux_perf.py`,
+  `LC_NUMERIC` w `makeWrapperArgs`).
+- **Objaw:** `cpu-xray hunt` zgłasza `no hardware PMU exposed` i próbkuje
+  `cpu-clock`, choć `doctor` widzi liczniki; `cpu-xray syscalls` zwraca
+  `no strace summary`.
+- **Przyczyna:** `perf_capabilities()` czyta tylko pierwszy wiersz
+  `perf stat -x,`, a na i5-13450HX jest to `cpu_atom` (`<not counted>` albo
+  `0`), gdy proces działał na rdzeniu P. `_ROW` w `syscalls.py` nie przyjmuje
+  przecinka dziesiętnego, który `strace -c` drukuje przy `pl_PL`.
+- **Obejście:** wybór wiersza o największej liczbie cykli; `LC_NUMERIC=C` we
+  wrapperze (dziedziczy go też mierzony program).
+- **Kiedy usunąć:** gdy upstream to poprawi; nie zgłoszone (stan na
+  2026-12-23). Sprawdzenie: po usunięciu obu obejść `cpu-xray hunt` nie
+  wypisuje `SAMPLING_EVENT_CPU_CLOCK`, a `cpu-xray syscalls -- true` pokazuje
+  tabelę.
+
 ## Zamknięte
 
 - **Specjalizacja `nvdriver` — zestaw otwartych PR-ów upstream dla GB206 / R620 /

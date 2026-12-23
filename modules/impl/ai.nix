@@ -123,6 +123,10 @@
           source = "${brulionCliPkg}/share/brulion/agent-skills/brulion";
           packages = [ brulionCliPkg ];
         };
+        cpu-xray = {
+          source = "${pkgs.cpu-xray}/share/cpu-xray/skill";
+          packages = [ pkgs.cpu-xray ];
+        };
         ub-mode.source = "${inputs.ub-mode}";
         web-design-guidelines.source = builtins.path {
           name = "web-design-guidelines-skill";

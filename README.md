@@ -40,7 +40,7 @@ modules/
   hardware/                    `facter.json` and `M27Q.icm` (external KWin ICC path — do not move)
   _secrets/                    agenix `*.age` files, `keys.nix` and `secrets.nix`
   skills/                      local skills (`nixos-system`, `babysit-pr`, `catch-up`, `council`, `file-pr`, `full-send`, `full-stop`, `manual-qa`, `model-routing`, `todo-orchestrator`, `todo-orchestrator-init`, `todo-orchestrator-status`, `wait-for-device`)
-packages/                      local packages (`basalt`, `helium`, `ninfer`, `pi-roam`, `strata`, `thedarkmod`, `waywallen`, `waywallen-kde-plugin`), `flake-update` and `install.sh` (`#install`)
+packages/                      local packages (`basalt`, `cpu-xray`, `helium`, `ninfer`, `pi-roam`, `strata`, `thedarkmod`, `waywallen`, `waywallen-kde-plugin`), `flake-update` and `install.sh` (`#install`)
 ```
 
 ## Everyday use

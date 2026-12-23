@@ -56,6 +56,7 @@
                   "brulion"
                   "catch-up"
                   "council"
+                  "cpu-xray"
                   "file-pr"
                   "frontend"
                   "frontend-design"

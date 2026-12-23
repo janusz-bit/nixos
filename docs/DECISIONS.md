@@ -172,3 +172,11 @@ user decides something new, add a line here in the same commit.
   `modules/impl/ai.nix` points the scripts and instructions to `~/.local/share/frontend-skill`
   (`--replace-fail`: a build error after `flake-update` means upstream reworded one of those lines).
   The library is built by hand from the user's own chats (`SETUP.md`), never at activation.
+- **`cpu-xray` CLI and skill from `github:jasontitus/cpu-xray` on host `nixos`** (2026-12-23): asked
+  for by the user. The skill only drives the CLI, so both come from one package
+  (`packages/cpu-xray.nix`), with perf, Valgrind, strace, Clang and LLVM at the end of its `PATH`,
+  instead of upstream's `install.sh`, which tracks `main` and links into `~/.claude` and `~/.codex`.
+  Not a `flake = false` input: the project is weeks old and untagged and its `SKILL.md` instructs
+  agents, so `flake-update` leaves it alone and `rev` is bumped by hand after reading the changes. Not on
+  `raspberry-pi-4`. Upstream's local-model stacks (`--with-mistral`, `--with-deepseek`) are not
+  packaged.
