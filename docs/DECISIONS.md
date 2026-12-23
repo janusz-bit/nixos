@@ -56,6 +56,10 @@ user decides something new, add a line here in the same commit.
   removed `ollama-cloud` and `openrouter` providers from `modules/impl/ai.nix`, and switched
   `prime-agent`'s default model to local `basalt-qwen4/qwen4-35b-a3b` (falling back to
   `ninfer-qwen4` / `ollama/ornith:35b`).
+- **Building Helium from source on host `nixos`** (asked about on 2026-12-23 because of stutter): not
+  done. Upstream's release is already an official build with PGO on Helium's own profile, the nixpkgs
+  Chromium recipe sets `chrome_pgo_phase = 0`, and there is no cache for a local build. Waking the
+  dGPU was one measured cause of the stutter, see fix 25 in `temporary-fixes.md`.
 
 ## Stays
 
