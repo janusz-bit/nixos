@@ -451,28 +451,254 @@ fetch_pr_status_json() {
 
 usage() {
   cat <<'EOF'
+cloud-agent - GitHub-native cf:v1 coordinator for Claude Code Cloud & Antigravity
+              (human in the loop, zero tmux, zero TUI automation)
+
+Usage:
+  cloud-agent <command> [options]
+  cloud-agent <command> --help
+  cloud-agent help [command]
+
+Setup:
+  doctor         Check gh authentication, repo detection, and cf:* labels
+  init           Bootstrap a repo: create labels, detect TODO.md, list untracked PRs
+  init-labels    Create or update the 8 cf:* state labels on a repository
+
+Inspect:
+  queue          List open cloud-factory PRs (filter by turn: claude/antigravity/human)
+  status         Inspect one PR: trusted cf:v1 history, headSha, CI, and merge gate
+
+Coordinate:
+  post           Validate rules (live headSha, cross-family, 3-round cap) and post cf:v1 update
+
+Templates:
+  prompt         Generate copy-paste prompts for Claude Routines & Antigravity /automation
+
+Labels (cf:v1):
+  cf:turn:claude | cf:turn:antigravity | cf:turn:human   Whose turn it is
+  cf:approved                                            Cross-family APPROVE on live head
+  cf:blocked                                             Cap reached or blocker (human only)
+  cf:round:1 | cf:round:2 | cf:round:3                   Active Review -> Fix round
+
+Quick start:
+  1. Bootstrap a repo:
+       cloud-agent init --repo OWNER/REPO
+  2. Print prompts to paste into Claude Code Cloud & Antigravity Web/Automation:
+       cloud-agent prompt claude-routine --repo OWNER/REPO --mode backlog
+       cloud-agent prompt antigravity-automation --repo OWNER/REPO --mode backlog
+  3. Inspect queue or seed an existing PR into the dialog:
+       cloud-agent queue --repo OWNER/REPO
+       cloud-agent post 123 --repo OWNER/REPO --from human --to claude --kind HUMAN --body "..."
+
+Environment:
+  CLOUD_FACTORY_TRUSTED_AUTHORS   Extra comma-separated GitHub logins trusted to post cf:v1
+                                  comments (repo owner is always trusted by default).
+
+Run 'cloud-agent <command> --help' for detailed options and examples.
+EOF
+}
+
+usage_cmd() {
+  local cmd="${1:-}"
+  case "$cmd" in
+    doctor)
+      cat <<'EOF'
 Usage:
   cloud-agent doctor [--repo OWNER/REPO] [--json]
-  cloud-agent init [--repo OWNER/REPO] [--mode queue|backlog] [--max-rounds N] [--max-open N] [--skip-labels] [--json]
+
+Check GitHub CLI auth, target repository metadata, and whether all 8 cf:* labels exist.
+Never prints tokens or secrets.
+
+Options:
+  --repo OWNER/REPO   Target repository (defaults to current git directory)
+  --json              Output machine-readable JSON
+  -h, --help          Show this help
+
+Example:
+  cloud-agent doctor --repo janusz-bit/brulion
+EOF
+      ;;
+    init)
+      cat <<'EOF'
+Usage:
+  cloud-agent init [--repo OWNER/REPO] [--mode queue|backlog] [--max-rounds N]
+                   [--max-open N] [--skip-labels] [--json]
+
+Bootstrap a repository for cloud-factory in one step:
+  - creates/updates all 8 cf:* labels (unless --skip-labels is passed)
+  - detects TODO.md, AGENTS.md, CLAUDE.md, and docs/DECISIONS.md on the default branch
+  - lists untracked open PRs with ready-to-run seed commands
+  - auto-selects 'backlog' mode when TODO.md exists (otherwise 'queue')
+
+Options:
+  --repo OWNER/REPO     Target repository (defaults to current git directory)
+  --mode queue|backlog  Override auto-detected prompt mode
+  --max-rounds N        Default Review -> Fix round cap (default: 3)
+  --max-open N          Max concurrent open PRs per agent in backlog mode (default: 2)
+  --skip-labels         Inspect only; do not create or modify repository labels
+  --json                Output full JSON (including both rendered prompts)
+  -h, --help            Show this help
+
+Examples:
+  cloud-agent init --repo janusz-bit/brulion
+  cloud-agent init --repo janusz-bit/brulion --skip-labels --json
+EOF
+      ;;
+    init-labels)
+      cat <<'EOF'
+Usage:
   cloud-agent init-labels [--repo OWNER/REPO]
 
-  cloud-agent queue [--repo OWNER/REPO] [--turn claude|antigravity|human|all] [--all-open] [--json]
-  cloud-agent status <pr-number-or-url> [--repo OWNER/REPO] [--trusted-author LOGIN]... [--json]
+Idempotently create or update the 8 cf:* state labels on a repository:
+  cf:turn:claude, cf:turn:antigravity, cf:turn:human,
+  cf:approved, cf:blocked, cf:round:1, cf:round:2, cf:round:3
 
-  cloud-agent post <pr-number-or-url> \
-    --from claude|antigravity|coordinator|human \
-    --to claude|antigravity|coordinator|human|none \
-    --kind SPEC|HANDOFF|REVIEW|FIX|BLOCKED|HUMAN \
-    [--verdict APPROVE|CHANGES_REQUESTED|COMMENT] \
-    [--round N] [--max-rounds N] [--head SHA] \
-    [--body TEXT | --body-file FILE] \
-    [--repo OWNER/REPO] [--trusted-author LOGIN]... \
-    [--allow-stale-head] [--force-round] [--dry-run] [--json]
+Options:
+  --repo OWNER/REPO   Target repository (defaults to current git directory)
+  -h, --help          Show this help
 
-  cloud-agent prompt <claude-routine|antigravity-automation|handoff> \
-    [--mode queue|backlog] [--repo OWNER/REPO] [--owner LOGIN] \
-    [--max-rounds N] [--max-open N] [--role-focus TEXT]
+Example:
+  cloud-agent init-labels --repo janusz-bit/brulion
 EOF
+      ;;
+    queue)
+      cat <<'EOF'
+Usage:
+  cloud-agent queue [--repo OWNER/REPO] [--turn claude|antigravity|human|all]
+                    [--all-open] [--json]
+
+List open cloud-factory pull requests, their active cf:* labels, head SHA, and CI summary
+in a single GitHub API call.
+
+Options:
+  --repo OWNER/REPO    Target repository (defaults to current git directory)
+  --turn ACTOR         Filter by active turn: claude, antigravity, human, or all (default: all)
+  --all-open           Include open PRs that do not have any cf:* label yet
+  --json               Output machine-readable JSON
+  -h, --help           Show this help
+
+Examples:
+  cloud-agent queue --repo janusz-bit/brulion
+  cloud-agent queue --repo janusz-bit/brulion --turn human
+  cloud-agent queue --repo janusz-bit/brulion --all-open
+EOF
+      ;;
+    status)
+      cat <<'EOF'
+Usage:
+  cloud-agent status <pr-number-or-url> [--repo OWNER/REPO]
+                     [--trusted-author LOGIN]... [--json]
+
+Inspect a single PR: reads all paginated comments, ignores untrusted authors (prompt-injection
+defense), checks live headRefOid, cross-family APPROVE validity, CI checks, and merge gate.
+
+Arguments:
+  <pr-number-or-url>        PR number (e.g. 1057, #1057) or full GitHub PR URL
+
+Options:
+  --repo OWNER/REPO         Target repository (inferred from URL or current git directory)
+  --trusted-author LOGIN    Trust an additional GitHub login (repeatable; repo owner is default)
+  --json                    Output machine-readable JSON
+  -h, --help                Show this help
+
+Examples:
+  cloud-agent status 1057 --repo janusz-bit/brulion
+  cloud-agent status https://github.com/janusz-bit/brulion/pull/1057 --json
+EOF
+      ;;
+    post)
+      cat <<'EOF'
+Usage:
+  cloud-agent post <pr-number-or-url>
+                   --from claude|antigravity|coordinator|human
+                   --to claude|antigravity|coordinator|human|none
+                   --kind SPEC|HANDOFF|REVIEW|FIX|BLOCKED|HUMAN
+                   [--verdict APPROVE|CHANGES_REQUESTED|COMMENT]
+                   [--round N] [--max-rounds N] [--head SHA]
+                   (--body TEXT | --body-file FILE)
+                   [--repo OWNER/REPO] [--trusted-author LOGIN]...
+                   [--allow-stale-head] [--force-round] [--dry-run] [--json]
+
+Validate protocol invariants against live GitHub PR state, post a line-1 <!-- cf:v1 ... -->
+comment, and atomically update cf:* labels (leaving non-cf labels like e2e-android untouched).
+
+Enforced guardrails:
+  - rejects self-handoff (from == to) and self-approval (reviewer == last code author)
+  - verifies --head matches live PR headRefOid and prevents FIX on an unchanged commit
+  - blocks non-human posts on cf:blocked PRs and refuses round > max_rounds (default 3)
+
+Required options:
+  --from ACTOR              Who is posting: claude, antigravity, coordinator, human
+  --to TARGET               Next owner: claude, antigravity, coordinator, human, none
+  --kind KIND               Event type: SPEC, HANDOFF, REVIEW, FIX, BLOCKED, HUMAN
+  --body TEXT | --body-file FILE
+                            Comment body (pass '-' or pipe stdin)
+
+Conditional & optional flags:
+  --verdict VERDICT         Required when --kind REVIEW: APPROVE, CHANGES_REQUESTED, COMMENT
+  --round N                 Override auto-computed round number
+  --max-rounds N            Set/raise round cap (raising above current cap requires --from human)
+  --head SHA                Assert expected PR head SHA (7-40 hex chars; default: live head)
+  --repo OWNER/REPO         Target repository (inferred from URL or current git directory)
+  --trusted-author LOGIN    Trust an additional GitHub login (repeatable)
+  --allow-stale-head        Bypass live headSha / unchanged-FIX checks
+  --force-round             Bypass round cap check
+  --dry-run                 Preview rendered comment and label diff without touching GitHub
+  --json                    Output machine-readable JSON
+  -h, --help                Show this help
+
+Examples:
+  # Seed an existing PR into the workflow for Claude:
+  cloud-agent post 1057 --repo janusz-bit/brulion --from human --to claude --kind HUMAN \
+    --body "Rebase onto main, fix failing CI checks, and hand off to Antigravity."
+
+  # Preview an approval before posting:
+  cloud-agent post 1057 --repo janusz-bit/brulion --from antigravity --to human \
+    --kind REVIEW --verdict APPROVE --body "Reviewed head; tests green." --dry-run
+
+  # Unblock a cf:blocked PR and allow up to 5 rounds:
+  cloud-agent post 1057 --repo janusz-bit/brulion --from human --to claude \
+    --kind HUMAN --max-rounds 5 --body "Focus only on the race in store_file.rs."
+EOF
+      ;;
+    prompt)
+      cat <<'EOF'
+Usage:
+  cloud-agent prompt <claude-routine|antigravity-automation|handoff>
+                     [--mode queue|backlog] [--repo OWNER/REPO] [--owner LOGIN]
+                     [--max-rounds N] [--max-open N] [--role-focus TEXT]
+
+Generate a self-contained prompt to paste into official cloud UIs (Claude Code Cloud /
+Claude Routines or Antigravity Web / Cloud Automations) or an initial SPEC comment.
+
+Templates:
+  claude-routine           Prompt for Claude Code Cloud (uses built-in GitHub tools / gh api)
+  antigravity-automation   Prompt for Antigravity Web / /automation (bounded pass, no loops)
+  handoff                  Structured SPEC comment template to start a new PR
+
+Options:
+  --mode queue|backlog     queue: handle cf:turn:* PRs only (default)
+                           backlog: also claim 1 unclaimed TODO.md item when idle
+  --repo OWNER/REPO        Target repository (defaults to current git directory)
+  --owner LOGIN            Trusted GitHub author login (default: repository owner)
+  --max-rounds N           Review -> Fix round cap (default: 3)
+  --max-open N             Max concurrent open PRs per agent in backlog mode (default: 2)
+  --role-focus TEXT        Custom backlog focus hint for this agent role
+  -h, --help               Show this help
+
+Examples:
+  cloud-agent prompt claude-routine --repo janusz-bit/brulion --mode backlog
+  cloud-agent prompt antigravity-automation --repo janusz-bit/brulion --mode backlog \
+    --role-focus "docs, UI ratchets, and web tests"
+EOF
+      ;;
+    "")
+      usage
+      ;;
+    *)
+      die "unknown help topic '$cmd' (run 'cloud-agent --help')"
+      ;;
+  esac
 }
 
 cmd_doctor() {
@@ -489,7 +715,7 @@ cmd_doctor() {
         shift
         ;;
       -h | --help)
-        usage
+        usage_cmd doctor
         return 0
         ;;
       *) die "doctor: unknown option '$1'" ;;
@@ -614,7 +840,7 @@ cmd_init_labels() {
         shift 2
         ;;
       -h | --help)
-        usage
+        usage_cmd init-labels
         return 0
         ;;
       *) die "init-labels: unknown option '$1'" ;;
@@ -665,7 +891,7 @@ cmd_init() {
         shift
         ;;
       -h | --help)
-        usage
+        usage_cmd init
         return 0
         ;;
       *) die "init: unknown option '$1'" ;;
@@ -809,7 +1035,7 @@ cmd_queue() {
         shift
         ;;
       -h | --help)
-        usage
+        usage_cmd queue
         return 0
         ;;
       *) die "queue: unknown option '$1'" ;;
@@ -927,7 +1153,7 @@ cmd_status() {
         shift
         ;;
       -h | --help)
-        usage
+        usage_cmd status
         return 0
         ;;
       -*) die "status: unknown option '$1'" ;;
@@ -1060,7 +1286,7 @@ cmd_post() {
         shift
         ;;
       -h | --help)
-        usage
+        usage_cmd post
         return 0
         ;;
       -*) die "post: unknown option '$1'" ;;
@@ -1473,7 +1699,15 @@ EOF
 
 cmd_prompt() {
   local template="${1:-}"
-  [[ -n "$template" ]] || die "prompt: expected template name (claude-routine | antigravity-automation | handoff)"
+  case "$template" in
+    -h | --help)
+      usage_cmd prompt
+      return 0
+      ;;
+    "")
+      die "prompt: expected template name (claude-routine | antigravity-automation | handoff; run 'cloud-agent prompt --help')"
+      ;;
+  esac
   shift
 
   local explicit_repo="" owner_override="" mode="queue" max_rounds="3" max_open="2" role_focus=""
@@ -1510,7 +1744,7 @@ cmd_prompt() {
         shift 2
         ;;
       -h | --help)
-        usage
+        usage_cmd prompt
         return 0
         ;;
       *) die "prompt: unknown option '$1'" ;;
@@ -1549,6 +1783,7 @@ main() {
     status) shift; cmd_status "$@" ;;
     post) shift; cmd_post "$@" ;;
     prompt) shift; cmd_prompt "$@" ;;
+    help) shift; usage_cmd "${1:-}" ;;
     -h | --help) usage ;;
     *) die "unknown command '$1' (run 'cloud-agent --help')" ;;
   esac
