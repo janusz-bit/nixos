@@ -66,15 +66,23 @@
       '';
 
       # Pomocnik CLI dla skilla cloud-factory (czysty protokół dialogu w GitHubie, bez tmux).
-      cloudAgentPkg = pkgs.writeShellApplication {
+      cloudAgentPkg = pkgs.symlinkJoin {
         name = "cloud-agent";
-        runtimeInputs = [
-          pkgs.coreutils
-          pkgs.gh
-          pkgs.git
-          pkgs.jq
+        paths = [
+          (pkgs.writeShellApplication {
+            name = "cloud-agent";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.gh
+              pkgs.git
+              pkgs.jq
+            ];
+            text = builtins.readFile ./_cloud-agent/cloud-agent.sh;
+          })
+          (pkgs.writeTextDir "share/fish/vendor_completions.d/cloud-agent.fish" (
+            builtins.readFile ./_cloud-agent/completions.fish
+          ))
         ];
-        text = builtins.readFile ./_cloud-agent.sh;
       };
 
       # Kopiujemy do store same podkatalogi skilli (bez całych repo wejść).

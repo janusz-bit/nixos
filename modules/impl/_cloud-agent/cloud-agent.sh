@@ -31,6 +31,10 @@ readonly -a CF_ALL_LABELS=(
 # w pracę, którą ktoś jeszcze prowadzi.
 readonly CF_ADOPT_IDLE_HOURS=3
 
+# Strony, na których wkleja się prompty. Pełne adresy, bo te terminal sam robi klikalnymi.
+readonly CF_CLAUDE_URL="https://claude.ai/code/routines"
+readonly CF_ANTIGRAVITY_URL="https://antigravity.google.com"
+
 CLEANUP_FILES=()
 RESOLVED_REPO=""
 RESOLVED_PR=""
@@ -302,6 +306,16 @@ fetch_pr_status_json() {
       )
       | . + {all_green: (.failed == 0 and .pending == 0)};
 
+    def failed_checks($rollup):
+      [ ($rollup // [])[] as $c
+        | if ($c.__typename // "") == "StatusContext" then
+            select(["FAILURE","ERROR"] | index($c.state // "")) | {name: $c.context, url: $c.targetUrl}
+          else
+            select($c.status == "COMPLETED" and (["SUCCESS","NEUTRAL","SKIPPED"] | index($c.conclusion // "")) == null)
+            | {name: $c.name, url: $c.detailsUrl}
+          end
+      ];
+
     ($pr.headRefOid | ascii_downcase) as $live_head
     | ($pr.labels // [] | map(.name)) as $labels
     | (
@@ -443,7 +457,7 @@ fetch_pr_status_json() {
           untrusted_comments_ignored: $scan.untrusted_comments,
           untrusted_protocol_attempts: $scan.untrusted_protocol_attempts
         },
-        ci: $ci,
+        ci: ($ci + {failed_checks: failed_checks($pr.statusCheckRollup)}),
         merge_gate: {
           ready: (($gate_blockers | length) == 0),
           blockers: $gate_blockers
@@ -489,7 +503,9 @@ Quick start:
        cloud-agent init --repo OWNER/REPO
   2. Print prompts to paste into Claude Code Cloud & Antigravity Web/Automation:
        cloud-agent prompt claude-routine --repo OWNER/REPO --mode backlog
+         -> https://claude.ai/code/routines
        cloud-agent prompt antigravity-automation --repo OWNER/REPO --mode backlog
+         -> https://antigravity.google.com (send it after /automation)
   3. Inspect queue or seed an existing PR into the dialog:
        cloud-agent queue --repo OWNER/REPO
        cloud-agent post 123 --repo OWNER/REPO --from antigravity --to claude --kind HANDOFF --body "..."
@@ -818,6 +834,7 @@ cmd_doctor() {
   printf '  git:  %s\n' "${git_ver:-missing}"
   if [[ "$repo_ok" == "true" ]]; then
     printf '  repo: %s (default=%s, private=%s)\n' "$repo" "$repo_default_branch" "$repo_private"
+    printf '        https://github.com/%s/pulls\n' "$repo"
     if [[ "$labels_ready" == "true" ]]; then
       printf '  labels: ready (all %d cf:* labels present)\n' "${#CF_ALL_LABELS[@]}"
     else
@@ -863,6 +880,7 @@ cmd_init_labels() {
   local repo
   repo="$(resolve_repo "$explicit_repo")"
   ensure_repo_labels "$repo" 0
+  printf 'https://github.com/%s/labels\n' "$repo"
 }
 
 repo_has_file() {
@@ -1004,6 +1022,7 @@ cmd_init() {
   fi
 
   printf 'cloud-factory init (%s)\n' "$repo"
+  printf '  open PRs: https://github.com/%s/pulls\n' "$repo"
   printf '  mode:   %s (max_rounds=%s, max_open=%s, labels_ensured=%s)\n' "$mode" "$max_rounds" "$max_open" "$labels_ensured"
   printf '  docs:   TODO.md=%s AGENTS.md=%s CLAUDE.md=%s docs/DECISIONS.md=%s\n' \
     "$has_todo" "$has_agents" "$has_claude_md" "$has_decisions"
@@ -1026,14 +1045,17 @@ cmd_init() {
           end
         ) as $route
       | "  #\(.number) (\(.branch), \(.head), \(.mergeable // "UNKNOWN")\(if .is_draft then ", draft" else "" end)) - \(.title)",
+        "    \(.url)",
         "    cloud-agent post \(.number) --repo \($repo) \($route) --kind HANDOFF --body \"...\""
     ' <<<"$out_json"
   fi
 
-  printf '\nGenerate prompts to paste into official cloud UIs:\n'
-  printf '  cloud-agent prompt claude-routine --repo %s --mode %s --max-rounds %s --max-open %s\n' \
+  printf '\nPrompts for the official cloud UIs (run the command, paste its output on the page):\n'
+  printf '  Claude: %s\n' "$CF_CLAUDE_URL"
+  printf '    cloud-agent prompt claude-routine --repo %s --mode %s --max-rounds %s --max-open %s\n' \
     "$repo" "$mode" "$max_rounds" "$max_open"
-  printf '  cloud-agent prompt antigravity-automation --repo %s --mode %s --max-rounds %s --max-open %s\n' \
+  printf '  Antigravity (/automation): %s\n' "$CF_ANTIGRAVITY_URL"
+  printf '    cloud-agent prompt antigravity-automation --repo %s --mode %s --max-rounds %s --max-open %s\n' \
     "$repo" "$mode" "$max_rounds" "$max_open"
 }
 
@@ -1214,9 +1236,10 @@ cmd_status() {
     "  Trusted:  \(.trusted_authors | join(", "))",
     "  Turn:     label=\(.protocol.turn_from_labels // "none") event=\(.protocol.turn_from_events // "none") (round \(.protocol.round)/\(.protocol.max_rounds), blocked=\(.protocol.blocked), approved_on_head=\(.protocol.approved_on_current_head))",
     "  CI:       passed=\(.ci.passed)/\(.ci.total) failed=\(.ci.failed) pending=\(.ci.pending) all_green=\(.ci.all_green)",
+    (.ci.failed_checks[] | "    failed: \(.name)  \(.url // "")"),
     "  Gate:     \(if .merge_gate.ready then "READY (awaiting human authorization)" else "NOT READY - " + (.merge_gate.blockers | join("; ")) end)",
     (if .protocol.last_event != null then
-      "  Last:     \(.protocol.last_event.from) -> \(.protocol.last_event.to) \(.protocol.last_event.kind)\(if .protocol.last_event.verdict != null then " (" + .protocol.last_event.verdict + ")" else "" end) head=\(.protocol.last_event.head[0:7]) round=\(.protocol.last_event.round)/\(.protocol.last_event.max_rounds) (\(.protocol.last_event.created_at))"
+      "  Last:     \(.protocol.last_event.from) -> \(.protocol.last_event.to) \(.protocol.last_event.kind)\(if .protocol.last_event.verdict != null then " (" + .protocol.last_event.verdict + ")" else "" end) head=\(.protocol.last_event.head[0:7]) round=\(.protocol.last_event.round)/\(.protocol.last_event.max_rounds) (\(.protocol.last_event.created_at))\n            \(.protocol.last_event.url)"
     else
       "  Last:     (no trusted cf:v1 events yet)"
     end),
@@ -1534,6 +1557,7 @@ cmd_post() {
       printf '%s\n' "$dry_json"
     else
       printf 'DRY RUN - %s#%s\n' "$RESOLVED_REPO" "$RESOLVED_PR"
+      printf '  https://github.com/%s/pull/%s\n' "$RESOLVED_REPO" "$RESOLVED_PR"
       printf '  add labels:    %s\n' "$(jq -r 'if length > 0 then join(", ") else "(none)" end' <<<"$add_labels_json")"
       printf '  remove labels: %s\n' "$(jq -r 'if length > 0 then join(", ") else "(none)" end' <<<"$remove_labels_json")"
       if [[ "$(jq 'length' <<<"$missing_repo_labels_json")" != "0" ]]; then
@@ -1828,6 +1852,18 @@ cmd_prompt() {
 
   local owner="${owner_override:-${repo%%/*}}"
   render_prompt_template "$template" "$repo" "$owner" "$mode" "$max_rounds" "$max_open" "$role_focus"
+
+  # Podpowiedź tylko na terminal i przez stderr: stdout to zawsze sam prompt.
+  if [[ -t 2 ]]; then
+    case "$template" in
+      claude-routine)
+        printf '\n--- Paste the prompt above into a scheduled task (repository %s): %s\n' "$repo" "$CF_CLAUDE_URL" >&2
+        ;;
+      antigravity-automation)
+        printf '\n--- Send the prompt above after "/automation every hour, run exactly this prompt:" and then enable it in the Automations tab: %s\n' "$CF_ANTIGRAVITY_URL" >&2
+        ;;
+    esac
+  fi
 }
 
 main() {

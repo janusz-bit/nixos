@@ -82,7 +82,7 @@ An open PR nobody labeled must not be left without an owner. Both generated prom
 
 ## Tooling: `cloud-agent` CLI (GitHub protocol helper)
 
-NixOS installs `cloud-agent` on both `nixos` and `raspberry-pi-4` (including inside `t3code.service`'s `PATH`). It uses only `gh`, `git`, `jq`, and `coreutils` — zero `tmux` and zero calls to `claude` or `agy`. Cloud VMs do not need `cloud-agent` installed; they follow the exact same `cf:v1` + `cf:*` contract using plain `gh` commands from the generated prompt templates.
+NixOS installs `cloud-agent` on both `nixos` and `raspberry-pi-4` (including inside `t3code.service`'s `PATH`). It uses only `gh`, `git`, `jq`, and `coreutils` — zero `tmux` and zero calls to `claude` or `agy`. Cloud VMs do not need `cloud-agent` installed; they follow the exact same `cf:v1` + `cf:*` contract using plain `gh` commands from the generated prompt templates. Human-readable output prints full `https://` links (PRs, failed CI checks, comments, the pages the prompts belong on), and fish completes commands, options, repositories and open PRs on Tab.
 
 | Command | Purpose |
 |---|---|

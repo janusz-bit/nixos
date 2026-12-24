@@ -202,7 +202,7 @@ user decides something new, add a line here in the same commit.
   sessions and Claude Routines with native GitHub triggers) and Google Antigravity Remote Agents
   (official web sessions, Cloud Automations `/automation`, or local read-only T3 Code ACP review)
   solely through GitHub pull requests with human-in-the-loop checkpoints and zero `tmux` or TUI
-  automation. `cloud-agent` (`_cloud-agent.sh`, using only `gh`, `git`, `jq` and `coreutils`)
+  automation. `cloud-agent` (`_cloud-agent/`, using only `gh`, `git`, `jq` and `coreutils`)
   bootstraps `cf:*` state labels (`init-labels`), inspects the PR queue (`queue`) and full
   paginated PR protocol state (`status` with strict trusted `author.login` allowlist against
   prompt injection, live `headRefOid` matching, and cross-family approval validation), enforces
