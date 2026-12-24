@@ -59,7 +59,8 @@ user decides something new, add a line here in the same commit.
 - **Building Helium from source on host `nixos`** (asked about on 2026-12-23 because of stutter): not
   done. Upstream's release is already an official build with PGO on Helium's own profile, the nixpkgs
   Chromium recipe sets `chrome_pgo_phase = 0`, and there is no cache for a local build. Waking the
-  dGPU was one measured cause of the stutter, see fix 25 in `temporary-fixes.md`.
+  dGPU was one measured cause of the stutter (hiding NVIDIA's Vulkan ICD in fix 25 was tried and
+  reverted on 2026-12-25, see below).
 - **Brulion on `raspberry-pi-4`** (added 2026-11-21, removed 2026-12-24 at the user's request):
   `services.brulion-acp` (Claude Code for the phone on Tailscale Serve port 8790, over a synced copy
   of the Nextcloud `Notatki` folder), `services.brulion-mcp` (the same notebook for T3 agents on
@@ -72,6 +73,10 @@ user decides something new, add a line here in the same commit.
   `tmux` from `t3code.service`'s `PATH` on `raspberry-pi-4`, avoiding consumer-OAuth external
   meta-harness loops and unofficial TUI scraping; replaced by the pure GitHub `cf:v1` dialog
   protocol below.
+- **Hiding the NVIDIA Vulkan driver from Helium (`VK_LOADER_DRIVERS_DISABLE=nvidia_icd*`)** (added
+  2026-12-23, removed 2026-12-25 at the user's request): after browser issues the user reverted
+  temporary fix #25 in `modules/impl/desktop.nix` back to plain `pkgs.helium` so Vulkan/WebGPU in
+  Helium can see the NVIDIA driver again (normal rendering stays on the Intel iGPU).
 
 ## Stays
 

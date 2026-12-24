@@ -207,28 +207,14 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   wypisuje `SAMPLING_EVENT_CPU_CLOCK`, a `cpu-xray syscalls -- true` pokazuje
   tabelę.
 
-### 25. Helium — bez Vulkana NVIDII (`VK_LOADER_DRIVERS_DISABLE`)
-
-- **Od:** 2026-12-23.
-- **Plik:** `modules/impl/desktop.nix` (`helium`: `overrideAttrs` + `wrapProgram
-  $out/bin/helium --set VK_LOADER_DRIVERS_DISABLE 'nvidia_icd*'`).
-- **Objaw:** Helium przycina się, gdy dGPU śpi: `navigator.gpu.requestAdapter()`
-  zatrzymuje rysowanie strony na 826–855 ms (z obejściem 42–46 ms), a każdy
-  start przeglądarki budzi dGPU (zmierzone na 0.23.4.1).
-- **Przyczyna:** ta sama co w fixie 4 (błąd NVIDII 4770124): proces GPU ładuje
-  ICD NVIDII, a ten budzi RTX 5060 z D3cold, choć przeglądarka renderuje na iGPU.
-- **Obejście:** loader pomija `nvidia_icd.json` przed `dlopen`. `DISABLE` zamiast
-  `SELECT` z fixu 4, bo `SELECT` ma pierwszeństwo: `nvidia-offload`
-  i `gamemoderun` uruchomione z Helium dalej widzą NVIDIĘ.
-- **Ograniczenie:** WebGPU działa na iGPU zamiast na RTX. Gra uruchomiona
-  z linku w Helium bez `nvidia-offload`/`gamemoderun` nie zobaczy Vulkana NVIDII.
-- **Kiedy usunąć:** razem z fixem 4, gdy sterownik NVIDII przestanie budzić dGPU
-  przy `vkCreateInstance`. Sprawdzenie: usunąć nakładkę (wrócić do
-  `pkgs.helium`), przebudować, zamknąć Helium i przy uśpionym dGPU uruchomić
-  `helium & sleep 3; cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status`
-  — musi zostać `suspended`.
-
 ## Zamknięte
+
+- **Helium — bez Vulkana NVIDII (`VK_LOADER_DRIVERS_DISABLE`, wpis 25)** —
+  zamknięte 2026-12-25. Wycofane na życzenie użytkownika po problemach z
+  przeglądarką: usunięto nakładkę `helium` (`overrideAttrs` +
+  `VK_LOADER_DRIVERS_DISABLE=nvidia_icd*`) w `modules/impl/desktop.nix` i
+  przywrócono czyste `pkgs.helium`, żeby Vulkan/WebGPU w Helium znowu widziało
+  sterownik NVIDII.
 
 - **Specjalizacja `nvdriver` — zestaw otwartych PR-ów upstream dla GB206 / R620 /
   PRIME (wpis 21)** — zamknięte 2026-12-20. Specjalizację `nvdriver` usunięto z

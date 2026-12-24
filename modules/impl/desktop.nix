@@ -79,18 +79,6 @@
         else
           pkgs.zed-editor;
 
-      # Temporary fix #25: ukrywa Vulkana NVIDII przed Helium, żeby start i WebGPU nie budziły
-      # dGPU. W overrideAttrs, bo helium.desktop ma w Exec ścieżkę do własnego pakietu.
-      helium =
-        if prime.offload.enable then
-          pkgs.helium.overrideAttrs {
-            postInstall = ''
-              wrapProgram $out/bin/helium --set VK_LOADER_DRIVERS_DISABLE ${lib.escapeShellArg "nvidia_icd*"}
-            '';
-          }
-        else
-          pkgs.helium;
-
       android = pkgs.androidenv.composeAndroidPackages {
         platformVersions = [ "36" ];
         includeEmulator = true;
@@ -282,6 +270,7 @@
           systemPackages =
             (with pkgs; [
               # Przeglądarki i aplikacje użytkowe
+              helium
               ungoogled-chromium
               tor-browser
               vesktop
@@ -309,7 +298,6 @@
             ++ [
               hdrToggleShortcut
               wallpaperProfileLinks
-              helium
               zed
               oppi
               inputs.llm-agents.packages.${system}.antigravity-cli
