@@ -191,12 +191,17 @@ user decides something new, add a line here in the same commit.
   `raspberry-pi-4`. Upstream's local-model stacks (`--with-mistral`, `--with-deepseek`) are not
   packaged.
 - **`cloud-factory` skill and `cloud-agent` CLI helper on both hosts instead of a separate
-  orchestrator daemon (e.g., OpenRig / Gas Town)** (2026-12-23): asked for by the user to drive a
-  Software Factory directly from T3 Code (especially on `raspberry-pi-4`, avoiding heavy local ARM
-  builds) using Claude Code Cloud (`claude --cloud` / `claude -p --cloud <id>`) and Antigravity
-  Remote Agents (`agy --remote-agent` in an isolated `tmux` socket under
-  `~/.local/state/cloud-factory/`, shared with `sudo -u t3code -H` despite `PrivateTmp = true`),
-  paired with cross-family review (`Generator != Reviewer`) and a 3-round fix cap. Exposes
+  orchestrator daemon (e.g., OpenRig / Gas Town)** (2026-12-23, extended 2026-12-24): asked for by
+  the user to drive a Software Factory directly from T3 Code (especially on `raspberry-pi-4`,
+  avoiding heavy local ARM builds) using Claude Code Cloud (`claude --cloud` /
+  `claude -p --cloud <id>` / read-only `claude --teleport` listing) and Antigravity Remote Agents
+  (`agy --remote-agent` and read-only `agy agentview --remote-agent` listing/peeking in isolated
+  `0700` `tmux` sockets under `~/.local/state/cloud-factory/`, shared with `sudo -u t3code -H`
+  despite `PrivateTmp = true`), paired with cross-family review (`Generator != Reviewer`) and a
+  3-round fix cap. `cloud-agent` clears inherited Antigravity ACP harness env vars (and desktop
+  `SSH_*` vars when D-Bus + GUI are active so `agy` reads KWallet instead of empty file storage,
+  while keeping file token storage headless on RPi), resolves linked git worktrees and
+  `~/.gemini/trustedFolders.json` automatically, and checks `agy usage` in `doctor`. Exposes
   `claude-code`, `antigravity-cli`, `gh`, `jq`, `tmux` and `cloud-agent` in `t3code.service`'s
   `PATH` on `raspberry-pi-4` without adding daemons, open ports, or weakening service sandboxing or
   the RPi->laptop trust boundary.
