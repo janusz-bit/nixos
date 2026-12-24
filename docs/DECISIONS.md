@@ -66,6 +66,12 @@ user decides something new, add a line here in the same commit.
   `127.0.0.1:8780`), their secret `brulion-acp-nextcloud.age` and `my.site.users.nextcloud`. The
   notes stay in Nextcloud, and Brulion stays on host `nixos`: the app, its skill, and port 8790 for
   the phone.
+- **`tmux` TUI automation and direct cloud-session steering in `cloud-agent`** (added 2026-12-23,
+  removed 2026-12-24 at the user's request): dropped `agy` (`--remote-agent`, `agentview`) and
+  `claude` (`--cloud`, `--teleport`) `tmux` paste/capture commands from `_cloud-agent.sh` and
+  `tmux` from `t3code.service`'s `PATH` on `raspberry-pi-4`, avoiding consumer-OAuth external
+  meta-harness loops and unofficial TUI scraping; replaced by the pure GitHub `cf:v1` dialog
+  protocol below.
 
 ## Stays
 
@@ -190,18 +196,18 @@ user decides something new, add a line here in the same commit.
   agents, so `flake-update` leaves it alone and `rev` is bumped by hand after reading the changes. Not on
   `raspberry-pi-4`. Upstream's local-model stacks (`--with-mistral`, `--with-deepseek`) are not
   packaged.
-- **`cloud-factory` skill and `cloud-agent` CLI helper on both hosts instead of a separate
-  orchestrator daemon (e.g., OpenRig / Gas Town)** (2026-12-23, extended 2026-12-24): asked for by
-  the user to drive a Software Factory directly from T3 Code (especially on `raspberry-pi-4`,
-  avoiding heavy local ARM builds) using Claude Code Cloud (`claude --cloud` /
-  `claude -p --cloud <id>` / read-only `claude --teleport` listing) and Antigravity Remote Agents
-  (`agy --remote-agent` and read-only `agy agentview --remote-agent` listing/peeking in isolated
-  `0700` `tmux` sockets under `~/.local/state/cloud-factory/`, shared with `sudo -u t3code -H`
-  despite `PrivateTmp = true`), paired with cross-family review (`Generator != Reviewer`) and a
-  3-round fix cap. `cloud-agent` clears inherited Antigravity ACP harness env vars (and desktop
-  `SSH_*` vars when D-Bus + GUI are active so `agy` reads KWallet instead of empty file storage,
-  while keeping file token storage headless on RPi), resolves linked git worktrees and
-  `~/.gemini/trustedFolders.json` automatically, and checks `agy usage` in `doctor`. Exposes
-  `claude-code`, `antigravity-cli`, `gh`, `jq`, `tmux` and `cloud-agent` in `t3code.service`'s
-  `PATH` on `raspberry-pi-4` without adding daemons, open ports, or weakening service sandboxing or
-  the RPi->laptop trust boundary.
+- **`cloud-factory` skill and GitHub-protocol `cloud-agent` CLI helper on both hosts instead of a
+  separate orchestrator daemon (e.g., OpenRig / Gas Town)** (2026-12-23, reworked to pure GitHub
+  protocol on 2026-12-24 at the user's request): coordinates Claude Code Cloud (official web
+  sessions and Claude Routines with native GitHub triggers) and Google Antigravity Remote Agents
+  (official web sessions, Cloud Automations `/automation`, or local read-only T3 Code ACP review)
+  solely through GitHub pull requests with human-in-the-loop checkpoints and zero `tmux` or TUI
+  automation. `cloud-agent` (`_cloud-agent.sh`, using only `gh`, `git`, `jq` and `coreutils`)
+  bootstraps `cf:*` state labels (`init-labels`), inspects the PR queue (`queue`) and full
+  paginated PR protocol state (`status` with strict trusted `author.login` allowlist against
+  prompt injection, live `headRefOid` matching, and cross-family approval validation), enforces
+  `Generator != Reviewer`, `cf:blocked` gating, and the 3-round fix cap on `post`, and generates
+  self-contained `prompt` templates for official cloud UIs. Exposes `claude-code`,
+  `antigravity-cli`, `gh`, `jq` and `cloud-agent` in `t3code.service`'s `PATH` on `raspberry-pi-4`
+  (requiring only `gh` auth on RPi for GitHub coordination) without adding daemons, open ports, or
+  weakening service sandboxing or the RPi->laptop trust boundary.

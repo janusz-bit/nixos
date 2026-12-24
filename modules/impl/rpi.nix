@@ -229,7 +229,6 @@
                 pkgs.gh
                 pkgs.git
                 pkgs.jq
-                pkgs.tmux
                 inputs.llm-agents.packages.${system}.antigravity-cli
                 config.nix.package
               ];

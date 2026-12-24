@@ -65,18 +65,14 @@
           --replace-fail "\`work/" "\`~/.local/share/frontend-skill/work/"
       '';
 
-      # Pomocnik CLI dla skilla cloud-factory (Claude Cloud + Antigravity Remote Agents w tmux).
+      # Pomocnik CLI dla skilla cloud-factory (czysty protokół dialogu w GitHubie, bez tmux).
       cloudAgentPkg = pkgs.writeShellApplication {
         name = "cloud-agent";
         runtimeInputs = [
-          pkgs.claude-code
-          inputs.llm-agents.packages.${system}.antigravity-cli
           pkgs.coreutils
           pkgs.gh
           pkgs.git
-          pkgs.gnugrep
           pkgs.jq
-          pkgs.tmux
         ];
         text = builtins.readFile ./_cloud-agent.sh;
       };
