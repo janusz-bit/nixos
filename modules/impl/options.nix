@@ -38,7 +38,6 @@ _: {
                 users = {
                   laptop = mkOption { type = types.str; };
                   default = mkOption { type = types.str; };
-                  nextcloud = mkOption { type = types.str; };
                 };
                 locale = {
                   timeZone = mkOption { type = types.str; };

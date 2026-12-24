@@ -60,6 +60,12 @@ user decides something new, add a line here in the same commit.
   done. Upstream's release is already an official build with PGO on Helium's own profile, the nixpkgs
   Chromium recipe sets `chrome_pgo_phase = 0`, and there is no cache for a local build. Waking the
   dGPU was one measured cause of the stutter, see fix 25 in `temporary-fixes.md`.
+- **Brulion on `raspberry-pi-4`** (added 2026-11-21, removed 2026-12-24 at the user's request):
+  `services.brulion-acp` (Claude Code for the phone on Tailscale Serve port 8790, over a synced copy
+  of the Nextcloud `Notatki` folder), `services.brulion-mcp` (the same notebook for T3 agents on
+  `127.0.0.1:8780`), their secret `brulion-acp-nextcloud.age` and `my.site.users.nextcloud`. The
+  notes stay in Nextcloud, and Brulion stays on host `nixos`: the app, its skill, and port 8790 for
+  the phone.
 
 ## Stays
 

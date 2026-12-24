@@ -5,7 +5,7 @@ Declarative NixOS flake for two machines ([flake-parts](https://flake.parts) + [
 | Host | Machine | Role |
 |---|---|---|
 | `nixos` (= `default`) | Lenovo LOQ 15IRX10 laptop (`x86_64-linux`, NVIDIA PRIME) | workstation: Plasma 6 (Wayland), dev, AI/local Qwen4, gaming |
-| `raspberry-pi-4` | Raspberry Pi 4B (`aarch64-linux`) | home server, tailnet-only via Tailscale Serve: Nextcloud, Gitea, T3 Code, Brulion ACP/MCP, Ollama |
+| `raspberry-pi-4` | Raspberry Pi 4B (`aarch64-linux`) | home server, tailnet-only via Tailscale Serve: Nextcloud, Gitea, T3 Code, Ollama |
 
 **Where to read next**
 
@@ -31,7 +31,7 @@ modules/
     gaming.nix                 Steam + Proton-CachyOS, GameMode, dbdrun, rdr2run, The Dark Mod
     qwen4.nix                  on-demand socket-activated NInfer Looped Qwen4-35B-A3B
     qwen4-basalt.nix           on-demand socket-activated Basalt Qwen4-35B-A3B Abliterated NVFP4
-    rpi.nix                    RPi resources, network/Wi-Fi, SSH, Nextcloud, Gitea, Ollama, T3 Code, Brulion ACP+MCP
+    rpi.nix                    RPi resources, network/Wi-Fi, SSH, Nextcloud, Gitea, Ollama, T3 Code
     hardware-loq.nix           Lenovo LOQ 15IRX10: facter, NVIDIA PRIME + 620.85.02 + KWin iGPU render, thermal limits
     hardware-rpi4.nix          RPi 4B board: vendor kernel, LEDs off, PWM fan (`_pwm_fan.py`)
   hosts/                       purely declarative host configs (`self.nixosModules.default` + upstream modules + options):

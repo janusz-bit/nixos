@@ -1,6 +1,6 @@
 # Usługi serwera domowego Raspberry Pi 4 (implementacja; opcja: my.rpi.enable w modules/impl/options.nix):
 # zasoby (zRAM, swapfile, limity Nixa), sieć/Wi-Fi, SSH (LAN + tailnet),
-# Nextcloud 35, Gitea, Ollama, T3 Code WWW oraz Brulion ACP + MCP.
+# Nextcloud 35, Gitea, Ollama i T3 Code WWW.
 { inputs, ... }:
 {
   flake.modules.nixos.rpi =
@@ -54,8 +54,6 @@
       };
     in
     {
-      imports = [ inputs.brulion.nixosModules.default ];
-
       config = lib.mkIf config.my.rpi.enable {
         assertions = [
           {
@@ -136,14 +134,7 @@
         };
 
         programs.ssh.enableAskPassword = false;
-        age.secrets = {
-          brulion-acp-nextcloud = {
-            file = site.secretsDir + "/brulion-acp-nextcloud.age";
-            owner = "root";
-            mode = "0400";
-          };
-          wifi = lib.mkIf hasWifi { file = wifiSecret; };
-        };
+        age.secrets.wifi = lib.mkIf hasWifi { file = wifiSecret; };
 
         services = {
           openssh = {
@@ -209,41 +200,6 @@
               session.COOKIE_SECURE = true;
             };
           };
-
-          brulion-acp = {
-            enable = true;
-            port = 8790;
-            agents.claude = {
-              name = "Claude Code";
-              command = lib.getExe pkgs.claude-agent-acp;
-            };
-            path = with pkgs; [
-              bashInteractive
-              coreutils
-              findutils
-              gnugrep
-              gnused
-              git
-              ripgrep
-              claude-code
-            ];
-            publicUrl = "https://${fqdn}:8790";
-            extraArgs = [ "--tailscale-serve" ];
-            nextcloud = {
-              url = "http://localhost";
-              user = site.users.nextcloud;
-              folder = "Notatki";
-              passwordFile = config.age.secrets.brulion-acp-nextcloud.path;
-              deviceName = config.networking.hostName;
-            };
-          };
-
-          brulion-mcp = {
-            enable = true;
-            vault = "/var/lib/brulion-acp/notebook";
-            inherit (config.services.brulion-acp) user group;
-            readOnly = false;
-          };
         };
 
         users = {
@@ -265,10 +221,6 @@
           ];
           services = {
             nix-daemon.environment.TMPDIR = "/var/tmp";
-            brulion-mcp = {
-              wants = [ "brulion-acp.service" ];
-              after = [ "brulion-acp.service" ];
-            };
             t3code = {
               description = "T3 Code (127.0.0.1:${toString t3Port})";
               wantedBy = [ "multi-user.target" ];
@@ -344,10 +296,6 @@
           "3000".port = config.services.gitea.settings.server.HTTP_PORT;
           "8443" = {
             port = 80;
-            users = [ config.services.brulion-acp.user ];
-          };
-          "8790" = {
-            port = 8790;
             users = [ ];
           };
         };

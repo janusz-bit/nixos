@@ -24,8 +24,6 @@ in
   "llmgateway-api-key.age" = toAllHosts;
   # Wi-Fi RPi (modules/hosts/raspberry-pi-4/network.nix): WIFI_SSID=…, WIFI_PSK=…
   "wifi.age" = toAllHosts;
-  # Hasło aplikacji Nextclouda dla agentów Brulionu na RPi (raspberry-pi-4/brulion-agent.nix).
-  "brulion-acp-nextcloud.age" = toAllHosts;
 
   # Tylko laptop i kopie zapasowe (żaden z nich nie jest potrzebny na RPi).
   "trilium-etapi.age" = laptopOnly;
