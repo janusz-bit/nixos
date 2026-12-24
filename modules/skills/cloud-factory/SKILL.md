@@ -77,26 +77,26 @@ NixOS installs `cloud-agent` on both `nixos` and `raspberry-pi-4` (including ins
 | Command | Purpose |
 |---|---|
 | `cloud-agent doctor [--repo OWNER/REPO] [--json]` | Verify `gh` auth, repository metadata, and whether all 8 `cf:*` labels exist without exposing secrets. |
+| `cloud-agent init [--repo OWNER/REPO] [--mode queue\|backlog] [--max-rounds N] [--max-open N] [--skip-labels] [--json]` | Bootstrap a repository in one command: ensure all 8 `cf:*` labels, detect `TODO.md`/`AGENTS.md`/`CLAUDE.md`/`docs/DECISIONS.md`, report untracked open PRs with ready seed commands, and auto-select `backlog` vs `queue` prompt mode. |
 | `cloud-agent init-labels [--repo OWNER/REPO]` | Idempotently create/update all 8 `cf:*` labels on the target repository. |
 | `cloud-agent queue [--repo OWNER/REPO] [--turn claude\|antigravity\|human\|all] [--all-open] [--json]` | List open `cloud-factory` PRs (or all open PRs with `--all-open`), their active `cf:*` labels, head SHA, and CI summary in a single `gh` query. |
 | `cloud-agent status <pr-or-url> [--repo OWNER/REPO] [--trusted-author LOGIN]... [--json]` | Parse full paginated PR comments with strict author allowlist, validate cross-family approval on live `headRefOid`, detect stale heads/labels/untrusted `cf:v1` attempts, and evaluate `merge_gate`. |
 | `cloud-agent post <pr-or-url> --from <actor> --to <target> --kind <kind> [--verdict <v>] [--round N] [--max-rounds N] [--head SHA] (--body TEXT \| --body-file FILE) [--dry-run] [--json]` | Validate live `headRefOid`, `Generator != Reviewer`, unchanged-head `FIX`, `cf:blocked` gate, and round cap before posting the `cf:v1` comment and updating `cf:*` labels atomically. |
-| `cloud-agent prompt <claude-routine\|antigravity-automation\|handoff> [--repo OWNER/REPO] [--owner LOGIN] [--max-rounds N]` | Generate self-contained prompts to paste into official Claude Routines, Antigravity `/automation` (or Web Remote Agents), or an initial `SPEC` PR comment. |
+| `cloud-agent prompt <claude-routine\|antigravity-automation\|handoff> [--mode queue\|backlog] [--repo OWNER/REPO] [--owner LOGIN] [--max-rounds N] [--max-open N] [--role-focus TEXT]` | Generate self-contained prompts to paste into official Claude Routines (using built-in GitHub tools / `gh api`, since `gh pr` may be unavailable in Claude Cloud), Antigravity `/automation` (or Web Remote Agents), or an initial `SPEC` PR comment. `--mode backlog` lets an idle agent claim 1 non-overlapping `TODO.md` item up to `--max-open` concurrent PRs per family. |
 
 ## One-time repository setup (official cloud triggers)
 
-1. Verify `gh` auth and create protocol labels:
+1. Bootstrap the repository in one command (ensures `cf:*` labels, detects `TODO.md`, and lists untracked open PRs to seed):
    ```sh
-   cloud-agent doctor --repo OWNER/REPO
-   cloud-agent init-labels --repo OWNER/REPO
+   cloud-agent init --repo OWNER/REPO
    ```
-2. **Claude Code Cloud (official Routine):** open `claude.ai/code/routines` (or `/schedule`), attach `OWNER/REPO`, configure a GitHub `pull_request` trigger (or schedule), and paste the output of:
+2. **Claude Code Cloud (official Routine or Web session):** open `claude.ai/code/routines` (or `/schedule`), attach `OWNER/REPO`, configure a GitHub `pull_request` trigger (or schedule), and paste the output of (`--mode queue` for PR-only, or `--mode backlog` when `TODO.md` exists; uses built-in GitHub tools / `gh api` rather than assuming `gh pr` works in Claude Cloud):
    ```sh
-   cloud-agent prompt claude-routine --repo OWNER/REPO
+   cloud-agent prompt claude-routine --repo OWNER/REPO --mode backlog
    ```
 3. **Google Antigravity (official Cloud Automation or manual Web Remote Agent):** run `/automation` in Antigravity Web/App on a reasonable cadence (e.g., hourly cron, not sub-minute polling) — or open a Remote Agent session manually when ready — and paste the output of:
    ```sh
-   cloud-agent prompt antigravity-automation --repo OWNER/REPO
+   cloud-agent prompt antigravity-automation --repo OWNER/REPO --mode backlog
    ```
 
 ## Workflow: Spec -> Async GitHub Ping-Pong -> Merge Gate

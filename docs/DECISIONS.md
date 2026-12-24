@@ -206,8 +206,10 @@ user decides something new, add a line here in the same commit.
   bootstraps `cf:*` state labels (`init-labels`), inspects the PR queue (`queue`) and full
   paginated PR protocol state (`status` with strict trusted `author.login` allowlist against
   prompt injection, live `headRefOid` matching, and cross-family approval validation), enforces
-  `Generator != Reviewer`, `cf:blocked` gating, and the 3-round fix cap on `post`, and generates
-  self-contained `prompt` templates for official cloud UIs. Exposes `claude-code`,
+  `Generator != Reviewer`, `cf:blocked` gating, and the 3-round fix cap on `post`, bootstraps
+  repositories via `init` (labels, `TODO.md` detection, untracked PR audit), and generates
+  self-contained `prompt` templates (`queue` and `backlog` modes, using `gh api`/built-in GitHub
+  tools for Claude Cloud) for official cloud UIs. Exposes `claude-code`,
   `antigravity-cli`, `gh`, `jq` and `cloud-agent` in `t3code.service`'s `PATH` on `raspberry-pi-4`
   (requiring only `gh` auth on RPi for GitHub coordination) without adding daemons, open ports, or
   weakening service sandboxing or the RPi->laptop trust boundary.
