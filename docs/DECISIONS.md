@@ -209,7 +209,10 @@ user decides something new, add a line here in the same commit.
   `Generator != Reviewer`, `cf:blocked` gating, and the 3-round fix cap on `post`, bootstraps
   repositories via `init` (labels, `TODO.md` detection, untracked PR audit), and generates
   self-contained `prompt` templates (`queue` and `backlog` modes, using `gh api`/built-in GitHub
-  tools for Claude Cloud) for official cloud UIs. Exposes `claude-code`,
+  tools for Claude Cloud) for official cloud UIs. Since 2026-12-24 both prompts also adopt open PRs
+  without `cf:*` labels (one per run, oldest first, idle for 3 hours, same-repository non-draft PRs
+  by the owner), because agents that only read `cf:turn:*` left them without an owner; only the
+  family that did not write the PR adopts it, so the two agents never race. Exposes `claude-code`,
   `antigravity-cli`, `gh`, `jq` and `cloud-agent` in `t3code.service`'s `PATH` on `raspberry-pi-4`
   (requiring only `gh` auth on RPi for GitHub coordination) without adding daemons, open ports, or
   weakening service sandboxing or the RPi->laptop trust boundary.

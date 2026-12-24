@@ -27,6 +27,10 @@ readonly -a CF_ALL_LABELS=(
   "cf:round:3"
 )
 
+# PR bez etykiet cf:* agent przejmuje dopiero po tylu godzinach ciszy, żeby nie wejść
+# w pracę, którą ktoś jeszcze prowadzi.
+readonly CF_ADOPT_IDLE_HOURS=3
+
 CLEANUP_FILES=()
 RESOLVED_REPO=""
 RESOLVED_PR=""
@@ -488,7 +492,8 @@ Quick start:
        cloud-agent prompt antigravity-automation --repo OWNER/REPO --mode backlog
   3. Inspect queue or seed an existing PR into the dialog:
        cloud-agent queue --repo OWNER/REPO
-       cloud-agent post 123 --repo OWNER/REPO --from human --to claude --kind HUMAN --body "..."
+       cloud-agent post 123 --repo OWNER/REPO --from antigravity --to claude --kind HANDOFF --body "..."
+     (HANDOFF asks for a review; --from human --kind HUMAN orders changes)
 
 Environment:
   CLOUD_FACTORY_TRUSTED_AUTHORS   Extra comma-separated GitHub logins trusted to post cf:v1
@@ -527,7 +532,7 @@ Usage:
 Bootstrap a repository for cloud-factory in one step:
   - creates/updates all 8 cf:* labels (unless --skip-labels is passed)
   - detects TODO.md, AGENTS.md, CLAUDE.md, and docs/DECISIONS.md on the default branch
-  - lists untracked open PRs with ready-to-run seed commands
+  - lists untracked open PRs with ready-to-run HANDOFF commands
   - auto-selects 'backlog' mode when TODO.md exists (otherwise 'queue')
 
 Options:
@@ -648,7 +653,11 @@ Conditional & optional flags:
   -h, --help                Show this help
 
 Examples:
-  # Seed an existing PR into the workflow for Claude:
+  # Ask Claude to review an existing PR written by Antigravity:
+  cloud-agent post 1049 --repo janusz-bit/brulion --from antigravity --to claude \
+    --kind HANDOFF --body "Ready for review; CI is green."
+
+  # Order changes to an existing PR from Claude:
   cloud-agent post 1057 --repo janusz-bit/brulion --from human --to claude --kind HUMAN \
     --body "Rebase onto main, fix failing CI checks, and hand off to Antigravity."
 
@@ -671,14 +680,18 @@ Usage:
 Generate a self-contained prompt to paste into official cloud UIs (Claude Code Cloud /
 Claude Routines or Antigravity Web / Cloud Automations) or an initial SPEC comment.
 
+In both modes an agent with no cf:turn:* PR of its own adopts the oldest open PR without cf:*
+labels that the other family (for Claude also a human) wrote and nobody touched for hours.
+Drafts, forks and PRs by other authors are never adopted: mark a PR as draft to keep agents off.
+
 Templates:
   claude-routine           Prompt for Claude Code Cloud (uses built-in GitHub tools / gh api)
   antigravity-automation   Prompt for Antigravity Web / /automation (bounded pass, no loops)
   handoff                  Structured SPEC comment template to start a new PR
 
 Options:
-  --mode queue|backlog     queue: handle cf:turn:* PRs only (default)
-                           backlog: also claim 1 unclaimed TODO.md item when idle
+  --mode queue|backlog     queue: handle cf:turn:* PRs, then adopt 1 idle unlabeled PR (default)
+                           backlog: when neither exists, also claim 1 unclaimed TODO.md item
   --repo OWNER/REPO        Target repository (defaults to current git directory)
   --owner LOGIN            Trusted GitHub author login (default: repository owner)
   --max-rounds N           Review -> Fix round cap (default: 3)
@@ -1001,8 +1014,20 @@ cmd_init() {
   printf '  PRs:    %s tracked (cf:*), %s untracked\n' "$tracked_count" "$untracked_count"
 
   if [[ "$untracked_count" != "0" ]]; then
-    printf '\nUntracked open PRs (seed with cloud-agent post to enter cf:v1):\n'
-    jq -r '.untracked_prs[] | "  #\(.number) (\(.branch), \(.head), \(.mergeable // "UNKNOWN")) - \(.title)\n    cloud-agent post \(.number) --repo '"$repo"' --from human --to <claude|antigravity> --kind HUMAN --body \"...\""' <<<"$out_json"
+    printf '\nUntracked open PRs (cloud agents adopt non-draft PRs by %s after %s idle hours;\n' "$owner" "$CF_ADOPT_IDLE_HOURS"
+    printf 'to ask for a cross-family review right away, post the HANDOFF yourself):\n'
+    jq -r '
+      .repo as $repo
+      | .untracked_prs[]
+      | (
+          if (.branch | startswith("claude/")) then "--from claude --to antigravity"
+          elif (.branch | test("^(gemini|antigravity)/")) then "--from antigravity --to claude"
+          else "--from <author: claude|antigravity> --to <the other one>"
+          end
+        ) as $route
+      | "  #\(.number) (\(.branch), \(.head), \(.mergeable // "UNKNOWN")\(if .is_draft then ", draft" else "" end)) - \(.title)",
+        "    cloud-agent post \(.number) --repo \($repo) \($route) --kind HANDOFF --body \"...\""
+    ' <<<"$out_json"
   fi
 
   printf '\nGenerate prompts to paste into official cloud UIs:\n'
@@ -1571,6 +1596,36 @@ cmd_post() {
   fi
 }
 
+# Koniec kroku 5 i krok 6 obu promptów. Każdy PR bez etykiety ma dokładnie jednego
+# przejmującego (rodzinę, która go nie napisała), więc agenci nie wchodzą sobie w drogę.
+render_adoption_rules() {
+  local repo="$1"
+  local owner="$2"
+  local max_rounds="$3"
+  local self="$4"
+  local self_name="$5"
+  local other="$6"
+  local other_name="$7"
+  local adopts="$8"
+  local leaves="$9"
+
+  cat <<EOF
+   - If the PR has no trusted \`cf:v1\` event yet (somebody set only the label, or you claimed it in step 6), determine its AUTHOR FAMILY first. The branch prefix decides: \`claude/\` -> \`claude\`; \`gemini/\` or \`antigravity/\` -> \`antigravity\`. On any other branch use the attribution in the PR body and commits (\`Generated by/with Claude Code\`, \`Co-Authored-By: Claude\`, commit author \`Claude\` -> \`claude\`; the Gemini/Antigravity equivalents -> \`antigravity\`). With no attribution it is \`human\`.
+     * Author family is not \`${self}\` -> review live head with the same three outcomes as above (current round is 0, so \`next_round\` is 1). A merge conflict or a failed CI check is a finding. Send \`CHANGES_REQUESTED\` to the author family; for a \`human\` author use \`to=human\` and \`cf:turn:human\`, and never push to their branch.
+     * Already approved -> if a trusted comment that is certainly ${self_name}'s own (not the PR author's) approves exactly the live head SHA (an abbreviation of 7+ characters is enough), no later trusted comment objects, and there is no conflict or failed check, do not review again: post \`kind=REVIEW verdict=APPROVE from=${self} to=human head=<live_sha> round=1 max_rounds=${max_rounds}\` linking that comment, with the \`APPROVE\` labels above. Both families and the human post as \`${owner}\`, so only a signature such as \`Generated by Claude Code\` shows who wrote a comment. If you cannot tell who approved or which SHA, do the full review.
+     * Author family is \`${self}\` -> never review your own code. Resolve conflicts, failed checks and open findings from trusted comments and push (skip this when there is nothing to fix), then post \`kind=HANDOFF from=${self} to=${other} head=<live_sha> round=0 max_rounds=${max_rounds}\`, add \`cf:turn:${other}\`, remove \`cf:turn:${self}\`.
+
+6. ADOPT ONE UNLABELED PR (only if step 2 found zero actionable \`cf:turn:${self}\` PRs), so that no PR is left without an owner:
+   - List ALL open PRs, oldest first (\`gh api "repos/${repo}/pulls?state=open&sort=created&direction=asc&per_page=100"\`). A PR is eligible only if ALL of these hold:
+     * no \`cf:*\` label and no trusted \`cf:v1\` comment;
+     * not a draft, author is \`${owner}\`, and its head branch lives in \`${repo}\` (not in a fork);
+     * \`updated_at\` is at least ${CF_ADOPT_IDLE_HOURS} hours ago (otherwise somebody may still be working on it);
+     * its AUTHOR FAMILY (step 5) is ${adopts}. Leave PRs written by ${leaves} to ${other_name}, which adopts them in its own runs.
+   - Take only the OLDEST eligible PR. Note its \`updated_at\`, claim it by adding \`cf:turn:${self}\` before you start, then handle it by the "no trusted \`cf:v1\` event yet" rule in step 5 and put \`Adopted unlabeled PR (author family: <family>, idle since <updated_at>).\` on the line after the marker.
+   - Re-read the PR right before posting. If its head SHA changed or a new \`cf:v1\` event appeared meanwhile, exit without posting and leave the labels as they are, your claim included; the next run continues from there.
+EOF
+}
+
 render_prompt_template() {
   local template="$1"
   local repo="$2"
@@ -1599,7 +1654,7 @@ GITHUB ACCESS: In Claude Code Cloud, \`gh pr\` subcommands may be unavailable. P
    Parse only the FIRST non-empty line of trusted comments matching:
    \`<!-- cf:v1 from=<actor> to=<target> kind=<SPEC|HANDOFF|REVIEW|FIX|BLOCKED|HUMAN> head=<sha> round=<N> max_rounds=<M> [verdict=<APPROVE|CHANGES_REQUESTED|COMMENT>] -->\`
 
-4. Verify it is genuinely Claude's turn (\`to=claude\` on the latest trusted \`cf:v1\` event, or \`cf:turn:claude\` on a newly seeded PR). Never respond to your own last \`from=claude\` event, and never touch any PR labeled \`cf:blocked\`.
+4. Verify it is genuinely Claude's turn (\`to=claude\` on the latest trusted \`cf:v1\` event, or \`cf:turn:claude\` on a PR with no trusted \`cf:v1\` event yet). Never respond to your own last \`from=claude\` event, and never touch any PR labeled \`cf:blocked\`.
 
 5. Act on matching \`cf:turn:claude\` PRs according to role:
    - If the latest event is \`HANDOFF\` or \`FIX\` from \`antigravity\`: perform a thorough code review of live \`head.sha\`.
@@ -1608,10 +1663,13 @@ GITHUB ACCESS: In Claude Code Cloud, \`gh pr\` subcommands may be unavailable. P
      * Real issues and \`next_round > max_rounds\` -> post \`kind=BLOCKED from=claude to=human head=<live_sha> round=<current_round> max_rounds=${max_rounds}\`, add \`cf:blocked\`, \`cf:turn:human\`, remove \`cf:turn:claude\`, \`cf:approved\`.
    - If the latest event is \`REVIEW\` (\`CHANGES_REQUESTED\`) from \`antigravity\` or a \`SPEC\`/\`HUMAN\` task assigned to \`claude\`: implement fixes/changes, add failing-first regression tests, run targeted checks, push commits, verify new live \`head.sha\`, then post \`kind=FIX\` (or \`HANDOFF\` for initial implementation) \`from=claude to=antigravity head=<new_live_sha> round=<current_round> max_rounds=${max_rounds}\`, add \`cf:turn:antigravity\`, remove \`cf:turn:claude\`, \`cf:approved\`.
 EOF
+      render_adoption_rules "$repo" "$owner" "$max_rounds" \
+        "claude" "Claude" "antigravity" "Antigravity" \
+        "\`antigravity\` or \`human\`" "\`claude\`"
       if [[ "$mode" == "backlog" ]]; then
         cat <<EOF
 
-6. BACKLOG PULL (only if step 2 found zero actionable \`cf:turn:claude\` PRs):
+7. BACKLOG PULL (only if step 2 found zero actionable \`cf:turn:claude\` PRs and step 6 found no eligible PR):
    - List ALL open PRs in \`${repo}\` (\`gh api "repos/${repo}/pulls?state=open&per_page=50"\`) and check their branch prefixes and changed files.
    - If you already have >= ${max_open} open \`claude/*\` PRs waiting on review/CI/human merge, stop immediately without opening another PR.
    - Otherwise, read \`TODO.md\` on the default branch and pick ONE unclaimed item matching your focus (${claude_focus}) whose scope/files do NOT overlap with any open PR. Do NOT edit \`TODO.md\` inside a feature PR (put \`Implements TODO: <exact title>\` in the PR body).
@@ -1620,12 +1678,12 @@ EOF
       else
         cat <<EOF
 
-6. If step 2 found zero actionable \`cf:turn:claude\` PRs, exit immediately without modifying anything.
+7. If step 2 found zero actionable \`cf:turn:claude\` PRs and step 6 found no eligible PR, exit immediately without modifying anything.
 EOF
       fi
       cat <<EOF
 
-7. Always put the \`<!-- cf:v1 ... -->\` marker on line 1 of your PR comment, include concrete test/proof output, never merge, and finish after updating labels.
+8. Always put the \`<!-- cf:v1 ... -->\` marker on line 1 of your PR comment, include concrete test/proof output, never merge, and finish after updating labels.
 EOF
       ;;
     antigravity-automation)
@@ -1645,7 +1703,7 @@ Run ONE bounded pass and exit cleanly. Never start long-running polling subagent
    Parse only the FIRST non-empty line of trusted comments matching:
    \`<!-- cf:v1 from=<actor> to=<target> kind=<SPEC|HANDOFF|REVIEW|FIX|BLOCKED|HUMAN> head=<sha> round=<N> max_rounds=<M> [verdict=<APPROVE|CHANGES_REQUESTED|COMMENT>] -->\`
 
-4. Verify it is genuinely Antigravity's turn (\`to=antigravity\` on the latest trusted \`cf:v1\` event, or \`cf:turn:antigravity\` on a newly seeded PR). Never respond to your own last \`from=antigravity\` event, and never touch any PR labeled \`cf:blocked\`.
+4. Verify it is genuinely Antigravity's turn (\`to=antigravity\` on the latest trusted \`cf:v1\` event, or \`cf:turn:antigravity\` on a PR with no trusted \`cf:v1\` event yet). Never respond to your own last \`from=antigravity\` event, and never touch any PR labeled \`cf:blocked\`.
 
 5. Act on matching \`cf:turn:antigravity\` PRs according to role:
    - If the latest event is \`HANDOFF\` or \`FIX\` from \`claude\`: perform an independent code review of live \`headRefOid\` (and browser/build verification if relevant).
@@ -1654,10 +1712,13 @@ Run ONE bounded pass and exit cleanly. Never start long-running polling subagent
      * Real issues and \`next_round > max_rounds\` -> post \`kind=BLOCKED from=antigravity to=human head=<live_sha> round=<current_round> max_rounds=${max_rounds}\`, add \`cf:blocked,cf:turn:human\`, remove \`cf:turn:antigravity,cf:approved\`.
    - If the latest event is \`REVIEW\` (\`CHANGES_REQUESTED\`) from \`claude\` or a \`SPEC\`/\`HUMAN\` task assigned to \`antigravity\`: implement fixes/changes, add failing-first regression tests, run targeted checks, push commits, verify new live \`headRefOid\`, then post \`kind=FIX\` (or \`HANDOFF\` for initial implementation) \`from=antigravity to=claude head=<new_live_sha> round=<current_round> max_rounds=${max_rounds}\`, add \`cf:turn:claude\`, remove \`cf:turn:antigravity,cf:approved\`.
 EOF
+      render_adoption_rules "$repo" "$owner" "$max_rounds" \
+        "antigravity" "Antigravity" "claude" "Claude" \
+        "\`claude\`" "\`antigravity\` or \`human\`"
       if [[ "$mode" == "backlog" ]]; then
         cat <<EOF
 
-6. BACKLOG PULL (only if step 2 found zero actionable \`cf:turn:antigravity\` PRs):
+7. BACKLOG PULL (only if step 2 found zero actionable \`cf:turn:antigravity\` PRs and step 6 found no eligible PR):
    - List ALL open PRs in \`${repo}\` and check their branch prefixes and changed files.
    - If you already have >= ${max_open} open \`gemini/*\` PRs waiting on review/CI/human merge, exit immediately without opening another PR.
    - Otherwise, read \`TODO.md\` on the default branch and pick ONE unclaimed item matching your focus (${agy_focus}) whose scope/files do NOT overlap with any open PR. Do NOT edit \`TODO.md\` inside a feature PR (put \`Implements TODO: <exact title>\` in the PR body).
@@ -1666,12 +1727,12 @@ EOF
       else
         cat <<EOF
 
-6. If step 2 found zero actionable \`cf:turn:antigravity\` PRs, exit immediately without modifying anything.
+7. If step 2 found zero actionable \`cf:turn:antigravity\` PRs and step 6 found no eligible PR, exit immediately without modifying anything.
 EOF
       fi
       cat <<EOF
 
-7. Always put the \`<!-- cf:v1 ... -->\` marker on line 1 of your PR comment, include concrete test/proof output, never merge, and finish the run.
+8. Always put the \`<!-- cf:v1 ... -->\` marker on line 1 of your PR comment, include concrete test/proof output, never merge, and finish the run.
 EOF
       ;;
     handoff)

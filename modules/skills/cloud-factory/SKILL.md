@@ -14,7 +14,7 @@ Coordinate **Claude Code Cloud** and **Google Antigravity Remote Agents** using 
    - Each provider runs strictly through its own official interface:
      - **Claude Code Cloud:** official web sessions (`claude.ai/code`) or official **Claude Routines** (`claude.ai/code/routines` / `/schedule`, which natively support GitHub `pull_request` triggers and schedules).
      - **Google Antigravity:** official Web/App **Remote Agents** sessions or official **Cloud Automations** (`/automation`, scheduled cron runs), plus optional local read-only review in T3 Code through the official unmodified Antigravity **ACP** interface.
-   - **No continuous 24/7 polling subagents:** do not spawn multi-hour `pr-watcher` loops inside cloud sessions. Each cloud pass inspects eligible `cf:turn:*` PRs, completes one bounded turn, updates labels, and exits.
+   - **No continuous 24/7 polling subagents:** do not spawn multi-hour `pr-watcher` loops inside cloud sessions. Each cloud pass inspects eligible `cf:turn:*` PRs (or, when it has none, adopts one idle unlabeled PR), completes one bounded turn, updates labels, and exits.
 2. **Human in the loop & plan compliance.**
    - The human initiates work / configures official Routines and Automations, unblocks `cf:blocked` PRs, and authorizes merges (`full-stop` by default; autonomous merge only when explicitly authorized per task, e.g., `full-send` or `todo-orchestrator`).
    - Consumer Claude plans in the EU/EEA are for personal, non-commercial use; use Commercial/API credentials (`ANTHROPIC_API_KEY` / `GEMINI_API_KEY`) for commercial development or CI/CD workflows (e.g., `anthropics/claude-code-action`).
@@ -70,6 +70,16 @@ Every protocol comment starts on line 1 with:
   - `BLOCKED` — cap reached or hard blocker; hands off to `human` (`cf:blocked` + `cf:turn:human`)
   - `HUMAN` — human decision (`from=human` only); clears `cf:blocked` and optionally raises `max_rounds`
 
+### PRs without `cf:*` labels (adoption)
+
+An open PR nobody labeled must not be left without an owner. Both generated prompts (`queue` and `backlog`) therefore tell an agent that has no `cf:turn:<self>` PR to adopt the **oldest** eligible one, at most one per run:
+
+- **Eligible:** no `cf:*` label and no trusted `cf:v1` comment, not a draft, written by the trusted owner on a branch of the same repository (no forks), and `updated_at` at least 3 hours old.
+- **Exactly one adopter:** the family that did not write it. Antigravity adopts Claude's PRs; Claude adopts Antigravity's and the human's. The author family comes from the branch prefix (`claude/`, `gemini/`, `antigravity/`), else from the attribution in the PR body and commits, else it is `human`.
+- **Flow:** claim with `cf:turn:<self>`, review as round 1, post the usual `kind=REVIEW`. A PR the adopter had already approved on the live head goes straight to `cf:approved` + `cf:turn:human`. Findings on a human's PR go to `cf:turn:human`; agents never push to that branch.
+- **Label only, no `cf:v1` comment:** also valid. The labeled agent reviews the PR, or, if its own family wrote it, repairs it and posts `HANDOFF`.
+- **Keep agents off a PR:** mark it as draft.
+
 ## Tooling: `cloud-agent` CLI (GitHub protocol helper)
 
 NixOS installs `cloud-agent` on both `nixos` and `raspberry-pi-4` (including inside `t3code.service`'s `PATH`). It uses only `gh`, `git`, `jq`, and `coreutils` — zero `tmux` and zero calls to `claude` or `agy`. Cloud VMs do not need `cloud-agent` installed; they follow the exact same `cf:v1` + `cf:*` contract using plain `gh` commands from the generated prompt templates.
@@ -77,20 +87,20 @@ NixOS installs `cloud-agent` on both `nixos` and `raspberry-pi-4` (including ins
 | Command | Purpose |
 |---|---|
 | `cloud-agent doctor [--repo OWNER/REPO] [--json]` | Verify `gh` auth, repository metadata, and whether all 8 `cf:*` labels exist without exposing secrets. |
-| `cloud-agent init [--repo OWNER/REPO] [--mode queue\|backlog] [--max-rounds N] [--max-open N] [--skip-labels] [--json]` | Bootstrap a repository in one command: ensure all 8 `cf:*` labels, detect `TODO.md`/`AGENTS.md`/`CLAUDE.md`/`docs/DECISIONS.md`, report untracked open PRs with ready seed commands, and auto-select `backlog` vs `queue` prompt mode. |
+| `cloud-agent init [--repo OWNER/REPO] [--mode queue\|backlog] [--max-rounds N] [--max-open N] [--skip-labels] [--json]` | Bootstrap a repository in one command: ensure all 8 `cf:*` labels, detect `TODO.md`/`AGENTS.md`/`CLAUDE.md`/`docs/DECISIONS.md`, report untracked open PRs with ready `HANDOFF` commands, and auto-select `backlog` vs `queue` prompt mode. |
 | `cloud-agent init-labels [--repo OWNER/REPO]` | Idempotently create/update all 8 `cf:*` labels on the target repository. |
 | `cloud-agent queue [--repo OWNER/REPO] [--turn claude\|antigravity\|human\|all] [--all-open] [--json]` | List open `cloud-factory` PRs (or all open PRs with `--all-open`), their active `cf:*` labels, head SHA, and CI summary in a single `gh` query. |
 | `cloud-agent status <pr-or-url> [--repo OWNER/REPO] [--trusted-author LOGIN]... [--json]` | Parse full paginated PR comments with strict author allowlist, validate cross-family approval on live `headRefOid`, detect stale heads/labels/untrusted `cf:v1` attempts, and evaluate `merge_gate`. |
 | `cloud-agent post <pr-or-url> --from <actor> --to <target> --kind <kind> [--verdict <v>] [--round N] [--max-rounds N] [--head SHA] (--body TEXT \| --body-file FILE) [--dry-run] [--json]` | Validate live `headRefOid`, `Generator != Reviewer`, unchanged-head `FIX`, `cf:blocked` gate, and round cap before posting the `cf:v1` comment and updating `cf:*` labels atomically. |
-| `cloud-agent prompt <claude-routine\|antigravity-automation\|handoff> [--mode queue\|backlog] [--repo OWNER/REPO] [--owner LOGIN] [--max-rounds N] [--max-open N] [--role-focus TEXT]` | Generate self-contained prompts to paste into official Claude Routines (using built-in GitHub tools / `gh api`, since `gh pr` may be unavailable in Claude Cloud), Antigravity `/automation` (or Web Remote Agents), or an initial `SPEC` PR comment. `--mode backlog` lets an idle agent claim 1 non-overlapping `TODO.md` item up to `--max-open` concurrent PRs per family. |
+| `cloud-agent prompt <claude-routine\|antigravity-automation\|handoff> [--mode queue\|backlog] [--repo OWNER/REPO] [--owner LOGIN] [--max-rounds N] [--max-open N] [--role-focus TEXT]` | Generate self-contained prompts to paste into official Claude Routines (using built-in GitHub tools / `gh api`, since `gh pr` may be unavailable in Claude Cloud), Antigravity `/automation` (or Web Remote Agents), or an initial `SPEC` PR comment. Both modes adopt one idle unlabeled PR when no `cf:turn:*` PR waits; `--mode backlog` then also lets an idle agent claim 1 non-overlapping `TODO.md` item up to `--max-open` concurrent PRs per family. |
 
 ## One-time repository setup (official cloud triggers)
 
-1. Bootstrap the repository in one command (ensures `cf:*` labels, detects `TODO.md`, and lists untracked open PRs to seed):
+1. Bootstrap the repository in one command (ensures `cf:*` labels, detects `TODO.md`, and lists untracked open PRs):
    ```sh
    cloud-agent init --repo OWNER/REPO
    ```
-2. **Claude Code Cloud (official Routine or Web session):** open `claude.ai/code/routines` (or `/schedule`), attach `OWNER/REPO`, configure a GitHub `pull_request` trigger (or schedule), and paste the output of (`--mode queue` for PR-only, or `--mode backlog` when `TODO.md` exists; uses built-in GitHub tools / `gh api` rather than assuming `gh pr` works in Claude Cloud):
+2. **Claude Code Cloud (official Routine or Web session):** open `claude.ai/code/routines` (or `/schedule`), attach `OWNER/REPO`, configure a schedule (needed for adoption: an idle PR emits no event) and optionally a GitHub `pull_request` trigger, and paste the output of (`--mode queue` for PR-only, or `--mode backlog` when `TODO.md` exists; paste it again after `cloud-agent` changes its templates; uses built-in GitHub tools / `gh api` rather than assuming `gh pr` works in Claude Cloud):
    ```sh
    cloud-agent prompt claude-routine --repo OWNER/REPO --mode backlog
    ```
