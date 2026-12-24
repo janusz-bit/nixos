@@ -142,6 +142,10 @@
           };
           packages = [ pkgs.python3 ];
         };
+        todo-worker.source = builtins.path {
+          name = "todo-worker-skill";
+          path = ../skills/todo-worker;
+        };
         wait-for-device.source = builtins.path {
           name = "wait-for-device-skill";
           path = ../skills/wait-for-device;

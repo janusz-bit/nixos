@@ -216,3 +216,13 @@ user decides something new, add a line here in the same commit.
   `antigravity-cli`, `gh`, `jq` and `cloud-agent` in `t3code.service`'s `PATH` on `raspberry-pi-4`
   (requiring only `gh` auth on RPi for GitHub coordination) without adding daemons, open ports, or
   weakening service sandboxing or the RPi->laptop trust boundary.
+- **Decentralized `todo-worker` skill on both hosts** (2026-12-24, at the user's request): sibling
+  to `todo-orchestrator` for completely independent peer agents (CLI sessions, separate machines,
+  or cloud routines/automations) operating solely over pure Git and GitHub (`git` + `gh`/`gh api`,
+  zero T3 Code tools). Preserves `TODO.md` compatibility (`Implements TODO:`, `**Scope:**`,
+  anti-Hydra P0/P1 follow-up bar, anti-starvation, `docs/MANUAL_CHECKS.md`, self-terminating empty
+  `## Backlog` loop) while replacing central orchestration with lock-free optimistic Draft PR
+  claiming (monotonic GitHub PR-number tie-breaking), mutual peer review before merge (`tw:v1`
+  line-1 comment envelopes, `tw:*` labels, strict trusted-author allowlist, live `headRefOid`
+  pinning, `reviewer.agent != author.agent` with cross-family preference, 3-round cap + `tw:blocked`
+  escalation), and conflict-free post-merge `TODO.md` syncing.

@@ -39,7 +39,7 @@ modules/
     raspberry-pi-4.nix         RPi: ext4 root, users and SSH authorized keys
   hardware/                    `facter.json` and `M27Q.icm` (external KWin ICC path — do not move)
   _secrets/                    agenix `*.age` files, `keys.nix` and `secrets.nix`
-  skills/                      local skills (`nixos-system`, `babysit-pr`, `catch-up`, `cloud-factory`, `council`, `file-pr`, `full-send`, `full-stop`, `manual-qa`, `model-routing`, `todo-orchestrator`, `todo-orchestrator-init`, `todo-orchestrator-status`, `wait-for-device`)
+  skills/                      local skills (`nixos-system`, `babysit-pr`, `catch-up`, `cloud-factory`, `council`, `file-pr`, `full-send`, `full-stop`, `manual-qa`, `model-routing`, `todo-orchestrator`, `todo-orchestrator-init`, `todo-orchestrator-status`, `todo-worker`, `wait-for-device`)
 packages/                      local packages (`basalt`, `cpu-xray`, `helium`, `ninfer`, `pi-roam`, `strata`, `thedarkmod`, `waywallen`, `waywallen-kde-plugin`), `flake-update` and `install.sh` (`#install`)
 ```
 

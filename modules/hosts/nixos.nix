@@ -69,6 +69,7 @@
                   "todo-orchestrator"
                   "todo-orchestrator-init"
                   "todo-orchestrator-status"
+                  "todo-worker"
                   "ub-mode"
                   "ui-ux-pro-max"
                   "wait-for-device"

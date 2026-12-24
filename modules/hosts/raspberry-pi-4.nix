@@ -41,6 +41,7 @@
               "todo-orchestrator"
               "todo-orchestrator-init"
               "todo-orchestrator-status"
+              "todo-worker"
               "ub-mode"
               "wait-for-device"
             ];
