@@ -80,6 +80,9 @@ user decides something new, add a line here in the same commit.
 
 ## Stays
 
+- **OBS from `cache.nixos.org`** (2026-12-25): `obs-studio` without `cudaSupport`, with the driver
+  libraries added to the wrapper's `LD_LIBRARY_PATH`. In nixpkgs that flag only adds a RUNPATH, but it
+  changes the derivation, so OBS compiled locally for about 15 minutes on every nixpkgs bump.
 - **Tor Browser** (removed as unused on 2026-12-09, added back on 2026-12-19 at the user's
   request): `tor-browser` in the desktop browser list on host `nixos`.
 - **The tailnet:** every device reaches every device (ACL, 2026-11-06); RPi services listen on

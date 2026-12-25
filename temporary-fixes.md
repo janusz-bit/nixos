@@ -207,6 +207,25 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   wypisuje `SAMPLING_EVENT_CPU_CLOCK`, a `cpu-xray syscalls -- true` pokazuje
   tabelę.
 
+### 26. OBS — `LD_LIBRARY_PATH` ze sterownikiem zamiast `cudaSupport`
+
+- **Od:** 2026-12-25.
+- **Plik:** `modules/impl/desktop.nix` (`obsNvidiaDriver`).
+- **Objaw:** `obs-nvenc-test` z `obs-studio` z cache kończy się
+  `Cannot load libnvidia-encode.so.1` i `nvenc_supported=false`, więc OBS nie
+  pokazuje NVENC.
+- **Przyczyna:** `postFixup` w nixpkgs (`pkgs/by-name/ob/obs-studio/package.nix`)
+  daje `addDriverRunpath` bibliotekom i modułom, ale nie `bin/obs-nvenc-test`.
+  `cudaSupport = true` to naprawia (`autoAddDriverRunpath`), lecz zmienia
+  derywację, a tej nie ma w cache.nixos.org: 7 lokalnych kompilacji OBS od
+  2026-10-22, średnio po 15 minut.
+- **Obejście:** pusta wtyczka z `obsWrapperArguments` dopisuje
+  `/run/opengl-driver/lib` do `LD_LIBRARY_PATH` wrappera; dziedziczy je
+  `obs-nvenc-test`.
+- **Kiedy usunąć:** gdy nixpkgs doda RUNPATH także `obs-nvenc-test`; nie
+  zgłoszone (stan na 2026-12-25). Sprawdzenie: `obs-nvenc-test` ze zwykłego
+  `pkgs.obs-studio` wypisuje `nvenc_supported=true`.
+
 ## Zamknięte
 
 - **Helium — bez Vulkana NVIDII (`VK_LOADER_DRIVERS_DISABLE`, wpis 25)** —
