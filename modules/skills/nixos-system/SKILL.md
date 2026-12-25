@@ -1,6 +1,6 @@
 ---
 name: nixos-system
-description: Use before installing or looking up software, running downloaded or prebuilt binaries, compiling code, writing scripts or shebangs, installing pip/npm/cargo packages globally, editing anything under /etc, changing systemd units, users, firewall, drivers or kernel modules, reaching for sudo, or whenever a command, shared library or header is "not found". This machine runs NixOS configured declaratively by the flake in /etc/nixos (github:janusz-bit/nixos, no Home Manager), not a conventional FHS distribution. Covers nix shell / nix-ld, how system changes are made and activated, privilege limits, secrets, and the facts of the current host.
+description: Use before installing or looking up software, running downloaded or prebuilt binaries, compiling code, writing scripts or shebangs, installing pip/npm/cargo packages globally, editing anything under /etc, changing systemd units, users, firewall, drivers or kernel modules, reaching for sudo, launching headless Chromium or Playwright (screenshots, WebGL, browser tests), or whenever a command, shared library or header is "not found". This machine runs NixOS configured declaratively by the flake in /etc/nixos (github:janusz-bit/nixos, no Home Manager), not a conventional FHS distribution. Covers nix shell / nix-ld, how system changes are made and activated, privilege limits, secrets, and the facts of the current host.
 ---
 
 # Working on this NixOS machine
@@ -94,6 +94,27 @@ binary cache — no channel download, versions match the system.
 - `steam-run <binary>` gives a broad FHS-like runtime; `appimage-run file.AppImage`
   runs AppImages (laptop only — check with `command -v`).
 - Inspect with `file`, `ldd`; `patchelf` via `nix shell nixpkgs#patchelf`.
+
+## Headless Chromium (laptop)
+
+Render on the Intel iGPU, not on the CPU:
+
+```sh
+chromium --headless=new --use-angle=gl-egl --ignore-gpu-blocklist --enable-gpu <url>
+```
+
+- `--use-angle=swiftshader` draws every WebGL frame on the CPU and takes many
+  cores for as long as the page runs. The same 1440x900 WebGL page, open for
+  about 12 s: 43-58 s of CPU time and 126-312 frames on SwiftShader, 1.5-3 s and
+  482 frames on the iGPU. Without any of these flags headless Chromium has no WebGL at all.
+- In a test harness (Playwright `launchOptions.args`, a CDP script) choose the
+  flags at run time: the iGPU ones locally, SwiftShader only where there is no
+  GPU (CI) or when the test compares pixels with images made on SwiftShader.
+- Check the renderer once: `UNMASKED_RENDERER_WEBGL` must name Intel, not
+  SwiftShader. These flags do not open the NVIDIA GPU.
+- Chromium moves itself out of your process's cgroup into its own
+  `app-org.chromium.Chromium-<pid>.scope`, so limits set on the agent do not hold
+  it. Close it when the check is done and do not run several side by side.
 
 ## Inspecting the system
 
