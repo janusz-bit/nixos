@@ -222,24 +222,17 @@
 
             specialisation = {
               # Awaryjny wpis bez limitów cieplnych, KWIN_RENDER_NODES i sterownika 620.85.02.
-              stock.configuration = {
-                # Podręcznik NixOS jest w bazie; tu tylko wydłużałby ewaluację i build.
-                documentation.nixos.enable = false;
-                my.hardware.loq = {
-                  kwinIgpuRenderOnly = false;
-                  nvidiaDriverWorkaround = false;
-                  thermalLimits.enable = false;
-                };
+              stock.configuration.my.hardware.loq = {
+                kwinIgpuRenderOnly = false;
+                nvidiaDriverWorkaround = false;
+                thermalLimits.enable = false;
               };
 
               # Cichszy tryb z niższymi limitami cieplnymi (PL1 60 W, TCC 90 °C, dGPU 2300 MHz).
-              quiet.configuration = {
-                documentation.nixos.enable = false;
-                my.hardware.loq.thermalLimits = {
-                  cpuPowerLimitWatts = 60;
-                  tccOffsetCelsius = 10;
-                  gpuMaxClockMhz = 2300;
-                };
+              quiet.configuration.my.hardware.loq.thermalLimits = {
+                cpuPowerLimitWatts = 60;
+                tccOffsetCelsius = 10;
+                gpuMaxClockMhz = 2300;
               };
             };
           }
