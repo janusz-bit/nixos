@@ -90,8 +90,9 @@ disjoint scopes (`maxConcurrent > 1`) — and stops cleanly once no work remains
 9. **Clean git, build, and release hygiene.** Work in isolated worktrees
    (`isolation: "worktree"` for delegated workers); never commit in the user's
    shared main checkout, never use `git stash`, respect host CPU/RAM build
-   limits when sizing `maxConcurrent`, and never run release/deploy scripts
-   unless the user explicitly asks.
+   limits when sizing `maxConcurrent`, tell workers to prefix compiles and full
+   test runs with `build-slot` where that command exists, and never run
+   release/deploy scripts unless the user explicitly asks.
 10. **Event-driven, never polling.** Never use shell `sleep` loops or
     `task_status` polling. Rely on child wakeups, `watch_pull_request`, and
     `schedule_task`.

@@ -246,6 +246,11 @@ user decides something new, add a line here in the same commit.
   `antigravity-cli`, `gh`, `jq` and `cloud-agent` in `t3code.service`'s `PATH` on `raspberry-pi-4`
   (requiring only `gh` auth on RPi for GitHub coordination) without adding daemons, open ports, or
   weakening service sandboxing or the RPi->laptop trust boundary.
+- **`build-slot` on host `nixos`** (2026-12-25): a machine-wide semaphore (2 slots, `flock`) that the
+  `nixos-system`, `todo-orchestrator` and `todo-worker` skills put before compiles and full test runs.
+  From 2026-11-09 to 2026-12-25 at least two agents built at once in 45% of the minutes with a build,
+  at least three in 22%, and the agents' slice reached its 25 GiB `MemoryHigh` on 24 of 39 days, with
+  up to 52 GiB in swap. It is voluntary; T3 Code sets the hard limits. Not on `raspberry-pi-4`.
 - **Decentralized `todo-worker` skill on both hosts** (2026-12-24, at the user's request): sibling
   to `todo-orchestrator` for completely independent peer agents (CLI sessions, separate machines,
   or cloud routines/automations) operating solely over pure Git and GitHub (`git` + `gh`/`gh api`,
