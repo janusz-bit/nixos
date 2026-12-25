@@ -193,6 +193,11 @@ user decides something new, add a line here in the same commit.
   `modules/impl/ai.nix` points the scripts and instructions to `~/.local/share/frontend-skill`
   (`--replace-fail`: a build error after `flake-update` means upstream reworded one of those lines).
   The library is built by hand from the user's own chats (`SETUP.md`), never at activation.
+- **Headless Chromium of the agents renders on the iGPU** (2026-12-25): the `nixos-system` skill gives
+  the flags. On 2026-12-25 the Chromium scopes used 37 hours of CPU time (0.3 to 2.4 on earlier days)
+  while a test harness started it with `--use-angle=swiftshader`. A systemd drop-in with a low
+  `CPUWeight` for `app-org.chromium.Chromium-*.scope` was considered and rejected: Helium creates
+  scopes with the same name, so it would also slow the user's browser.
 - **`cpu-xray` CLI and skill from `github:jasontitus/cpu-xray` on host `nixos`** (2026-12-23): asked
   for by the user. The skill only drives the CLI, so both come from one package
   (`packages/cpu-xray.nix`), with perf, Valgrind, strace, Clang and LLVM at the end of its `PATH`,
