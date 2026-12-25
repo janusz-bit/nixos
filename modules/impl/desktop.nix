@@ -79,6 +79,14 @@
         else
           pkgs.zed-editor;
 
+      # Temporary fix #26: OBS z cache nie widzi NVENC bez ścieżki sterownika, a `cudaSupport`
+      # dodaje tylko RUNPATH i wymusza lokalną kompilację całego OBS.
+      obsNvidiaDriver = pkgs.runCommandLocal "obs-nvidia-driver-path" {
+        passthru.obsWrapperArguments = [
+          "--prefix LD_LIBRARY_PATH : ${pkgs.addDriverRunpath.driverLink}/lib"
+        ];
+      } "mkdir $out";
+
       android = pkgs.androidenv.composeAndroidPackages {
         platformVersions = [ "36" ];
         includeEmulator = true;
@@ -235,14 +243,15 @@
           };
           obs-studio = {
             enable = true;
-            package = lib.mkIf nvidiaOn (pkgs.obs-studio.override { cudaSupport = true; });
-            plugins = with pkgs.obs-studio-plugins; [
-              wlrobs
-              obs-backgroundremoval
-              obs-pipewire-audio-capture
-              obs-gstreamer
-              obs-vkcapture
-            ];
+            plugins =
+              (with pkgs.obs-studio-plugins; [
+                wlrobs
+                obs-backgroundremoval
+                obs-pipewire-audio-capture
+                obs-gstreamer
+                obs-vkcapture
+              ])
+              ++ lib.optional nvidiaOn obsNvidiaDriver;
           };
           fish.interactiveShellInit = ''
             set -g __done_min_cmd_duration 10000
