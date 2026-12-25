@@ -119,6 +119,9 @@
         # Cache autora nix-cachyos-kernel: ma kernel z gałęzi release tylko przy
         # overlays.pinned. Moduł nvidia-open dalej buduje się lokalnie.
         nix.settings = {
+          # Domyślne auto x 0 to do 16 buildów po 16 wątków (20.12.2026: 23 GiB RAM i 18,6 GiB swapu).
+          max-jobs = 4;
+          cores = 8;
           substituters = [ "https://cache.lantian.pub/lantian" ];
           trusted-public-keys = [ "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=" ];
         };
@@ -322,11 +325,26 @@
         systemd = {
           settings.Manager.DefaultTimeoutStopSec = "10s";
           oomd.enableSystemSlice = true;
-          services."user@" = {
-            overrideStrategy = "asDropin";
-            serviceConfig = {
+          # Buildy zlecone demonowi omijają slice agentów (CPUWeight=10) i w system.slice ważą
+          # tyle, co cała sesja użytkownika. Osobny slice przejmuje też nadzór oomd z system.slice.
+          slices.nix = {
+            description = "Nix builds";
+            sliceConfig = {
+              CPUWeight = 20;
+              IOWeight = 20;
+              MemoryHigh = "60%";
               ManagedOOMMemoryPressure = "kill";
               ManagedOOMMemoryPressureLimit = "80%";
+            };
+          };
+          services = {
+            nix-daemon.serviceConfig.Slice = "nix.slice";
+            "user@" = {
+              overrideStrategy = "asDropin";
+              serviceConfig = {
+                ManagedOOMMemoryPressure = "kill";
+                ManagedOOMMemoryPressureLimit = "80%";
+              };
             };
           };
           user = {
