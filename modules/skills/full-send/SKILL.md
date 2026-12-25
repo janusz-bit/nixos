@@ -25,7 +25,7 @@ Complete the task end-to-end unattended, from current state to a merged PR. Only
 ## Steps
 
 1. **Finish the change:** Create a feature branch if currently on the default branch (`main` or `master`). Make the smallest clean change that solves the goal.
-2. **Prove it:** Verify every change directly (before/after reproduction, repository linters/eval/tests, or live UI/app verification). Remove temporary repro scripts or disposable tests unless they clear the repository's testing bar.
+2. **Prove it:** Verify every change directly (before/after reproduction, repository linters/eval/tests, or live UI/app verification). Remove temporary repro scripts or disposable tests unless they clear the repository's testing bar. While editing, run only the tests of the changed files or crate; run the full gate once, on the commit you push, and after a rebase or a review fix leave it to the PR's CI when CI runs the same gate.
 3. **Open the PR:** Rebase onto the latest `origin/<default-branch>` and open a real PR (not a draft) following `file-pr`.
 4. **Clear the verification gate:**
    - **Repositories with CI (e.g. `brulion`):** Follow `babysit-pr` (`watch_pull_request(until: "checks")`) until all required checks pass on the latest `headSha`. Rerun CI infra cancellations via `ci_rerun`; fix and locally prove real failures; rebase if parallel merges leave the branch `BEHIND` or `DIRTY`.

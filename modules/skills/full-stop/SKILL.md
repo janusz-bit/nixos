@@ -18,7 +18,7 @@ Complete the task end-to-end until the PR is verified, green, and ready for the 
 ## Steps
 
 1. **Finish the change:** Create a feature branch if currently on the default branch (`main` or `master`). Make the smallest clean change that solves the goal.
-2. **Prove it:** Verify every change directly (before/after reproduction, repository checks, or live UI/app run). Remove temporary repro tests unless they clear the repository's testing bar.
+2. **Prove it:** Verify every change directly (before/after reproduction, repository checks, or live UI/app run). Remove temporary repro tests unless they clear the repository's testing bar. While editing, run only the tests of the changed files or crate; run the full gate once, on the commit you push, and after a rebase or a review fix leave it to the PR's CI when CI runs the same gate.
 3. **Open the PR:** Rebase onto the latest `origin/<default-branch>` and open a real PR (not a draft) following `file-pr`.
 4. **Clear the verification gate:**
    - **Repositories with CI:** Follow `babysit-pr` (`watch_pull_request(until: "checks")`) until required checks pass on the latest `headSha`. Handle CI infra flakes via `ci_rerun` and prove any fixes before pushing.
