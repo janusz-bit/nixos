@@ -277,7 +277,8 @@ Inspect every open PR owned by the orchestrator or its child threads
    `mode: "async"`, `role: "implementation"`, unique `clientRequestId` encoding
    the item slug) with a crisp, self-contained brief requiring:
    - Failing regression test first (when applicable) + full implementation +
-     docs/i18n/generated files sync + all required repo checks/linters/tests.
+     docs/i18n/generated files sync + the repo's checks, run as **Cheap
+     verification** below says.
    - Staying strictly inside its assigned write scope (no opportunistic edits
      to unrelated modules owned by sibling workers).
    - **Mode-appropriate backlog hygiene (anti-Hydra):**
@@ -293,6 +294,10 @@ Inspect every open PR owned by the orchestrator or its child threads
      watching or merging from the child, cleaning heavy build artifacts after
      tests pass if appropriate, and ending with:
      `PR <full URL>, head <SHA>, checks and reviews <state>`.
+   - **Cheap verification:** while editing, run only the tests of the changed
+     files or crate (`vitest run <file>`, `cargo test -p <crate>`). Run the full
+     gate **once**, on the commit that will be pushed. If the PR's CI runs the
+     same gate, leave the full run after a rebase or a review fix to CI.
 6. End your turn cleanly. As each child wakes this thread with its PR, call
    `link_pull_request` + `watch_pull_request(until: "checks")` and settle it in
    the serial landing queue once green.

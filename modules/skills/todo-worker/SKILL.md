@@ -342,7 +342,8 @@ Inspect every open `tw:*` PR authored by `self.agent`:
    - Check out your PR branch in a clean `git worktree` (never the shared main
      checkout, never `git stash`).
    - Address every numbered `file:line` finding, add/update regression tests,
-     and run all required repo checks.
+     and run the affected tests (the full gate only if the PR's CI does not run
+     it).
    - Rebase onto `origin/<default-branch>` if behind/conflicted.
    - Push new commits (`<new_sha>` MUST differ from the reviewed `<sha>`),
      post `kind=FIX head=<new_sha> round=<current_round> max_rounds=<M>` with
@@ -486,11 +487,12 @@ like `## Deferred Features` never block termination):
      complete change strictly within `**Scope:**`, and keep docs/generated
      files/translations in sync if user-visible.
    - **Do NOT edit `TODO.md` or `docs/MANUAL_CHECKS.md`.**
-   - Run all relevant repository checks/linters/tests (`AGENTS.md` /
-     `CLAUDE.md`).
+   - While editing, run only the tests of the changed files or crate. Run the
+     full repository gate (`AGENTS.md` / `CLAUDE.md`) once, on the commit you
+     push.
    - Re-fetch `origin/<default-branch>`; if base advanced, rebase cleanly onto
      `origin/<default-branch>` (dropping the empty claim commit so history is
-     clean) and re-run checks.
+     clean). Re-run the full gate only if the PR's CI does not run it.
    - Update the PR body with test/proof output and — **only** if you discovered
      a code-verified out-of-scope **P0/P1 defect** — list it with `**Scope:**`
      and `file:line` under `## Follow-up TODO Proposals` (zero cosmetic polish

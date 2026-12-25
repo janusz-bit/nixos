@@ -136,6 +136,11 @@ user decides something new, add a line here in the same commit.
   `nixos` and `raspberry-pi-4`, tailored for solo repos with and without CI (`brulion`, `nixos`),
   linked laptop/RPi T3 Code workflows, and active providers (`claudeAgent` + `antigravity` without
   assuming disabled `codex`/GPT Sol or review bots).
+- **Agents run a repository's full gate once per PR** (2026-12-25): the skills that ship PRs
+  (`todo-orchestrator`, `todo-worker`, `full-send`, `full-stop`) test only the changed files or crate
+  while editing and leave repeated full runs to the PR's CI. From 2026-12-05 to 2026-12-25 agents ran
+  Brulion's full web gate 455 times in 167 worktrees; 288 of these were repeats and took 14.6 hours.
+  A repository's own guide still decides what the gate is.
 - **Role-based `model-routing` skill in `modules/skills/`** (2026-12-17; updated 2026-12-22):
   added `model-routing` on both `nixos` and `raspberry-pi-4` to encode evidence-backed model
   strengths, the task-to-model matrix (`claude-fable-5-2` for high-stakes UI/UX design/prototypes

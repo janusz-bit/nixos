@@ -210,7 +210,9 @@ editing.
    behavior before fixing it, and note what was checked in the PR body.
 2. Implement the complete fix/feature cleanly, keeping docs, generated files,
    and translations in sync if user-visible.
-3. Run all relevant repository checks and tests: `<CHECK_COMMANDS>`.
+3. While editing, run only the tests of the changed files or crate. Run the full
+   gate once, on the commit you push: `<CHECK_COMMANDS>`. If the PR's CI runs the
+   same gate, leave the full run after a rebase or a review fix to CI.
 4. **Backlog hygiene (keep the branch matching active concurrency mode):**
    - *Sequential mode (`maxConcurrent = 1`):* Delete this completed item from
      `TODO.md` in the same PR, and append only code-verified out-of-scope
