@@ -92,7 +92,7 @@ No `nixConfig` and no other or own binary cache. Proton-CachyOS, the `nvidia-ope
 
 ## Verification (before every commit)
 1. Lint: `nix develop -c prek run --all-files` or `nix build --no-link .#checks.<system>.pre-commit` (gitleaks, nixfmt, statix, deadnix).
-2. Evaluate every affected host: `nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`. Do it once, at the end: on `nixos` it also evaluates both specialisations and needs over 3 GB of RAM. While iterating, read only the options you changed, all in one call: `nix eval --json .#nixosConfigurations.<host>.config --apply 'c: { a = c.<option>; b = c.<option>; }'`.
+2. Evaluate every affected host: `nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`.
 3. Render and inspect generated config (`builtins.toJSON`, systemd units, firewall rules, wrappers) when touched.
 4. Host `nixos`, when packages, overlays, kernel or services change: `nixos-rebuild build --flake .#nixos` and `nix store diff-closures /run/current-system ./result`. Stop and ask before a build that would compile CUDA or the kernel locally.
 5. Activation needs root and is done by the user in their own terminal (`update-local`).
