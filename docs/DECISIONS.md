@@ -86,6 +86,9 @@ user decides something new, add a line here in the same commit.
   localhost and are published to the tailnet through `customBot.tailscaleServe`.
 - **T3 Code** on the laptop, and on the RPi behind Tailscale Serve (after several rounds of adding
   and removing it, 2026-11-02 to 2026-11-05).
+- **`nix-optimise` weekly, after the weekly GC** (2026-12-25, both hosts): daily runs read 4.3 TiB in
+  76 days on host `nixos`, also for builds that the next GC deleted (136 to 606 GiB a week in
+  December).
 - **Snapper:** one daily and one weekly snapshot of `/` and `/home` (2026-12-04).
 - **Local models:** Qwen4-35B-A3B in the `GSQ-RCO IQ3_XXS Uncensored` quantization
   (`WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-v3`, `alesha-pro` refusal directions
