@@ -84,7 +84,11 @@ user decides something new, add a line here in the same commit.
   under **Stays**). Basalt: the `STQ-3.000bpw` uncensored pack decodes 35-50% slower (measured under
   background load) for a KLD of 0.102 against 0.080; `--drafter mtp` is slower than the default
   DFlash 2; `--kv int8` lowers KLD to 0.074 but is no faster and takes the VRAM of the experts in long
-  conversations; `--route-tail-skip 6` raised KLD on the previous pack; `--route-prior` does nothing on
+  conversations; `--kv k8v5` reads prompts 40% slower; `--route-tail-skip 6` raised KLD on the previous
+  pack; the DMTP drafter (attached with upstream's `convert.py --dmtp`) decodes 14-25% slower, as it takes
+  VRAM from the experts. No gain beyond noise (about 3%): `--spec 5`, `--pool-workers` 7 to 11,
+  `--pool-affinity p-cores`, one thread per core by `taskset`, `--adapt-swaps 24`, `--adapt-decay 0.93`,
+  `--relaxed-drafting` and `--vram-reserve-mib` 160 or 300. `--route-prior` does nothing on
   this model. NInfer: `--spec dflash2` gains up to 11% while thinking and loses 10-13% in prose, and
   `--prefill-chunk 4096` runs out of VRAM.
 
@@ -218,10 +222,23 @@ user decides something new, add a line here in the same commit.
   | and `performance` profile | +22% | +21% | +14% | +16% |
 
   `--route-tail-skip 7` is lossy by design, but its KLD change is within noise (-0.0007, 95% CI -0.0028
-  to 0.0015). `qwen4-power.service` (`modules/impl/qwen4-power.nix`) holds the `performance` profile
-  through power-profiles-daemon while either engine runs and drops it with the process; NInfer gains
-  8-15% decode and 29% prefill from it. The user accepted it on battery too. Heavy background CPU
-  load costs more than any flag here gains: with 9 busy cores the old setup fell to 75-79 tok/s in chat.
+  to 0.0015). `qwen4-power.service` (`modules/impl/qwen4-performance.nix`) holds the `performance`
+  profile through power-profiles-daemon while either engine runs and drops it with the process; NInfer
+  gains 8-15% decode and 29% prefill from it. The user accepted it on battery too. GameMode takes a hold
+  of its own (`gamemode-power.service`) instead of setting the profile, because a set cancels other holds.
+- **CPU priority for the local Qwen4 engines (`qwen4.slice`, `CPUWeight=1000`)** (2026-12-25, chosen by the
+  user over 300 and no priority): about 77% of the experts live outside VRAM and run on the CPU, and every
+  window waits for the slowest worker, so background load used to slow the model more than any engine flag speeds it
+  up. With 12 busy background threads:
+
+  | Weight | chat | structured | prose | cores left to the load |
+  |---|---|---|---|---|
+  | 100 (equal) | 97 tok/s | 190 tok/s | 101 tok/s | 10.6 |
+  | 300 | 124 tok/s | 264 tok/s | 113 tok/s | 8.8 |
+  | 1000 | 138 tok/s | 306 tok/s | 127 tok/s | 7.4 |
+
+  10000 gives the same as 1000. NInfer gains 46-72% at 1000. An idle engine takes nothing. The 30 min
+  idle stop stays (asked again on the same day; a cold start takes about 20 s).
 - **Pi Roam (`pi-roam`) as a hand-started command on host `nixos`** (2026-12-22): Earendil's browser
   agent workspace (public alpha) packaged in `packages/pi-roam.nix` from upstream's prebuilt `stable`
   pieces, with their manifest committed unmodified as the pin (`packages/pi-roam.json`), instead of

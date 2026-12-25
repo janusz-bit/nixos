@@ -31,7 +31,7 @@ modules/
     gaming.nix                 Steam + Proton-CachyOS, GameMode, dbdrun, rdr2run, The Dark Mod
     qwen4.nix                  on-demand socket-activated NInfer Looped Qwen4-35B-A3B
     qwen4-basalt.nix           on-demand socket-activated Basalt Qwen4-35B-A3B Uncensored v2 NVFP4
-    qwen4-power.nix            `performance` power profile while a Qwen4 engine runs
+    qwen4-performance.nix      CPU priority and `performance` power profile while a Qwen4 engine runs
     rpi.nix                    RPi resources, network/Wi-Fi, SSH, Nextcloud, Gitea, Ollama, T3 Code
     hardware-loq.nix           Lenovo LOQ 15IRX10: facter, NVIDIA PRIME + 620.85.02 + KWin iGPU render, thermal limits
     hardware-rpi4.nix          RPi 4B board: vendor kernel, LEDs off, PWM fan (`_pwm_fan.py`)

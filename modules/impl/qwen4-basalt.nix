@@ -98,8 +98,8 @@ _: {
               LimitMEMLOCK = "infinity";
               # KV w nvfp4, bo int8 przy 262144 zostawia tylko ok. 150 MiB zapasu VRAM; limity
               # klientów (contextWindow, limit.context) w ai.nix muszą odpowiadać --max-context.
-              # --route-tail-skip 7 pomija eksperta spoza VRAM, gdy w całym oknie jest dopiero
-              # 8. lub dalszy z 10 (pomiary jakości i prędkości: docs/DECISIONS.md).
+              # --route-tail-skip 7 pomija eksperta spoza VRAM, gdy w całym oknie jest tylko
+              # ostatnim (8.) wyborem routera (pomiary jakości i prędkości: docs/DECISIONS.md).
               ExecStart = utils.escapeSystemdExecArgs (
                 [
                   (lib.getExe pkgs.basalt)
