@@ -27,11 +27,11 @@ let
 in
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "basalt";
-  version = "0.10.0";
+  version = "0.11.0";
 
   src = pkgs.fetchurl {
     url = "https://github.com/jesdga95/basalt/releases/download/v${finalAttrs.version}/basalt-v${finalAttrs.version}-linux-x64.tar.gz";
-    hash = "sha256-l3BiDakn0ctubT4KUjXwTzzRLUlFeug3Bg3tCDMlE5I=";
+    hash = "sha256-OTJQ0MIOd+ZIZ/se3BG5cD1dMdTqEpNDtQAHBRWFT9w=";
   };
 
   nativeBuildInputs = with pkgs; [

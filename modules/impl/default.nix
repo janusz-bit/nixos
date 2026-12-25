@@ -16,6 +16,7 @@
         self.modules.nixos.gaming
         self.modules.nixos.qwen4
         self.modules.nixos.qwen4-basalt
+        self.modules.nixos.qwen4-performance
         self.modules.nixos.rpi
         self.modules.nixos.hardware-loq
         self.modules.nixos.hardware-rpi4

@@ -8,31 +8,11 @@
       config,
       lib,
       pkgs,
+      utils,
       ...
     }:
     let
-      gamemodePowerProfile = pkgs.writeShellApplication {
-        name = "gamemode-power-profile";
-        runtimeInputs = [
-          pkgs.coreutils
-          config.services.power-profiles-daemon.package
-        ];
-        text = ''
-          state="$XDG_RUNTIME_DIR/gamemode-power-profile"
-          case "$1" in
-            start)
-              powerprofilesctl get > "$state"
-              powerprofilesctl set performance
-              ;;
-            end)
-              prev=$(cat "$state" 2>/dev/null || true)
-              rm -f "$state"
-              powerprofilesctl set "''${prev:-balanced}"
-              ;;
-          esac
-        '';
-      };
-
+      systemctl = lib.getExe' config.systemd.package "systemctl";
       nvidiaOn = config.hardware.nvidia.enabled;
       primeEnv = lib.optionals config.hardware.nvidia.prime.offload.enable (
         lib.splitString " " "__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia NODEVICE_SELECT=1 VK_LOADER_DRIVERS_SELECT=nvidia_icd.json"
@@ -141,10 +121,34 @@
                 };
                 cpu.pin_cores = "yes";
                 custom = lib.mkIf config.services.power-profiles-daemon.enable {
-                  start = "${lib.getExe gamemodePowerProfile} start";
-                  end = "${lib.getExe gamemodePowerProfile} end";
+                  start = "${systemctl} --user start gamemode-power.service";
+                  end = "${systemctl} --user stop gamemode-power.service";
                 };
               };
+            };
+          };
+
+          # Profil `performance` na czas gry jako blokada (hold), nie `powerprofilesctl set`: `set`
+          # kasuje cudze blokady (qwen4-power), a po ostatniej blokadzie wraca profil użytkownika.
+          systemd.user.services.gamemode-power = lib.mkIf config.services.power-profiles-daemon.enable {
+            description = "GameMode: profil zasilania performance na czas gry";
+            partOf = [ "gamemoded.service" ];
+            serviceConfig = {
+              ExecStart = utils.escapeSystemdExecArgs [
+                (lib.getExe config.services.power-profiles-daemon.package)
+                "launch"
+                "--profile"
+                "performance"
+                "--reason"
+                "GameMode"
+                "--appid"
+                "gamemode"
+                (lib.getExe' pkgs.coreutils "sleep")
+                "infinity"
+              ];
+              # Patrz qwen4-performance.nix.
+              KillSignal = "SIGKILL";
+              SuccessExitStatus = "SIGKILL";
             };
           };
 

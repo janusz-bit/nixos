@@ -1,4 +1,4 @@
-# Qwen4-35B-A3B Abliterated NVFP4 (SC117) na żądanie przez Basalt (implementacja;
+# Qwen4-35B-A3B Uncensored v2 NVFP4 (spellbreak) na żądanie przez Basalt (implementacja;
 # opcja: my.qwen4Basalt.enable w modules/impl/options.nix). Gniazdo na 127.0.0.1:8088
 # uruchamia `basalt serve` przy pierwszym połączeniu i zwalnia GPU po 30 min
 # bezczynności; wyklucza się wzajemnie z `qwen4.service` (NInfer), żeby nie
@@ -15,11 +15,11 @@ _: {
     let
       port = 8088;
       backendPort = port + 10000;
-      modelName = "Qwen4-35B-A3B Abliterated NVFP4 (Basalt, local)";
+      modelName = "Qwen4-35B-A3B Uncensored v2 NVFP4 (Basalt, local)";
 
       artifact = pkgs.fetchurl {
-        url = "https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-Basalt/resolve/d058455920332244d3c82aafba8640d805dbbeef/Qwen4-35B-A3B-abliterated-NVFP4.basalt";
-        hash = "sha256-dcU5na/aWZRBN//EcIgrDp+wBpV2l+4y3q3vuE7Tbt8=";
+        url = "https://huggingface.co/geoffsym/spellbreak_Qwen4-35B-A3B-uncensored-basalt/resolve/1eb873a440a634ea2eb47e02cf759746350c38ee/spellbreak_Qwen4-35B-A3B-uncensored-NVFP4.basalt";
+        hash = "sha256-D4r2aZdyh/P3/PJrETy0hfkQs9jlz43/4PCy4fd89cw=";
       };
 
       waitReady = pkgs.writeShellApplication {
@@ -98,13 +98,15 @@ _: {
               LimitMEMLOCK = "infinity";
               # KV w nvfp4, bo int8 przy 262144 zostawia tylko ok. 150 MiB zapasu VRAM; limity
               # klientów (contextWindow, limit.context) w ai.nix muszą odpowiadać --max-context.
+              # --route-tail-skip 7 pomija eksperta spoza VRAM, gdy w całym oknie jest tylko
+              # ostatnim (8.) wyborem routera (pomiary jakości i prędkości: docs/DECISIONS.md).
               ExecStart = utils.escapeSystemdExecArgs (
                 [
                   (lib.getExe pkgs.basalt)
                   "serve"
                   artifact
                 ]
-                ++ lib.splitString " " "--host 127.0.0.1 --port ${toString backendPort} --alias qwen4-35b-a3b --gpu 0 --max-context 262144 --max-running 1 --kv nvfp4 --ple-io direct --vision dynamic --health-loading 503"
+                ++ lib.splitString " " "--host 127.0.0.1 --port ${toString backendPort} --alias qwen4-35b-a3b --gpu 0 --max-context 262144 --max-running 1 --kv nvfp4 --ple-io direct --vision dynamic --route-tail-skip 7 --health-loading 503"
               );
               ExecStartPost = lib.getExe waitReady;
               TimeoutStartSec = "15min";
