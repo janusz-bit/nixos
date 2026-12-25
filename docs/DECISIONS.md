@@ -124,6 +124,10 @@ user decides something new, add a line here in the same commit.
   factory TCC offset 3 (97 °C), unlocked dGPU clock, and `thermald` off (previously specialisation
   `performance`); the lower thermal limits measured on 2026-12-06 (CPU PL1 60 W, TCC offset 10 /
   90 °C, dGPU core clock locked at 2300 MHz) move to specialisation `quiet` in Limine.
+- **No NixOS manual in the specialisations** (2026-12-25): `stock` and `quiet` set
+  `documentation.nixos.enable = false`; the base system keeps the manual. The two specialisations are
+  59% of the function calls in an evaluation of host `nixos` (17.9 million, 7.3 without them), and
+  each one built its own copy of the manual.
 - **Fixes in the base configuration, specialisation `stock` as the boot-menu fallback**
   (2026-12-06): picked over making a specialisation the default Limine entry.
 - **Unified custom NixOS options overlay inside `modules/impl/`** (2026-12-15): moved

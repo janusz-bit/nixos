@@ -122,6 +122,8 @@ chromium --headless=new --use-angle=gl-egl --ignore-gpu-blocklist --enable-gpu <
 - Effective value of any option (fast, no root):
   `nix eval /etc/nixos#nixosConfigurations.<target>.config.<option.path>`
   (`--raw` for strings, `--json` for structures). Option docs: `man configuration.nix`.
+  Every `nix eval` evaluates the configuration again, so read several options in
+  one call: `nix eval --json /etc/nixos#nixosConfigurations.<target>.config --apply 'c: { a = c.<option>; b = c.<option>; }'`.
 - Services: `systemctl status <unit>`, `systemctl cat <unit>` (the generated unit),
   `journalctl -u <unit> -b`, `systemctl list-units --type=service --state=running`.
 - Store: `nix path-info -rSh <path>` (closure size), `nix why-depends <a> <b>`,
