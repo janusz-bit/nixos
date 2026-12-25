@@ -80,6 +80,13 @@ user decides something new, add a line here in the same commit.
 - **No NixOS manual in the specialisations, and evaluation advice for agents** (added and removed
   2026-12-25 at the user's request, PR #78): `stock` and `quiet` build the manual again, and
   `AGENTS.md` and the `nixos-system` skill no longer tell agents to batch `nix eval` calls.
+- **Other Qwen4-35B-A3B packs and flags on the 8 GB RTX 5060** (measured 2026-12-25; the chosen setup is
+  under **Stays**). Basalt: the `STQ-3.000bpw` uncensored pack decodes 35-50% slower (measured under
+  background load) for a KLD of 0.102 against 0.080; `--drafter mtp` is slower than the default
+  DFlash 2; `--kv int8` lowers KLD to 0.074 but is no faster and takes the VRAM of the experts in long
+  conversations; `--route-tail-skip 6` raised KLD on the previous pack; `--route-prior` does nothing on
+  this model. NInfer: `--spec dflash2` gains up to 11% while thinking and loses 10-13% in prose, and
+  `--prefill-chunk 4096` runs out of VRAM.
 
 ## Stays
 
@@ -182,20 +189,39 @@ user decides something new, add a line here in the same commit.
   wrappers like DLSSTweaks, keeping Rockstar Games Launcher files untouched; also fixes
   Proton-CachyOS `11.0.20261204`'s invalid `=latest` DRS preset string globally in
   `GAMEMODERUNEXEC` (`temporary-fixes.md` #23).
-- **Basalt (`jesdga95/basalt`) and separate on-demand Qwen4-35B-A3B Abliterated NVFP4 service (`qwen4-basalt`)**
+- **Basalt (`jesdga95/basalt`) and separate on-demand Qwen4-35B-A3B NVFP4 service (`qwen4-basalt`)**
   (2026-12-20): packaged prebuilt Linux x64 Blackwell (`sm_120`) release in `packages/basalt.nix`
   (bundled Python env + `libcublas` 13 + driver RUNPATH + `ffmpeg`) alongside a dedicated
   socket-activated `qwen4-basalt{,-proxy.socket,-proxy}` service on `127.0.0.1:8088`
-  (`modules/impl/qwen4-basalt.nix`, `SC117/Qwen4-35B-A3B-abliterated-Basalt` `NVFP4`, elastic KV,
+  (`modules/impl/qwen4-basalt.nix`, first with the `SC117` Abliterated `NVFP4` pack, elastic KV,
   `--ple-io direct`, `--vision dynamic`, 30 min idle stop)
   exposed as a separate `basalt-qwen4` provider in Prime Agent, Pi and opencode2. Mutually exclusive
   with `qwen4.service` (`Conflicts=` + `After=`) so switching between NInfer (Looped v2.2
-  Uncensored + BF16 n-gram) and Basalt (native NVFP4 Abliterated + DFlash 2 + vision) automatically
+  Uncensored + BF16 n-gram) and Basalt (native NVFP4 + DFlash 2 + vision) automatically
   frees the 8 GiB RTX 5060 VRAM. Context raised from 131072 with `--kv int8` to 262144 with
   `--kv nvfp4` (2026-12-22): by `basalt --gpu-plan` the largest context that starts on this card is
   275456 with `int8` (about 150 MiB of VRAM to spare at 262144) and 456704 with `nvfp4`, for a small
   quality cost. `--kv-resident` reaches 1M but gives up VRAM experts in short conversations and
   needs more pinned RAM.
+- **`qwen4-basalt` tuned for quality and speed: spellbreak v2 pack, Basalt 0.11.0, `--route-tail-skip 7`,
+  `performance` power profile** (2026-12-25): replaced the `SC117` Abliterated NVFP4 pack with
+  `geoffsym/spellbreak_Qwen4-35B-A3B-uncensored-basalt` (Uncensored v2 NVFP4). Divergence from the
+  BF16 model (`basalt-bench --quality --smoke`, 21 conversations, `--kv nvfp4`) fell from KLD 0.107
+  to 0.080 (-25%, better in 19 of 21 conversations), top-1 agreement rose from 91.8% to 93.0%.
+  Decode and 16k-prompt speed on a quiet machine (two rounds in opposite order, 4 runs each):
+
+  | Configuration | chat | structured | prose | prompt |
+  |---|---|---|---|---|
+  | 0.10.0, SC117 | 133 tok/s | 280 tok/s | 122 tok/s | 6286 tok/s |
+  | 0.11.0, spellbreak v2 | +9% | +10% | +8% | +2% |
+  | and `--route-tail-skip 7` | +13% | +15% | +11% | +3% |
+  | and `performance` profile | +22% | +21% | +14% | +16% |
+
+  `--route-tail-skip 7` is lossy by design, but its KLD change is within noise (-0.0007, 95% CI -0.0028
+  to 0.0015). `qwen4-power.service` (`modules/impl/qwen4-power.nix`) holds the `performance` profile
+  through power-profiles-daemon while either engine runs and drops it with the process; NInfer gains
+  8-15% decode and 29% prefill from it. The user accepted it on battery too. Heavy background CPU
+  load costs more than any flag here gains: with 9 busy cores the old setup fell to 75-79 tok/s in chat.
 - **Pi Roam (`pi-roam`) as a hand-started command on host `nixos`** (2026-12-22): Earendil's browser
   agent workspace (public alpha) packaged in `packages/pi-roam.nix` from upstream's prebuilt `stable`
   pieces, with their manifest committed unmodified as the pin (`packages/pi-roam.json`), instead of

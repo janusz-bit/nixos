@@ -267,7 +267,7 @@
             models = [
               {
                 id = "qwen4-35b-a3b";
-                name = "Qwen4-35B-A3B Abliterated NVFP4 (Basalt, local)";
+                name = "Qwen4-35B-A3B Uncensored v2 NVFP4 (Basalt, local)";
                 contextWindow = 262144;
                 maxTokens = 16384;
                 reasoning = true;
@@ -328,12 +328,12 @@
         }
         // lib.optionalAttrs config.my.qwen4Basalt.enable {
           basalt-qwen4 = {
-            name = "Basalt Qwen4 Abliterated NVFP4 (local)";
+            name = "Basalt Qwen4 Uncensored v2 NVFP4 (local)";
             package = "@opencode/ai/providers/openai-compatible";
             settings.baseURL = "http://127.0.0.1:8088/v1";
             models.qwen4-35b-a3b = {
               modelID = "qwen4-35b-a3b";
-              name = "Qwen4-35B-A3B Abliterated NVFP4 (Basalt, local)";
+              name = "Qwen4-35B-A3B Uncensored v2 NVFP4 (Basalt, local)";
               capabilities = {
                 tools = true;
                 input = [

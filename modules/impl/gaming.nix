@@ -21,7 +21,13 @@
           state="$XDG_RUNTIME_DIR/gamemode-power-profile"
           case "$1" in
             start)
-              powerprofilesctl get > "$state"
+              # Przy cudzej blokadzie (np. qwen4-power) `get` zwraca profil z blokady,
+              # nie wybrany przez użytkownika, i `performance` zostałby na stałe po grze.
+              if [ -n "$(powerprofilesctl list-holds)" ]; then
+                echo balanced > "$state"
+              else
+                powerprofilesctl get > "$state"
+              fi
               powerprofilesctl set performance
               ;;
             end)
