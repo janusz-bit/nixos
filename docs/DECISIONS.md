@@ -106,6 +106,11 @@ user decides something new, add a line here in the same commit.
   `cache.lantian.pub/lantian` from the `nix-cachyos-kernel` author, which replaces
   `attic.xuyh0120.win/lantian`, dropped on 2026-10-16 during its outage (new address and key since
   2026-10-24). `raspberry-pi-4`: `nixos-raspberrypi.cachix.org`, dropped on 2026-12-04 and added back.
+- **Local Nix builds on host `nixos` are bounded** (2026-12-25): `max-jobs = 4`, `cores = 8` and
+  `nix-daemon` in its own `nix.slice` (CPU and IO weight 20, `MemoryHigh` 60%, oomd as in
+  `system.slice`). The defaults allowed 16 builds of 16 threads; on 2026-12-12 and 2026-12-20 one
+  system update took 23.1 and 20.8 hours of CPU time, up to 24.1 GiB of RAM and 18.6 GiB of swap, and
+  `brulion-tauri` built for 53 minutes next to CUDA packages instead of 7 to 19.
 - **Proton CachyOS** as Steam's default compatibility tool (2026-10-12).
 - **Dead by Daylight wrapper (`dbdrun`) and GameMode hybrid tuning** (2026-12-12):
   default `-dx11` with `PROTON_DXVK_LOWLATENCY=1` (`dxvk-low-latency` 3.1.1-2,
