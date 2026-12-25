@@ -31,6 +31,12 @@ host you are on are in **This host** at the end of this file.
    cache compiles locally — hours for CUDA packages or the kernel on the
    laptop, and the RPi is slow at everything. `nix build --dry-run <installable>`
    lists "will be built" vs "will be fetched"; ask before a large local build.
+7. **Take a build slot for heavy commands (laptop).** Other agents build on the
+   same machine. Prefix every compile and full test run with `build-slot`:
+   `build-slot nix develop -c cargo test --workspace`. It waits until one of the
+   2 machine-wide slots is free, then returns the command's exit status. The wait
+   counts toward your tool's timeout, so run it in the background. Do not prefix
+   dev servers, watchers or quick checks: they would hold a slot.
 
 ## Where things are
 

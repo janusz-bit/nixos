@@ -148,7 +148,8 @@ agent stops cleanly once `## Backlog` is empty and no PRs remain open.
    - Read `AGENTS.md` / `CLAUDE.md` and `docs/DECISIONS.md` first. Never
      propose or execute dropped, paused, or rejected directions.
    - Always work in an isolated `git worktree` (never commit in a shared main
-     checkout, never use `git stash`), clean up heavy temporary build
+     checkout, never use `git stash`), prefix compiles and full test runs with
+     `build-slot` where that command exists, clean up heavy temporary build
      directories after checks pass, never touch non-`tw:*` human or `cf:*` PRs
      (except honoring their touched paths as occupied scopes), and never run
      release/deploy scripts unless explicitly asked.

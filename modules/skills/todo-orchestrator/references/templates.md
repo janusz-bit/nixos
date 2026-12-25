@@ -224,8 +224,9 @@ editing.
      defects** (crash, data loss, sync/concurrency race, security/privacy flaw,
      or broken build/CI/packaging) with `**Scope:**` and `file:line` — do NOT
      add cosmetic polish, refactors, doc tweaks, or speculative enhancements.
-5. Clean up heavy temporary build directories (`<BUILD_DIRS>`) after checks
-   pass if appropriate.
+5. Prefix compiles and full test runs with `build-slot` where that command
+   exists, in the background. Clean up heavy temporary build directories
+   (`<BUILD_DIRS>`) after checks pass if appropriate.
 6. Commit cleanly, push, and open the PR (`pull_request_create` or
    `gh pr create`). Do **not** watch or merge the PR yourself.
 

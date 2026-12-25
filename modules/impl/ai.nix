@@ -85,9 +85,22 @@
         ];
       };
 
+      buildSlotPkg = pkgs.writeShellApplication {
+        name = "build-slot";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.util-linux
+        ];
+        text = builtins.readFile ./_build-slot/build-slot.sh;
+      };
+
       # Kopiujemy do store same podkatalogi skilli (bez całych repo wejść).
       catalog = {
-        nixos-system.source = nixosSystemSkill;
+        nixos-system = {
+          source = nixosSystemSkill;
+          # RPi ma własny limit (max-jobs i cores), a jego t3code nie widzi systemPackages.
+          packages = lib.optional (!config.my.rpi.enable) buildSlotPkg;
+        };
         babysit-pr.source = builtins.path {
           name = "babysit-pr-skill";
           path = ../skills/babysit-pr;
