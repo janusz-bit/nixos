@@ -74,7 +74,12 @@
           dates = lib.mkDefault "weekly";
           options = lib.mkDefault "--delete-older-than 7d";
         };
-        optimise.automatic = true;
+        # Raz w tygodniu, po poniedziałkowym GC: codzienny przebieg haszował też buildy, które GC
+        # i tak usuwał.
+        optimise = {
+          automatic = true;
+          dates = [ "Mon 03:45" ];
+        };
       };
 
       networking.nameservers = [
