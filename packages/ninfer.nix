@@ -17,7 +17,7 @@ assert lib.assertMsg
 
 cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
   pname = "ninfer";
-  version = "2026-12-10.3";
+  version = "2026-12-27.5";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -26,7 +26,7 @@ cudaPackages.backendStdenv.mkDerivation (finalAttrs: {
     owner = "iamwavecut";
     repo = "ninfer-all";
     tag = finalAttrs.version;
-    hash = "sha256-rkENYkuVhcEj0nvpVxX9nSJzO87bVaTyg7/EMDM2KKU=";
+    hash = "sha256-MyRBi+/yymQ2BhM7MbNeTssLGBQSy9owWvQDioea5Nc=";
   };
 
   mediaSources = pkgs.linkFarm "ninfer-media-sources" [
