@@ -242,9 +242,9 @@
             models = [
               {
                 id = "qwen4-35b-a3b";
-                name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
+                name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO Q4_K_S Uncensored (local)";
                 contextWindow = 131072;
-                maxTokens = 16384;
+                maxTokens = 32768;
                 reasoning = true;
                 thinkingLevelMap = {
                   minimal = null;
@@ -267,9 +267,49 @@
             models = [
               {
                 id = "qwen4-35b-a3b";
-                name = "Qwen4-35B-A3B Uncensored v2 NVFP4 (Basalt, local)";
-                contextWindow = 262144;
-                maxTokens = 16384;
+                name = "Swift Qwen4-35B-A3B Heretic ML-Fix NVFP4-Q8PLE (Basalt, local)";
+                contextWindow = 131072;
+                maxTokens = 32768;
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                thinkingLevelMap = {
+                  minimal = null;
+                  medium = null;
+                  max = null;
+                  off = "none";
+                  low = "low";
+                  high = "high";
+                  xhigh = "xhigh";
+                };
+              }
+              {
+                id = "qwen4-35b-a3b-pl";
+                name = "Swift Qwen4-35B-A3B Heretic ML-Fix + Polish LoRA (Basalt, local)";
+                contextWindow = 131072;
+                maxTokens = 32768;
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                thinkingLevelMap = {
+                  minimal = null;
+                  medium = null;
+                  max = null;
+                  off = "none";
+                  low = "low";
+                  high = "high";
+                  xhigh = "xhigh";
+                };
+              }
+              {
+                id = "qwen4-35b-a3b-pi";
+                name = "Swift Qwen4-35B-A3B Heretic ML-Fix + Pi LoRA (Basalt, local)";
+                contextWindow = 131072;
+                maxTokens = 32768;
                 reasoning = true;
                 input = [
                   "text"
@@ -304,7 +344,7 @@
             settings.baseURL = "http://127.0.0.1:8087/v1";
             models.qwen4-35b-a3b = {
               modelID = "qwen4-35b-a3b";
-              name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO IQ3_XXS Uncensored (local)";
+              name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO Q4_K_S Uncensored (local)";
               capabilities = {
                 tools = true;
                 input = [ "text" ];
@@ -320,7 +360,7 @@
               };
               limit = {
                 context = 131072;
-                output = 16384;
+                output = 32768;
               };
               compatibility.reasoningField = "reasoning_content";
             };
@@ -328,33 +368,85 @@
         }
         // lib.optionalAttrs config.my.qwen4Basalt.enable {
           basalt-qwen4 = {
-            name = "Basalt Qwen4 Uncensored v2 NVFP4 (local)";
+            name = "Basalt Swift Qwen4 Heretic ML-Fix NVFP4-Q8PLE (local)";
             package = "@opencode/ai/providers/openai-compatible";
             settings.baseURL = "http://127.0.0.1:8088/v1";
-            models.qwen4-35b-a3b = {
-              modelID = "qwen4-35b-a3b";
-              name = "Qwen4-35B-A3B Uncensored v2 NVFP4 (Basalt, local)";
-              capabilities = {
-                tools = true;
-                input = [
-                  "text"
-                  "image"
-                ];
-                output = [ "text" ];
-                reasoning = {
-                  supported = true;
-                  effort = [
-                    "low"
-                    "high"
-                    "xhigh"
+            models = {
+              qwen4-35b-a3b = {
+                modelID = "qwen4-35b-a3b";
+                name = "Swift Qwen4-35B-A3B Heretic ML-Fix NVFP4-Q8PLE (Basalt, local)";
+                capabilities = {
+                  tools = true;
+                  input = [
+                    "text"
+                    "image"
                   ];
+                  output = [ "text" ];
+                  reasoning = {
+                    supported = true;
+                    effort = [
+                      "low"
+                      "high"
+                      "xhigh"
+                    ];
+                  };
                 };
+                limit = {
+                  context = 131072;
+                  output = 32768;
+                };
+                compatibility.reasoningField = "reasoning_content";
               };
-              limit = {
-                context = 262144;
-                output = 16384;
+              qwen4-35b-a3b-pl = {
+                modelID = "qwen4-35b-a3b-pl";
+                name = "Swift Qwen4-35B-A3B Heretic ML-Fix + Polish LoRA (Basalt, local)";
+                capabilities = {
+                  tools = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  output = [ "text" ];
+                  reasoning = {
+                    supported = true;
+                    effort = [
+                      "low"
+                      "high"
+                      "xhigh"
+                    ];
+                  };
+                };
+                limit = {
+                  context = 131072;
+                  output = 32768;
+                };
+                compatibility.reasoningField = "reasoning_content";
               };
-              compatibility.reasoningField = "reasoning_content";
+              qwen4-35b-a3b-opencode = {
+                modelID = "qwen4-35b-a3b-opencode";
+                name = "Swift Qwen4-35B-A3B Heretic ML-Fix + OpenCode LoRA (Basalt, local)";
+                capabilities = {
+                  tools = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  output = [ "text" ];
+                  reasoning = {
+                    supported = true;
+                    effort = [
+                      "low"
+                      "high"
+                      "xhigh"
+                    ];
+                  };
+                };
+                limit = {
+                  context = 131072;
+                  output = 32768;
+                };
+                compatibility.reasoningField = "reasoning_content";
+              };
             };
           };
         };

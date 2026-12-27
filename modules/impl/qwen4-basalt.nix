@@ -1,8 +1,9 @@
-# Qwen4-35B-A3B Uncensored v2 NVFP4 (spellbreak) na żądanie przez Basalt (implementacja;
-# opcja: my.qwen4Basalt.enable w modules/impl/options.nix). Gniazdo na 127.0.0.1:8088
-# uruchamia `basalt serve` przy pierwszym połączeniu i zwalnia GPU po 30 min
-# bezczynności; wyklucza się wzajemnie z `qwen4.service` (NInfer), żeby nie
-# dzielić 8 GiB VRAM.
+# Swift Qwen4-35B-A3B Heretic Multilingual-Fix NVFP4-Q8PLE na żądanie przez Basalt
+# (implementacja; opcja: my.qwen4Basalt.enable w modules/impl/options.nix). Gniazdo na
+# 127.0.0.1:8088 uruchamia `basalt serve --config` przy pierwszym połączeniu i zwalnia GPU
+# po 30 min bezczynności; wyklucza się wzajemnie z `qwen4.service` (NInfer), żeby nie
+# dzielić 8 GiB VRAM. Jedna instancja silnika wystawia bazę (Swift + Heretic v3 + Baguvics
+# + LPFchan v3.2 + Q8_0 PLE z NVMe) oraz lekkie aliasy LoRA w runtime (`-pl`, `-pi`, `-opencode`).
 _: {
   flake.modules.nixos.qwen4-basalt =
     {
@@ -15,12 +16,102 @@ _: {
     let
       port = 8088;
       backendPort = port + 10000;
-      modelName = "Qwen4-35B-A3B Uncensored v2 NVFP4 (Basalt, local)";
+      modelName = "Swift Qwen4-35B-A3B Heretic ML-Fix NVFP4-Q8PLE (Basalt, local)";
 
       artifact = pkgs.fetchurl {
-        url = "https://huggingface.co/geoffsym/spellbreak_Qwen4-35B-A3B-uncensored-basalt/resolve/1eb873a440a634ea2eb47e02cf759746350c38ee/spellbreak_Qwen4-35B-A3B-uncensored-NVFP4.basalt";
-        hash = "sha256-D4r2aZdyh/P3/PJrETy0hfkQs9jlz43/4PCy4fd89cw=";
+        url = "https://huggingface.co/CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt/resolve/9e87723c6b4a4ba06bcc87e999791ad578fd4cf6/Swift-Qwen4-35B-A3B-Heretic-NVFP4-Q8PLE-Multilingual-Fix.basalt";
+        sha256 = "300f369a2616f6a4ca4c0a9f10149e9ec467c0692eb84ebea4ac25b0888469dd";
       };
+
+      polishLora = pkgs.fetchurl {
+        url = "https://huggingface.co/KamoDrzewiecki/Qwen4-35B-A3B-Polish-LoRA/resolve/7cbe2c62b32e210faae6b28c23a8b252b9da2989/qwen4-35b-a3b-polish-lora-f16.gguf";
+        sha256 = "9e78de8ad02f838bbfd8b7696412623139e052446f433f8ab83b589c4a2efde6";
+      };
+
+      piLora = pkgs.linkFarm "qwen4-35b-a3b-pi-adapted" [
+        {
+          name = "adapter_config.json";
+          path = pkgs.fetchurl {
+            url = "https://huggingface.co/harness-hub/Qwen4-35B-A3B-pi-adapted/resolve/a611deb0aa902252cea5898bdbef556713887fed/adapter_config.json";
+            sha256 = "6a61af19e908ab2faf632ae651ecddf21c7ce5fee0f8f231e322a5b971c7a5ab";
+          };
+        }
+        {
+          name = "adapter_model.safetensors";
+          path = pkgs.fetchurl {
+            url = "https://huggingface.co/harness-hub/Qwen4-35B-A3B-pi-adapted/resolve/a611deb0aa902252cea5898bdbef556713887fed/adapter_model.safetensors";
+            sha256 = "5f061474dc444496764d8f69412aba779024b3918b0a2ac1412547e28c6cf482";
+          };
+        }
+      ];
+
+      opencodeLora = pkgs.linkFarm "qwen4-35b-a3b-opencode-adapted" [
+        {
+          name = "adapter_config.json";
+          path = pkgs.fetchurl {
+            url = "https://huggingface.co/harness-hub/Qwen4-35B-A3B-opencode-adapted/resolve/2061455faf2a0d76ee08075506418a3b074d443a/adapter_config.json";
+            sha256 = "3e189e648261bbbc10beaf49ab8ebd7929da41f4af405554015d9e9be43ae388";
+          };
+        }
+        {
+          name = "adapter_model.safetensors";
+          path = pkgs.fetchurl {
+            url = "https://huggingface.co/harness-hub/Qwen4-35B-A3B-opencode-adapted/resolve/2061455faf2a0d76ee08075506418a3b074d443a/adapter_model.safetensors";
+            sha256 = "7c52d8b7a4213495c8c8ab5239a4ca825eea22f9c6ced63d5a3787de930a6e50";
+          };
+        }
+      ];
+
+      # KV w int8 przy 131072 odzyskuje ~0.007 KLD względem nvfp4 i mieści się w 8 GiB VRAM
+      # z zapasem na adaptery LoRA (~126 MiB) i bez stratnego --route-tail-skip 7. Limity
+      # klientów (contextWindow, limit.context) w ai.nix muszą odpowiadać max-context.
+      basaltConfig = pkgs.writeText "qwen4-basalt.json" (
+        builtins.toJSON {
+          version = 2;
+          server = {
+            host = "127.0.0.1";
+            port = backendPort;
+            health-loading = "503";
+            force-call-on-reopen = true;
+          };
+          engine = {
+            script-filter = "auto";
+            answer-room = "auto";
+            thinking-max-codeblocks = 8;
+          };
+          models = [
+            {
+              alias = "qwen4-35b-a3b";
+              model = "${artifact}";
+              gpu = "0";
+              max-context = 131072;
+              max-running = 1;
+              kv = "int8";
+              ple-io = "direct";
+              vision = "dynamic";
+            }
+            {
+              alias = "qwen4-35b-a3b-pl";
+              base = "qwen4-35b-a3b";
+              adapter = {
+                file = "${polishLora}";
+                scale = 0.65;
+              };
+            }
+            {
+              alias = "qwen4-35b-a3b-pi";
+              base = "qwen4-35b-a3b";
+              adapter = "${piLora}";
+            }
+            {
+              alias = "qwen4-35b-a3b-opencode";
+              base = "qwen4-35b-a3b";
+              adapter = "${opencodeLora}";
+            }
+          ];
+        }
+        + "\n"
+      );
 
       waitReady = pkgs.writeShellApplication {
         name = "qwen4-basalt-wait-ready";
@@ -96,18 +187,12 @@ _: {
               Type = "exec";
               # Eksperci przelani z 8 GiB VRAM do RAM wymagają pamięci page-locked.
               LimitMEMLOCK = "infinity";
-              # KV w nvfp4, bo int8 przy 262144 zostawia tylko ok. 150 MiB zapasu VRAM; limity
-              # klientów (contextWindow, limit.context) w ai.nix muszą odpowiadać --max-context.
-              # --route-tail-skip 7 pomija eksperta spoza VRAM, gdy w całym oknie jest tylko
-              # ostatnim (8.) wyborem routera (pomiary jakości i prędkości: docs/DECISIONS.md).
-              ExecStart = utils.escapeSystemdExecArgs (
-                [
-                  (lib.getExe pkgs.basalt)
-                  "serve"
-                  artifact
-                ]
-                ++ lib.splitString " " "--host 127.0.0.1 --port ${toString backendPort} --alias qwen4-35b-a3b --gpu 0 --max-context 262144 --max-running 1 --kv nvfp4 --ple-io direct --vision dynamic --route-tail-skip 7 --health-loading 503"
-              );
+              ExecStart = utils.escapeSystemdExecArgs [
+                (lib.getExe pkgs.basalt)
+                "serve"
+                "--config"
+                "${basaltConfig}"
+              ];
               ExecStartPost = lib.getExe waitReady;
               TimeoutStartSec = "15min";
               CacheDirectory = "qwen4-basalt";

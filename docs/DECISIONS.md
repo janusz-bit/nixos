@@ -107,14 +107,18 @@ user decides something new, add a line here in the same commit.
   76 days on host `nixos`, also for builds that the next GC deleted (136 to 606 GiB a week in
   December).
 - **Snapper:** one daily and one weekly snapshot of `/` and `/home` (2026-12-04).
-- **Local models:** Qwen4-35B-A3B in the `GSQ-RCO IQ3_XXS Uncensored` quantization
-  (`WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-v3`, `alesha-pro` refusal directions
-  merged into 39 attention/GDN output matrices) with the BF16 n-gram table (on disk, replacing
-  `IQ4_NL` which ISTA-DASLab warns against for GSQ-RCO), the v2.2 zero-LoRA loop adapter (T=3,
-  LoopCD off), `int8` KV (`--kv-resident 16384`), `--embedding-residency host`, single
-  `--temperature 0.7`, served on demand (2026-12-06; v2.2 loop added 2026-12-07; tuned 2026-12-08;
-  BF16 n-gram table and NInfer `2026-12-10.3`, 2026-12-10; switched from stock `IQ3_S` to
-  `IQ3_XXS Uncensored` for red-teaming/uncensored use, 2026-12-12).
+- **Local models (NInfer):** Qwen4-35B-A3B in `GSQ-RCO Q4_K_S`
+  (`WaveCut/Qwen4-35B-A3B-GSQ-RCO-Q4_K_S-NInfer-all`, Q8_0 attention/GDN, BF16 QSA K/V and PLE
+  projections, tuned MTP + DFlash2) with the BF16 n-gram table (on disk, replacing `IQ4_NL` which
+  ISTA-DASLab warns against for GSQ-RCO), the v2.2 zero-LoRA loop overlay (`Looped-Qwen4-35B-A3B-adapter-ninferall-v4.ninfer`,
+  T=3, LoopCD off), runtime `WaveCut/Qwen4-35B-A3B-OpenUncensored-LoRA-NInfer-all` (`--lora`,
+  disable per request with `"lora": []` for zero-drift stock weights), `int8` KV
+  (`--kv-resident 16384`), `--embedding-residency host`, NInfer `2026-12-27.5` and mode-aware
+  sampling defaults (removed hardcoded `--temperature 0.7`, which broke thinking-mode presets and
+  worsened CJK leaks; `--post-thinking-temperature` still disables MTP), served on demand
+  (2026-12-06; v2.2 loop added 2026-12-07; tuned 2026-12-08; BF16 n-gram table and NInfer
+  `2026-12-10.3`, 2026-12-10; `IQ3_XXS Uncensored`, 2026-12-12; upgraded to `GSQ-RCO Q4_K_S` +
+  runtime `OpenUncensored` LoRA + NInfer `2026-12-27.5`, 2026-12-27).
 - **Codex** on both hosts and in the standalone Home Manager config (removal asked for and withdrawn
   on 2026-12-22).
 - **The numtide cache for `llm-agents` on both hosts** (`cache.numtide.com`, dropped on 2026-10-20,
@@ -308,3 +312,20 @@ user decides something new, add a line here in the same commit.
   PipeWire `filter-chain`) alongside `services.pipewire.extraConfig.pipewire-pulse."99-block-agc"`
   (`block-source-volume` for `vesktop`, `electron`, `helium`, `chromium` and `steam`) so WebRTC AGC
   stops pulling down the ALC257 hardware mic volume and turning off `Mic Boost`.
+- **`qwen4-basalt` quality upgrade: Basalt `main` (`qwen4exp`), `CreeJee` Swift Heretic ML-Fix
+  `NVFP4-Q8PLE`, runtime Multi-LoRA aliases, `--kv int8` at 131K, no `--route-tail-skip 7`,
+  `32768` output cap** (2026-12-27): switched `packages/basalt.nix` temporarily from prebuilt
+  `v0.11.0` to a `qwen4exp`-only source build of `main` (`95fb7e79da87`, `temporary-fixes.md` #27)
+  to get runtime Multi-LoRA (`#4231`) and the UTF-8 `ScriptGuard` fixes (`#4651`, `#4413`).
+  Replaced uncalibrated `geoffsym/spellbreak` NVFP4 (`IQ4_NL` PLE) with
+  `CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt` (`NVFP4-Q8PLE`: UkisAI `Swift`
+  + `Heretic v3` + `Baguvics` langleak-fix + `LPFchan v3.2` + `Q8_0` PLE streamed from NVMe via
+  `--ple-io direct`), exposing `qwen4-35b-a3b` alongside zero-reload runtime LoRA aliases
+  `qwen4-35b-a3b-pl` (`KamoDrzewiecki/Qwen4-35B-A3B-Polish-LoRA` F16 GGUF at `scale = 0.65`),
+  `qwen4-35b-a3b-pi` (`harness-hub/Qwen4-35B-A3B-pi-adapted`) and `qwen4-35b-a3b-opencode`
+  (`harness-hub/Qwen4-35B-A3B-opencode-adapted`). Set `max-context = 131072` with `kv = "int8"`
+  (recovering ~0.007 KLD over `nvfp4` while leaving VRAM room for the ~126 MiB of adapters),
+  dropped lossy `--route-tail-skip 7`, enabled `script-filter = "auto"`, `answer-room = "auto"`,
+  `thinking-max-codeblocks = 8` and `force-call-on-reopen = true`, and raised client `maxTokens` /
+  `limit.output` in `modules/impl/ai.nix` from `16384` to `32768` on both Qwen4 providers so
+  `xhigh` reasoning does not truncate mid-`<think>`.
