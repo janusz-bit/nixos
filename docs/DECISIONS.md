@@ -303,3 +303,8 @@ user decides something new, add a line here in the same commit.
   line-1 comment envelopes, `tw:*` labels, strict trusted-author allowlist, live `headRefOid`
   pinning, `reviewer.agent != author.agent` with cross-family preference, 3-round cap + `tw:blocked`
   escalation), and conflict-free post-merge `TODO.md` syncing.
+- **EasyEffects and `pipewire-pulse` AGC block on host `nixos`** (2026-12-27): added `easyeffects`
+  (Qt6/Kirigami UI with bundled RNNoise, DeepFilterNet and LSP plugins, chosen over a headless
+  PipeWire `filter-chain`) alongside `services.pipewire.extraConfig.pipewire-pulse."99-block-agc"`
+  (`block-source-volume` for `vesktop`, `electron`, `helium`, `chromium` and `steam`) so WebRTC AGC
+  stops pulling down the ALC257 hardware mic volume and turning off `Mic Boost`.

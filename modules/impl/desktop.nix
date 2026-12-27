@@ -186,6 +186,21 @@
             alsa.enable = true;
             alsa.support32Bit = true;
             pulse.enable = true;
+            # Blokuje WebRTC AGC w Electron/Chromium/Steam przed zaniżaniem głośności mikrofonu.
+            extraConfig.pipewire-pulse."99-block-agc" = {
+              "pulse.rules" = [
+                {
+                  matches = [
+                    { "application.name" = "vesktop"; }
+                    { "application.process.binary" = "electron"; }
+                    { "application.process.binary" = "helium"; }
+                    { "application.process.binary" = "chromium"; }
+                    { "application.process.binary" = "steam"; }
+                  ];
+                  actions.quirks = [ "block-source-volume" ];
+                }
+              ];
+            };
           };
           # Split DNS dla MagicDNS Tailscale (*.ts.net na tailscale0).
           resolved.enable = true;
@@ -286,6 +301,7 @@
               ungoogled-chromium
               tor-browser
               vesktop
+              easyeffects
               waywallen
               waywallen-kde-plugin
               signal-desktop
