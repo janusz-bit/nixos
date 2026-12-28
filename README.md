@@ -29,9 +29,8 @@ modules/
     ai.nix                     AI skills, models and multi-agent harness (Prime Agent, Pi, Claude, Codex, opencode2, Antigravity)
     desktop.nix                CachyOS kernel, tuning, Plasma 6, audio, connectivity, locale, printing, apps, browsers, dev, Android, AI tools
     gaming.nix                 Steam + Proton-CachyOS, GameMode, dbdrun, rdr2run, The Dark Mod
-    qwen4.nix                  on-demand socket-activated NInfer Looped Qwen4-35B-A3B
-    qwen4-basalt.nix           on-demand socket-activated Basalt Qwen4-35B-A3B Uncensored v2 NVFP4
-    qwen4-performance.nix      CPU priority and `performance` power profile while a Qwen4 engine runs
+    qwen4-basalt.nix           on-demand socket-activated Basalt Swift Qwen4-35B-A3B Heretic ML-Fix NVFP4-Q8PLE
+    qwen4-performance.nix      CPU priority and `performance` power profile while Qwen4 runs
     rpi.nix                    RPi resources, network/Wi-Fi, SSH, Nextcloud, Gitea, Ollama, T3 Code
     hardware-loq.nix           Lenovo LOQ 15IRX10: facter, NVIDIA PRIME + 620.85.02 + KWin iGPU render, thermal limits
     hardware-rpi4.nix          RPi 4B board: vendor kernel, LEDs off, PWM fan (`_pwm_fan.py`)
@@ -41,7 +40,7 @@ modules/
   hardware/                    `facter.json` and `M27Q.icm` (external KWin ICC path — do not move)
   _secrets/                    agenix `*.age` files, `keys.nix` and `secrets.nix`
   skills/                      local skills (`nixos-system`, `babysit-pr`, `catch-up`, `cloud-factory`, `council`, `file-pr`, `full-send`, `full-stop`, `manual-qa`, `model-routing`, `todo-orchestrator`, `todo-orchestrator-init`, `todo-orchestrator-status`, `todo-worker`, `wait-for-device`)
-packages/                      local packages (`basalt`, `cpu-xray`, `helium`, `ninfer`, `pi-roam`, `strata`, `thedarkmod`, `waywallen`, `waywallen-kde-plugin`), `flake-update` and `install.sh` (`#install`)
+packages/                      local packages (`basalt`, `cpu-xray`, `helium`, `pi-roam`, `strata`, `thedarkmod`, `waywallen`, `waywallen-kde-plugin`), `flake-update` and `install.sh` (`#install`)
 ```
 
 ## Everyday use

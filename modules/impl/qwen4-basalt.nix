@@ -1,9 +1,9 @@
 # Swift Qwen4-35B-A3B Heretic Multilingual-Fix NVFP4-Q8PLE na żądanie przez Basalt
 # (implementacja; opcja: my.qwen4Basalt.enable w modules/impl/options.nix). Gniazdo na
 # 127.0.0.1:8088 uruchamia `basalt serve --config` przy pierwszym połączeniu i zwalnia GPU
-# po 30 min bezczynności; wyklucza się wzajemnie z `qwen4.service` (NInfer), żeby nie
-# dzielić 8 GiB VRAM. Jedna instancja silnika wystawia bazę (Swift + Heretic v3 + Baguvics
-# + LPFchan v3.2 + Q8_0 PLE z NVMe) oraz lekkie aliasy LoRA w runtime (`-pl`, `-pi`, `-opencode`).
+# po 30 min bezczynności. Jedna instancja silnika wystawia bazę (Swift + Heretic v3
+# + Baguvics + LPFchan v3.2 + Q8_0 PLE z NVMe) oraz lekkie aliasy LoRA w runtime
+# (`-pl`, `-pi`, `-opencode`).
 _: {
   flake.modules.nixos.qwen4-basalt =
     {
@@ -164,19 +164,12 @@ _: {
         IPAddressDeny = "any";
         IPAddressAllow = "localhost";
       };
-
-      ninferUnits = lib.optionals config.my.qwen4.enable [
-        "qwen4.service"
-        "qwen4-proxy.service"
-      ];
     in
     lib.mkIf config.my.qwen4Basalt.enable {
       systemd = {
         services = {
           qwen4-basalt = {
             description = "${modelName} (basalt serve)";
-            conflicts = ninferUnits;
-            after = ninferUnits;
             unitConfig.StopWhenUnneeded = true;
             # Basalt tworzy cache i engine.log w $HOME/.cache/basalt (nie przez XDG_CACHE_HOME).
             environment = {

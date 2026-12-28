@@ -234,31 +234,6 @@
             };
           };
         }
-        // lib.optionalAttrs config.my.qwen4.enable {
-          ninfer-qwen4 = {
-            api = "openai-completions";
-            baseUrl = "http://127.0.0.1:8087/v1";
-            apiKey = "ninfer";
-            models = [
-              {
-                id = "qwen4-35b-a3b";
-                name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO Q4_K_S Uncensored (local)";
-                contextWindow = 131072;
-                maxTokens = 32768;
-                reasoning = true;
-                thinkingLevelMap = {
-                  minimal = null;
-                  medium = null;
-                  max = null;
-                  off = "off";
-                  low = "low";
-                  high = "high";
-                  xhigh = "xhigh";
-                };
-              }
-            ];
-          };
-        }
         // lib.optionalAttrs config.my.qwen4Basalt.enable {
           basalt-qwen4 = {
             api = "openai-completions";
@@ -336,18 +311,71 @@
         _: p: p // { apiKey = "!echo ${p.apiKey}"; }
       ) primeModels.providers;
 
-      opencodeProviders =
-        lib.optionalAttrs config.my.qwen4.enable {
-          ninfer-qwen4 = {
-            name = "NInfer Looped Qwen4 (local)";
-            package = "@opencode/ai/providers/openai-compatible";
-            settings.baseURL = "http://127.0.0.1:8087/v1";
-            models.qwen4-35b-a3b = {
+      opencodeProviders = lib.optionalAttrs config.my.qwen4Basalt.enable {
+        basalt-qwen4 = {
+          name = "Basalt Swift Qwen4 Heretic ML-Fix NVFP4-Q8PLE (local)";
+          package = "@opencode/ai/providers/openai-compatible";
+          settings.baseURL = "http://127.0.0.1:8088/v1";
+          models = {
+            qwen4-35b-a3b = {
               modelID = "qwen4-35b-a3b";
-              name = "Looped Qwen4-35B-A3B v2.2 GSQ-RCO Q4_K_S Uncensored (local)";
+              name = "Swift Qwen4-35B-A3B Heretic ML-Fix NVFP4-Q8PLE (Basalt, local)";
               capabilities = {
                 tools = true;
-                input = [ "text" ];
+                input = [
+                  "text"
+                  "image"
+                ];
+                output = [ "text" ];
+                reasoning = {
+                  supported = true;
+                  effort = [
+                    "low"
+                    "high"
+                    "xhigh"
+                  ];
+                };
+              };
+              limit = {
+                context = 131072;
+                output = 32768;
+              };
+              compatibility.reasoningField = "reasoning_content";
+            };
+            qwen4-35b-a3b-pl = {
+              modelID = "qwen4-35b-a3b-pl";
+              name = "Swift Qwen4-35B-A3B Heretic ML-Fix + Polish LoRA (Basalt, local)";
+              capabilities = {
+                tools = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                output = [ "text" ];
+                reasoning = {
+                  supported = true;
+                  effort = [
+                    "low"
+                    "high"
+                    "xhigh"
+                  ];
+                };
+              };
+              limit = {
+                context = 131072;
+                output = 32768;
+              };
+              compatibility.reasoningField = "reasoning_content";
+            };
+            qwen4-35b-a3b-opencode = {
+              modelID = "qwen4-35b-a3b-opencode";
+              name = "Swift Qwen4-35B-A3B Heretic ML-Fix + OpenCode LoRA (Basalt, local)";
+              capabilities = {
+                tools = true;
+                input = [
+                  "text"
+                  "image"
+                ];
                 output = [ "text" ];
                 reasoning = {
                   supported = true;
@@ -365,91 +393,8 @@
               compatibility.reasoningField = "reasoning_content";
             };
           };
-        }
-        // lib.optionalAttrs config.my.qwen4Basalt.enable {
-          basalt-qwen4 = {
-            name = "Basalt Swift Qwen4 Heretic ML-Fix NVFP4-Q8PLE (local)";
-            package = "@opencode/ai/providers/openai-compatible";
-            settings.baseURL = "http://127.0.0.1:8088/v1";
-            models = {
-              qwen4-35b-a3b = {
-                modelID = "qwen4-35b-a3b";
-                name = "Swift Qwen4-35B-A3B Heretic ML-Fix NVFP4-Q8PLE (Basalt, local)";
-                capabilities = {
-                  tools = true;
-                  input = [
-                    "text"
-                    "image"
-                  ];
-                  output = [ "text" ];
-                  reasoning = {
-                    supported = true;
-                    effort = [
-                      "low"
-                      "high"
-                      "xhigh"
-                    ];
-                  };
-                };
-                limit = {
-                  context = 131072;
-                  output = 32768;
-                };
-                compatibility.reasoningField = "reasoning_content";
-              };
-              qwen4-35b-a3b-pl = {
-                modelID = "qwen4-35b-a3b-pl";
-                name = "Swift Qwen4-35B-A3B Heretic ML-Fix + Polish LoRA (Basalt, local)";
-                capabilities = {
-                  tools = true;
-                  input = [
-                    "text"
-                    "image"
-                  ];
-                  output = [ "text" ];
-                  reasoning = {
-                    supported = true;
-                    effort = [
-                      "low"
-                      "high"
-                      "xhigh"
-                    ];
-                  };
-                };
-                limit = {
-                  context = 131072;
-                  output = 32768;
-                };
-                compatibility.reasoningField = "reasoning_content";
-              };
-              qwen4-35b-a3b-opencode = {
-                modelID = "qwen4-35b-a3b-opencode";
-                name = "Swift Qwen4-35B-A3B Heretic ML-Fix + OpenCode LoRA (Basalt, local)";
-                capabilities = {
-                  tools = true;
-                  input = [
-                    "text"
-                    "image"
-                  ];
-                  output = [ "text" ];
-                  reasoning = {
-                    supported = true;
-                    effort = [
-                      "low"
-                      "high"
-                      "xhigh"
-                    ];
-                  };
-                };
-                limit = {
-                  context = 131072;
-                  output = 32768;
-                };
-                compatibility.reasoningField = "reasoning_content";
-              };
-            };
-          };
         };
+      };
 
       opencodeConfig = {
         update = "disable";
@@ -459,15 +404,8 @@
       // lib.optionalAttrs (opencodeProviders != { }) { providers = opencodeProviders; };
 
       primeSettings = {
-        defaultProvider =
-          if config.my.qwen4Basalt.enable then
-            "basalt-qwen4"
-          else if config.my.qwen4.enable then
-            "ninfer-qwen4"
-          else
-            "ollama";
-        defaultModel =
-          if config.my.qwen4Basalt.enable || config.my.qwen4.enable then "qwen4-35b-a3b" else "ornith:35b";
+        defaultProvider = if config.my.qwen4Basalt.enable then "basalt-qwen4" else "ollama";
+        defaultModel = if config.my.qwen4Basalt.enable then "qwen4-35b-a3b" else "ornith:35b";
         telemetry.enabled = false;
         skills = [
           "/etc/ai-skills"

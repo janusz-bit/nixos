@@ -1,13 +1,12 @@
 # Pakiety lokalne repo (overlay local-packages i packages.<system>) oraz skrypt
 # flake-update (wejścia flake'a + pakiety aktualizowane przez nix-update).
-# cpu-xray, ninfer, thedarkmod i tymczasowo basalt (temporary-fixes.md #27) aktualizujemy ręcznie.
+# cpu-xray, thedarkmod i tymczasowo basalt (temporary-fixes.md #27) aktualizujemy ręcznie.
 pkgs:
 let
   local = {
     basalt = pkgs.callPackage ./basalt.nix { };
     cpu-xray = pkgs.callPackage ./cpu-xray.nix { };
     helium = pkgs.callPackage ./helium.nix { };
-    ninfer = pkgs.callPackage ./ninfer.nix { };
     pi-roam = pkgs.callPackage ./pi-roam.nix { };
     strata = pkgs.callPackage ./strata.nix { };
     thedarkmod = pkgs.callPackage ./thedarkmod.nix { };

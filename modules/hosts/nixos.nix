@@ -35,7 +35,6 @@
               };
               desktop.enable = true;
               gaming.enable = true;
-              qwen4.enable = true;
               qwen4Basalt.enable = true;
               hardware.loq.enable = true;
               tailscale = {
@@ -75,7 +74,7 @@
                   "wait-for-device"
                   "web-design-guidelines"
                 ];
-                opencodeModel = "ninfer-qwen4/qwen4-35b-a3b";
+                opencodeModel = "basalt-qwen4/qwen4-35b-a3b-opencode";
               };
             };
 

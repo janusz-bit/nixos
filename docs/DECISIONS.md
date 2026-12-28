@@ -91,6 +91,13 @@ user decides something new, add a line here in the same commit.
   `--relaxed-drafting` and `--vram-reserve-mib` 160 or 300. `--route-prior` does nothing on
   this model. NInfer: `--spec dflash2` gains up to 11% while thinking and loses 10-13% in prose, and
   `--prefill-chunk 4096` runs out of VRAM.
+- **NInfer (`packages/ninfer.nix`) and `qwen4.service` (`modules/impl/qwen4.nix`)** (added
+  2026-12-06, removed 2026-12-28 at the user's request): dropped the local NInfer package, option
+  `my.qwen4.enable`, socket-activated `qwen4` service (`127.0.0.1:8087`, Looped v2.2 GSQ-RCO Q4_K_S
+  + BF16 n-gram + runtime OpenUncensored LoRA), and `ninfer-qwen4` client provider entries in
+  `modules/impl/ai.nix` and `modules/skills/model-routing/SKILL.md`; `qwen4-basalt` stays as the
+  sole local Qwen4 service and `my.ai.opencodeModel` on host `nixos` switched to
+  `basalt-qwen4/qwen4-35b-a3b-opencode`.
 
 ## Stays
 
@@ -107,18 +114,6 @@ user decides something new, add a line here in the same commit.
   76 days on host `nixos`, also for builds that the next GC deleted (136 to 606 GiB a week in
   December).
 - **Snapper:** one daily and one weekly snapshot of `/` and `/home` (2026-12-04).
-- **Local models (NInfer):** Qwen4-35B-A3B in `GSQ-RCO Q4_K_S`
-  (`WaveCut/Qwen4-35B-A3B-GSQ-RCO-Q4_K_S-NInfer-all`, Q8_0 attention/GDN, BF16 QSA K/V and PLE
-  projections, tuned MTP + DFlash2) with the BF16 n-gram table (on disk, replacing `IQ4_NL` which
-  ISTA-DASLab warns against for GSQ-RCO), the v2.2 zero-LoRA loop overlay (`Looped-Qwen4-35B-A3B-adapter-ninferall-v4.ninfer`,
-  T=3, LoopCD off), runtime `WaveCut/Qwen4-35B-A3B-OpenUncensored-LoRA-NInfer-all` (`--lora`,
-  disable per request with `"lora": []` for zero-drift stock weights), `int8` KV
-  (`--kv-resident 16384`), `--embedding-residency host`, NInfer `2026-12-27.5` and mode-aware
-  sampling defaults (removed hardcoded `--temperature 0.7`, which broke thinking-mode presets and
-  worsened CJK leaks; `--post-thinking-temperature` still disables MTP), served on demand
-  (2026-12-06; v2.2 loop added 2026-12-07; tuned 2026-12-08; BF16 n-gram table and NInfer
-  `2026-12-10.3`, 2026-12-10; `IQ3_XXS Uncensored`, 2026-12-12; upgraded to `GSQ-RCO Q4_K_S` +
-  runtime `OpenUncensored` LoRA + NInfer `2026-12-27.5`, 2026-12-27).
 - **Codex** on both hosts and in the standalone Home Manager config (removal asked for and withdrawn
   on 2026-12-22).
 - **The numtide cache for `llm-agents` on both hosts** (`cache.numtide.com`, dropped on 2026-10-20,
