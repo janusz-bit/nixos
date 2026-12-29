@@ -324,3 +324,7 @@ user decides something new, add a line here in the same commit.
   `thinking-max-codeblocks = 8` and `force-call-on-reopen = true`, and raised client `maxTokens` /
   `limit.output` in `modules/impl/ai.nix` from `16384` to `32768` on both Qwen4 providers so
   `xhigh` reasoning does not truncate mid-`<think>`.
+- **Mullvad VPN on host `nixos`** (removed as unused on 2026-12-09, added back on 2026-12-29 at the
+  user's request): `services.mullvad-vpn` (`enable = true`, `gui.enable = true`,
+  `enableExcludeWrapper = false` to keep the `mullvad-exclude` setuid-root wrapper out) in
+  `modules/impl/desktop.nix`.

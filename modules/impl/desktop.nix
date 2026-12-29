@@ -204,6 +204,13 @@
           };
           # Split DNS dla MagicDNS Tailscale (*.ts.net na tailscale0).
           resolved.enable = true;
+          # Moduł daje demona (pkgs.mullvad); GUI (pkgs.mullvad-vpn) tylko z gui.enable.
+          # Bez mullvad-exclude (binarka setuid-root do split-tunnelingu).
+          mullvad-vpn = {
+            enable = true;
+            gui.enable = true;
+            enableExcludeWrapper = false;
+          };
           avahi = {
             enable = true;
             nssmdns4 = true;
