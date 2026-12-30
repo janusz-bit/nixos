@@ -88,12 +88,14 @@ has no open items left.
 - **Keep this list 100% agent-executable:** Put physical-device checks, real
   third-party account checks, code signing, store submissions, and manual
   approvals in `docs/MANUAL_CHECKS.md` instead.
-- **Done means verified and merged:** In single-worker mode (`maxConcurrent = 1`),
-  delete the completed entry in the same PR. In parallel-worker mode
-  (`maxConcurrent > 1`), do **not** edit `TODO.md` or `docs/MANUAL_CHECKS.md`;
-  include `Implements TODO: <exact item title>` and (only for code-verified
-  P0/P1 defects) `## Follow-up TODO Proposals` in the PR body so the
-  orchestrator updates `TODO.md` centrally in batches after PRs merge.
+- **Done means verified and merged:** In pipelined or parallel orchestrator mode
+  (`maxOpenPrs > 1`, the default — including `maxConcurrent = 1` with PR
+  pipelining), do **not** edit `TODO.md` or `docs/MANUAL_CHECKS.md`; include
+  `Implements TODO: <exact item title>` and (only for code-verified P0/P1
+  defects) `## Follow-up TODO Proposals` in the PR body so the orchestrator
+  updates `TODO.md` centrally in batches after PRs merge. Only in strictly
+  serial, non-pipelined solo work (one PR open at a time) should the worker
+  delete the completed entry in the same PR.
 
 ## Backlog
 
@@ -161,11 +163,12 @@ Merge only what is missing into the repository's canonical agent guide
 
 - `TODO.md` — live, 100% agent-executable engineering backlog processed by
   `$todo-orchestrator` until `## Backlog` is empty. Read `TODO.md` ("Rules for
-  AI agents") for the active mode (sequential vs parallel, full vs
-  bug-fix-only) and ownership rules. During active loops, only report
+  AI agents") for the active mode (pipelined/parallel vs strictly serial, full
+  vs bug-fix-only) and ownership rules. During active loops, only report
   code-verified out-of-scope **P0/P1 defects** (write scope, `file:line`,
   acceptance criteria, and automated test plan; respect `docs/DECISIONS.md`);
-  never edit `TODO.md` or `docs/MANUAL_CHECKS.md` from a parallel worker PR.
+  never edit `TODO.md` or `docs/MANUAL_CHECKS.md` from a pipelined or parallel
+  worker PR.
 - `docs/MANUAL_CHECKS.md` — physical-device, real-account, code-signing, and
   store/release checks that agents cannot automate.
 - `docs/DECISIONS.md` — settled project directions (dropped, paused, chosen).

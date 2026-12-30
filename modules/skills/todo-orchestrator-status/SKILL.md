@@ -21,10 +21,10 @@ consistent across dark mode, light mode, and mobile viewports.
    while `$todo-orchestrator` lands PRs on `origin/main` or `origin/master`.
    Read `FETCH_HEAD:TODO.md` after fetching (fall back to the local default
    branch or `HEAD` only when offline or no remote exists).
-3. **Reconcile in-flight and just-merged work.** In parallel orchestrator mode
-   (`maxConcurrent > 1`), worker PRs do not edit `TODO.md`, so a code PR can
-   merge minutes before the batched `docs(todo)` sync PR lands. Cross-check
-   commits on `origin/<default-branch>` newer than the last `TODO.md` commit,
+3. **Reconcile in-flight and just-merged work.** In pipelined or parallel
+   orchestrator mode (when multiple PRs may be open at once), worker PRs do not
+   edit `TODO.md`, so a code PR can merge minutes before the batched
+   `docs(todo)` sync PR lands. Cross-check commits on `origin/<default-branch>` newer than the last `TODO.md` commit,
    open PRs (`gh pr list --state open`), and running/waiting project threads
    (`t3_thread_list`) so the chart shows both file count and effective count
    whenever they differ, plus active PR/worker badges.

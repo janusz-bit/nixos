@@ -40,13 +40,15 @@ stale items, or missing verification gates.
    and keep `AGENTS.md` / `CLAUDE.md` **mode-agnostic** (pointing agents to
    `TODO.md` for the currently active concurrency and bug-fix mode so mid-run
    mode switches never leave stale rules in the repo guide):
-   - Sequential / solo work (`maxConcurrent = 1`): worker deletes its completed
-     entry from `TODO.md` in the same PR.
-   - Parallel orchestrator work (`maxConcurrent > 1`): workers **must NOT edit
-     `TODO.md` or `docs/MANUAL_CHECKS.md`**; instead they include
-     `Implements TODO: <exact item title>` and (only for code-verified P0/P1
-     defects) `## Follow-up TODO Proposals` in the PR body, and the orchestrator
-     updates both files centrally in batches after PRs merge.
+   - Pipelined or parallel orchestrator work (default whenever multiple PRs may
+     be open at once, including `maxConcurrent = 1` with PR pipelining):
+     workers **must NOT edit `TODO.md` or `docs/MANUAL_CHECKS.md`**; instead
+     they include `Implements TODO: <exact item title>` and (only for
+     code-verified P0/P1 defects) `## Follow-up TODO Proposals` in the PR body,
+     and the orchestrator updates both files centrally in batches after PRs
+     merge.
+   - Strictly serial / solo work (one PR open at a time, no pipelining):
+     worker deletes its completed entry from `TODO.md` in the same PR.
    - Keep real bugs separate from features/enhancements (never bundle a P0/P1
      bug inside a large feature item) so bug-fix-only triage stays clean.
 6. **Clean git hygiene and real verification.** Work in an isolated branch or
@@ -179,9 +181,10 @@ user-requested items at the very top of `## Backlog`.
      deduplicated before adding; never pad with cosmetic polish or speculative
      enhancements), `docs/DECISIONS.md` compliance, 100% agent-executability
      (`docs/MANUAL_CHECKS.md`), and conflict-free dual-mode ownership
-     (`maxConcurrent = 1` deletes in PR; `maxConcurrent > 1` leaves `TODO.md`
-     untouched and reports `Implements TODO:` + P0/P1-only
-     `## Follow-up TODO Proposals` in the PR body for batched post-merge sync).
+     (pipelined/parallel orchestrator workers leave `TODO.md` untouched and
+     report `Implements TODO:` + P0/P1-only `## Follow-up TODO Proposals` in
+     the PR body for batched post-merge sync; only strictly serial
+     non-pipelined solo PRs delete in the same PR).
    - Order `## Backlog` by priority (and split real bugs from feature/polish
      items into distinct entries so a mid-run switch to bug-fix-only mode never
      defers a real bug alongside a feature):
