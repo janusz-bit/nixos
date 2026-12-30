@@ -55,13 +55,13 @@ let
 in
 pkgs.stdenv.mkDerivation (finalAttrs: {
   pname = "strata";
-  version = "0.2.35";
+  version = "0.2.46";
 
   src = pkgs.fetchFromGitHub {
     owner = "Niko1221";
     repo = "Strata";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-bp+aKZLT3U07ir1NUPDi9M4LKriXSrNRis7QZAyBzLk=";
+    hash = "sha256-rlf+sVqvUsJdxXKgMapM0fdUL9P0WsQlkJ0fOHIoWVY=";
   };
 
   engine = pkgs.fetchurl {
