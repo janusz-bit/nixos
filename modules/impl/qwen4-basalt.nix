@@ -18,9 +18,11 @@ _: {
       backendPort = port + 10000;
       modelName = "Swift Qwen4-35B-A3B Heretic ML-Fix NVFP4-Q8PLE (Basalt, local)";
 
+      artifactSha256 = "300f369a2616f6a4ca4c0a9f10149e9ec467c0692eb84ebea4ac25b0888469dd";
+
       artifact = pkgs.fetchurl {
         url = "https://huggingface.co/CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt/resolve/9e87723c6b4a4ba06bcc87e999791ad578fd4cf6/Swift-Qwen4-35B-A3B-Heretic-NVFP4-Q8PLE-Multilingual-Fix.basalt";
-        sha256 = "300f369a2616f6a4ca4c0a9f10149e9ec467c0692eb84ebea4ac25b0888469dd";
+        sha256 = artifactSha256;
       };
 
       polishLora = pkgs.fetchurl {
@@ -73,6 +75,7 @@ _: {
             port = backendPort;
             health-loading = "503";
             force-call-on-reopen = true;
+            totals-file = "/var/cache/qwen4-basalt/totals.json";
           };
           engine = {
             script-filter = "auto";
@@ -85,10 +88,13 @@ _: {
               model = "${artifact}";
               gpu = "0";
               max-context = 131072;
-              max-running = 1;
+              max-running = 2;
               kv = "int8";
               ple-io = "direct";
               vision = "dynamic";
+              expert-profile-save = "/var/cache/qwen4-basalt/expert-profile-${
+                builtins.substring 0 12 artifactSha256
+              }.prof";
             }
             {
               alias = "qwen4-35b-a3b-pl";

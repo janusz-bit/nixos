@@ -323,7 +323,11 @@ user decides something new, add a line here in the same commit.
   dropped lossy `--route-tail-skip 7`, enabled `script-filter = "auto"`, `answer-room = "auto"`,
   `thinking-max-codeblocks = 8` and `force-call-on-reopen = true`, and raised client `maxTokens` /
   `limit.output` in `modules/impl/ai.nix` from `16384` to `32768` on both Qwen4 providers so
-  `xhigh` reasoning does not truncate mid-`<think>`.
+  `xhigh` reasoning does not truncate mid-`<think>`. Updated on 2026-12-30: raised `max-running`
+  from `1` to `2` for concurrent `pi-roam` / terminal sessions (`basalt --gpu-plan` on the idle
+  8 GiB RTX 5060 keeps 1,560 vs 1,565 VRAM experts with the shared elastic KV pool at 131K `int8`),
+  enabled per-pack `expert-profile-save`, and moved `totals-file` into `/var/cache/qwen4-basalt/`
+  to avoid read-only `/nix/store` writes.
 - **Mullvad VPN on host `nixos`** (removed as unused on 2026-12-09, added back on 2026-12-29 at the
   user's request): `services.mullvad-vpn` (`enable = true`, `gui.enable = true`,
   `enableExcludeWrapper = false` to keep the `mullvad-exclude` setuid-root wrapper out) in
