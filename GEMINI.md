@@ -30,6 +30,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - `modules/_secrets/` — agenix `*.age` files, `keys.nix` and `secrets.nix`.
 - `modules/skills/` — local skills (`nixos-system` host-facts skill, which on the laptop also installs `build-slot` from `modules/impl/_build-slot/`, a semaphore for heavy builds of concurrent agents; `babysit-pr`, `catch-up`, `cloud-factory`, `council`, `file-pr`, `full-send`, `full-stop`, `manual-qa`, `model-routing`, `todo-orchestrator`, `todo-orchestrator-init`, `todo-orchestrator-status`, `todo-worker`, `wait-for-device`).
 - `packages/` — `default.nix` (overlay + `flake-update`), `install.sh` (backing `packages.x86_64-linux.install`, documented in `docs/INSTALL.md`), and local packages: `basalt.nix`, `cpu-xray.nix` (CLI + agent skill, `rev` bumped by hand after reading the changes in `skills/`), `helium.nix`, `pi-roam.nix` (pinned by upstream's unmodified `pi-roam.json` manifest), `strata.nix`, `thedarkmod.nix`, `waywallen.nix`, `waywallen-kde-plugin.nix`.
+- `scripts/` — standalone helper notebooks/scripts outside Nix evaluation (`qwen4-loq-pl-colab.ipynb` for building the calibrated Polish+code `Swift-Qwen4-35B-A3B` `.basalt` pack with vision on Google Colab).
 - `.claude/` — `settings.json` and `hooks/post-edit.sh` (nixfmt after `.nix` edits).
 
 ## Hosts
