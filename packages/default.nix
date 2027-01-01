@@ -8,7 +8,6 @@ let
     cpu-xray = pkgs.callPackage ./cpu-xray.nix { };
     helium = pkgs.callPackage ./helium.nix { };
     pi-roam = pkgs.callPackage ./pi-roam.nix { };
-    searxng-mcp = pkgs.callPackage ./searxng-mcp.nix { };
     strata = pkgs.callPackage ./strata.nix { };
     thedarkmod = pkgs.callPackage ./thedarkmod.nix { };
     waywallen = pkgs.callPackage ./waywallen.nix { };

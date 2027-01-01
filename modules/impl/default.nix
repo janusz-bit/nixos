@@ -13,7 +13,6 @@
         self.modules.nixos.tailscale
         self.modules.nixos.ai
         self.modules.nixos.desktop
-        self.modules.nixos.pi-roam
         self.modules.nixos.gaming
         self.modules.nixos.qwen4-basalt
         self.modules.nixos.qwen4-performance
