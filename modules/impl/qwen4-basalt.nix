@@ -3,7 +3,7 @@
 # 127.0.0.1:8088 uruchamia `basalt serve --config` przy pierwszym połączeniu i zwalnia GPU
 # po 30 min bezczynności. Jedna instancja silnika wystawia bazę (Swift + Heretic v3
 # + Baguvics + LPFchan v3.2 + Q8_0 PLE z NVMe) oraz lekkie aliasy LoRA w runtime
-# (`-pl`, `-pi`, `-opencode`).
+# (`-pl`, `-pi`, `-opencode`, `-nixos`).
 _: {
   flake.modules.nixos.qwen4-basalt =
     {
@@ -64,8 +64,25 @@ _: {
         }
       ];
 
+      nixosLora = pkgs.linkFarm "qwen4-35b-a3b-nixos-lora" [
+        {
+          name = "adapter_config.json";
+          path = pkgs.fetchurl {
+            url = "https://huggingface.co/janusz-bit/Qwen4-35B-A3B-NixOS-LoRA/resolve/4517e81f0bc6a5bb26562b2458e4b8de79ef4fb5/adapter_config.json";
+            sha256 = "12984450de861840206b9e842fbc0db17aa67febbdba5cab016c785a359c36ae";
+          };
+        }
+        {
+          name = "adapter_model.safetensors";
+          path = pkgs.fetchurl {
+            url = "https://huggingface.co/janusz-bit/Qwen4-35B-A3B-NixOS-LoRA/resolve/4517e81f0bc6a5bb26562b2458e4b8de79ef4fb5/adapter_model.safetensors";
+            sha256 = "9b4561cc5abcd676032a4bf8607616f58f16a0ec381d1a9737e8c7d13c003b83";
+          };
+        }
+      ];
+
       # KV w int8 przy 131072 odzyskuje ~0.007 KLD względem nvfp4 i mieści się w 8 GiB VRAM
-      # z zapasem na adaptery LoRA (~126 MiB) i bez stratnego --route-tail-skip 7. Limity
+      # z zapasem na adaptery LoRA (~200 MiB) i bez stratnego --route-tail-skip 7. Limity
       # klientów (contextWindow, limit.context) w ai.nix muszą odpowiadać max-context.
       basaltConfig = pkgs.writeText "qwen4-basalt.json" (
         builtins.toJSON {
@@ -113,6 +130,11 @@ _: {
               alias = "qwen4-35b-a3b-opencode";
               base = "qwen4-35b-a3b";
               adapter = "${opencodeLora}";
+            }
+            {
+              alias = "qwen4-35b-a3b-nixos";
+              base = "qwen4-35b-a3b";
+              adapter = "${nixosLora}";
             }
           ];
         }

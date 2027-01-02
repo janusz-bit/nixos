@@ -327,7 +327,11 @@ user decides something new, add a line here in the same commit.
   from `1` to `2` for concurrent `pi-roam` / terminal sessions (`basalt --gpu-plan` on the idle
   8 GiB RTX 5060 keeps 1,560 vs 1,565 VRAM experts with the shared elastic KV pool at 131K `int8`),
   enabled per-pack `expert-profile-save`, and moved `totals-file` into `/var/cache/qwen4-basalt/`
-  to avoid read-only `/nix/store` writes.
+  to avoid read-only `/nix/store` writes. Updated on 2027-01-02: added the custom
+  `qwen4-35b-a3b-nixos` runtime LoRA alias (`janusz-bit/Qwen4-35B-A3B-NixOS-LoRA`, FP32 PEFT
+  `r=16, alpha=32` across all 40 dense/shared-expert layers trained on verified Nix/NixOS +
+  anti-forgetting replay) in `modules/impl/qwen4-basalt.nix` and `modules/impl/ai.nix` (Prime
+  Agent, Pi, opencode2) without changing existing default models.
 - **Mullvad VPN on host `nixos`** (removed as unused on 2026-12-09, added back on 2026-12-29 at the
   user's request): `services.mullvad-vpn` (`enable = true`, `gui.enable = true`,
   `enableExcludeWrapper = false` to keep the `mullvad-exclude` setuid-root wrapper out) in

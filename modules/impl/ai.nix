@@ -304,6 +304,26 @@
                   xhigh = "xhigh";
                 };
               }
+              {
+                id = "qwen4-35b-a3b-nixos";
+                name = "Swift Qwen4-35B-A3B Heretic ML-Fix + NixOS LoRA (Basalt, local)";
+                contextWindow = 131072;
+                maxTokens = 32768;
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                thinkingLevelMap = {
+                  minimal = null;
+                  medium = null;
+                  max = null;
+                  off = "none";
+                  low = "low";
+                  high = "high";
+                  xhigh = "xhigh";
+                };
+              }
             ];
           };
         };
@@ -374,6 +394,31 @@
             qwen4-35b-a3b-opencode = {
               modelID = "qwen4-35b-a3b-opencode";
               name = "Swift Qwen4-35B-A3B Heretic ML-Fix + OpenCode LoRA (Basalt, local)";
+              capabilities = {
+                tools = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                output = [ "text" ];
+                reasoning = {
+                  supported = true;
+                  effort = [
+                    "low"
+                    "high"
+                    "xhigh"
+                  ];
+                };
+              };
+              limit = {
+                context = 131072;
+                output = 32768;
+              };
+              compatibility.reasoningField = "reasoning_content";
+            };
+            qwen4-35b-a3b-nixos = {
+              modelID = "qwen4-35b-a3b-nixos";
+              name = "Swift Qwen4-35B-A3B Heretic ML-Fix + NixOS LoRA (Basalt, local)";
               capabilities = {
                 tools = true;
                 input = [
