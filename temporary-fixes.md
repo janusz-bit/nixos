@@ -243,6 +243,29 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   w `packages/basalt.nix` do gotowego archiwum release i przywrócić `basalt`
   do `flake-update` w `packages/default.nix`.
 
+### 28. Blood — nakładka `bloodClang` z nagłówkami `glibc`/`clang` i bez `_FORTIFY_SOURCE` przy `-O0`
+
+- **Od:** 2027-01-02.
+- **Plik:** `packages/blood.nix` (`bloodClang`).
+- **Objaw:** kompilacja zewnętrznych pakietów Blood z kodem C (np. `pty`,
+  `crypto.awslc`, `tls.awslc`, `ui`) kończy się błędem `resolves outside
+  package root` dla nagłówków w `/nix/store/*-clang-*-lib/lib/clang/...`
+  i `/nix/store/*-glibc-*-dev/include/...`, a buildy `-O0` z `-Werror`
+  pod `NIX_HARDENING_ENABLE=fortify3` mogą dostać ostrzeżenie `_FORTIFY_SOURCE`.
+- **Przyczyna:** walidacja ścieżek nagłówków systemowych w Blood przyjmuje
+  nagłówki pod prefiksem kompilatora (`<cc-prefix>/{include,lib/clang}`),
+  a nie osobne ścieżki w `/nix/store` (`anomalyco/blood#1775`), natomiast
+  `cc-wrapper` z nixpkgs dopisuje `-D_FORTIFY_SOURCE` również przy `-O0`
+  (`anomalyco/blood#2375`).
+- **Obejście:** nakładka `pkgs.clang.override` dokłada symlink `$out/lib/clang`,
+  kopiuje nagłówki `clang.libc` do `$out/include` (z podmianą `libc-cflags`)
+  i dopisuje `-U_FORTIFY_SOURCE` przy `-O0` w `add-local-cc-cflags-before.sh`.
+- **Kiedy usunąć:** gdy upstream zamknie `anomalyco/blood#1775` i `#2375`.
+  Sprawdzenie: zbudować ze zwykłym `pkgs.clang` (bez `bloodClang`) zewnętrzny
+  pakiet FFI (`Dep { name: "pty", source: .Blood, allow_ffi: true }`) oraz
+  lokalny kod C z `c_flags: ["-Werror"]` pod `NIX_HARDENING_ENABLE=fortify3`
+  przez `blood build --dev` — oba muszą przejść; wtedy wrócić do `pkgs.clang`.
+
 ## Zamknięte
 
 - **Helium — bez Vulkana NVIDII (`VK_LOADER_DRIVERS_DISABLE`, wpis 25)** —

@@ -5,6 +5,7 @@ pkgs:
 let
   local = {
     basalt = pkgs.callPackage ./basalt.nix { };
+    blood = pkgs.callPackage ./blood.nix { };
     cpu-xray = pkgs.callPackage ./cpu-xray.nix { };
     helium = pkgs.callPackage ./helium.nix { };
     pi-roam = pkgs.callPackage ./pi-roam.nix { };
@@ -41,6 +42,9 @@ let
         nix-update --system aarch64-linux -F "$pkg" --version skip
         amend "$pkg" "packages/$pkg.nix"
       done
+      nix-update --commit --system x86_64-linux -F blood --use-github-releases --version-regex '^v([0-9]+\.[0-9]+\.[0-9]+)$'
+      nix-update --system aarch64-linux -F blood --version skip
+      amend blood packages/blood.nix
       for pkg in waywallen-kde-plugin strata; do
         nix-update --commit --system x86_64-linux -F "$pkg"
       done

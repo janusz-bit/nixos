@@ -332,3 +332,15 @@ user decides something new, add a line here in the same commit.
   user's request): `services.mullvad-vpn` (`enable = true`, `gui.enable = true`,
   `enableExcludeWrapper = false` to keep the `mullvad-exclude` setuid-root wrapper out) in
   `modules/impl/desktop.nix`.
+- **Blood (`anomalyco/blood`) CLI, `blood-dev` and bundled agent skill on host `nixos`**
+  (2027-01-02, at the user's request): packaged locally in `packages/blood.nix` from official
+  upstream release tarballs (instead of upstream `install.sh` or an unofficial third-party flake
+  input) and wired through `catalog.blood` in `modules/impl/ai.nix` (enabled in `my.ai.skills` on
+  `nixos` only; RPi 4B is ARMv8.0 while Blood's `linux-arm64` defaults target ARMv8.2+). Because
+  Blood computes compiler image identity from `NT_GNU_BUILD_ID` (preserved across `patchelf`), the
+  prebuilt `std-store` mounts without re-sealing from source. The wrapper defaults `BLOOD_TOOLCHAIN`
+  to `local`, refuses `blood update` and `blood toolchain install|default`, wires in-process
+  `libLLVM`, a Nix-wrapped Clang (`temporary-fixes.md` #28 for `anomalyco/blood#1775` and `#2375`)
+  and wrapped `ld.lld` + `wasm-ld`, and appends fallback tools at the end of `PATH` so project
+  `nix develop` shells take precedence; `flake-update` updates both Linux architectures with
+  `--use-github-releases --version-regex '^v([0-9]+\.[0-9]+\.[0-9]+)$'`.

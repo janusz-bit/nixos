@@ -52,6 +52,7 @@
               ai = {
                 skills = [
                   "babysit-pr"
+                  "blood"
                   "brulion"
                   "catch-up"
                   "cloud-factory"

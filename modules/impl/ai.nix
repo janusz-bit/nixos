@@ -163,6 +163,10 @@
           name = "wait-for-device-skill";
           path = ../skills/wait-for-device;
         };
+        blood = {
+          source = "${pkgs.blood}/share/blood/skill";
+          packages = [ pkgs.blood ];
+        };
         brulion = {
           source = "${brulionCliPkg}/share/brulion/agent-skills/brulion";
           packages = [ brulionCliPkg ];
