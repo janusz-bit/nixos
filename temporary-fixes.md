@@ -226,23 +226,6 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   zgłoszone (stan na 2026-12-25). Sprawdzenie: `obs-nvenc-test` ze zwykłego
   `pkgs.obs-studio` wypisuje `nvenc_supported=true`.
 
-### 27. Basalt budowany ze źródeł z `main` (`qwen4exp`) zamiast archiwum release
-
-- **Od:** 2026-12-27.
-- **Pliki:** `packages/basalt.nix`, `packages/default.nix`.
-- **Objaw:** gotowe archiwum `v0.11.0` (`2026-12-23`) nie ma jeszcze runtime
-  Multi-LoRA (`--adapter` / aliasy w `config.json`, PR `#4231` z `2026-12-24`)
-  ani poprawek `ScriptGuard` dla dzielonych bajtów UTF-8 (polskie diakrytyki,
-  PR `#4651` z `2026-12-26`) i poleceń tłumaczenia (PR `#4413` z `2026-12-27`).
-- **Obejście:** kompilacja `packages/basalt.nix` z przypiętego commita `main`
-  (`95fb7e79da87`, `-DBASALT_MODELS=qwen4exp`) oraz wyłączenie `basalt` z pętli
-  `nix-update` w `packages/default.nix`.
-- **Kiedy usunąć:** gdy upstream wyda gotowe archiwum `v0.12.0` (lub nowsze)
-  zawierające `#4231`, `#4651` i `#4413`. Sprawdzenie: `basalt --list-flags`
-  z wydanego archiwum zawiera `--adapter` i `--script-filter` — wtedy wrócić
-  w `packages/basalt.nix` do gotowego archiwum release i przywrócić `basalt`
-  do `flake-update` w `packages/default.nix`.
-
 ### 28. Blood — nakładka `bloodClang` z nagłówkami `glibc`/`clang` i bez `_FORTIFY_SOURCE` przy `-O0`
 
 - **Od:** 2027-01-02.
@@ -267,6 +250,14 @@ przejrzyj tę listę przy większych bumpach i przed `nix-collect-garbage`.
   przez `blood build --dev` — oba muszą przejść; wtedy wrócić do `pkgs.clang`.
 
 ## Zamknięte
+
+- **Basalt budowany ze źródeł z `main` (`qwen4exp`) zamiast archiwum release
+  (wpis 27)** — zamknięte 2027-01-02. Upstream wydał gotowe archiwum `v0.12.0`
+  (`2026-12-28`, 252 commity przed przypiętym `95fb7e79da87`) zawierające
+  `#4231` (`--adapter`), `#4651` / `#4413` (`--script-filter`) oraz pełny
+  zestaw domyślnych architektur modeli (w tym `mistral5` / NemoChonk-Nano-95B).
+  Wrócono w `packages/basalt.nix` do gotowego archiwum `v0.12.0` i przywrócono
+  `basalt` do `flake-update` w `packages/default.nix`.
 
 - **Helium — bez Vulkana NVIDII (`VK_LOADER_DRIVERS_DISABLE`, wpis 25)** —
   zamknięte 2026-12-25. Wycofane na życzenie użytkownika po problemach z

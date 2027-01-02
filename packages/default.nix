@@ -1,6 +1,6 @@
 # Pakiety lokalne repo (overlay local-packages i packages.<system>) oraz skrypt
 # flake-update (wejścia flake'a + pakiety aktualizowane przez nix-update).
-# cpu-xray, thedarkmod i tymczasowo basalt (temporary-fixes.md #27) aktualizujemy ręcznie.
+# cpu-xray i thedarkmod aktualizujemy ręcznie.
 pkgs:
 let
   local = {
@@ -46,7 +46,9 @@ let
       nix-update --commit --system x86_64-linux -F blood --use-github-releases --version-regex '^v([0-9]+\.[0-9]+\.[0-9]+)$'
       nix-update --system aarch64-linux -F blood --version skip
       amend blood packages/blood.nix
-      nix-update --commit --system x86_64-linux -F waywallen-kde-plugin
+      for pkg in waywallen-kde-plugin basalt; do
+        nix-update --commit --system x86_64-linux -F "$pkg"
+      done
 
       strata=.#packages.x86_64-linux.strata
       strata_old=$(nix eval --raw "$strata.version")

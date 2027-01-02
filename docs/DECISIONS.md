@@ -359,3 +359,8 @@ user decides something new, add a line here in the same commit.
   `STRATA_NO_AUTO_UPDATE=1`, and refuses mutating `strata update` / `strata components` subcommands.
   `flake-update` refreshes `packages/strata-engines.json` automatically from each release's
   `strata-feed.json`.
+- **Basalt returned to prebuilt `v0.12.0` release archive (`temporary-fixes.md` #27 closed)**
+  (2027-01-02): switched `packages/basalt.nix` from the `qwen4exp`-only `main` source build back
+  to the official prebuilt Linux x64 `v0.12.0` archive (which includes `#4231`, `#4651`, `#4413`
+  and all default model architectures, including `mistral5` / NemoChonk-Nano-95B-A7B) and restored
+  `basalt` to `flake-update` in `packages/default.nix`.
