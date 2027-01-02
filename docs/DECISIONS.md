@@ -373,3 +373,18 @@ user decides something new, add a line here in the same commit.
   entry in `modules/impl/qwen4-basalt.nix` (using the icon from `packages/basalt.nix`) that opens
   Basalt's built-in web console (`http://127.0.0.1:8088/`, or a passed port/URL) in Helium `--app`
   mode, since Basalt ships no separate native desktop GUI.
+- **`OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored` added to the shared on-demand Basalt router**
+  (2027-01-02, at the user's request): pinned the verified MXFP4 `.basalt` conversion of the v2
+  checkpoint (`vwdubb/NemoChonk-Nano-95B-A7B-OpenUncensored-MXFP4-Basalt`, 55.15 GiB, with Pixtral
+  vision, MTP drafter and Tekken v15 tokenizer) as `nemochonk-nano-95b-a7b-uncensored` alongside
+  `qwen4-35b-a3b` (+ its four runtime LoRAs) in `modules/impl/qwen4-basalt.nix`, and exposed it to
+  Prime Agent, Pi / Pi Roam and opencode2 in `modules/impl/ai.nix` (keeping existing default models
+  unchanged). Enabled `server.lazy = true` with `max-loaded-models = 1` (updating `waitReady` to
+  wait for `/v1/status` `.startup.state == "ready"` with zero failed models) so opening Basalt GUI
+  or requesting NemoChonk does not preload Qwen4 first and switching models swaps cleanly on the
+  8 GiB RTX 5060. Kept `max-context = 131072`, `max-running = 1`, `kv = "fp8"`, `vision = "dynamic"`
+  and default VRAM KV (dense weights + MTP + workspace + 131K FP8 KV take ~5.6 GiB of the ~7.2 GiB
+  usable VRAM above the 512 MiB reserve, while `kv-resident = "host"` would trade ~652 MiB VRAM for
+  ~656 MiB more pinned host RAM on a 31 GiB machine streaming 46.2 GiB of routed experts from NVMe
+  and add 14–31% PCIe KV latency); omitted `expert-profile-save` because Basalt `v0.12.0` supports
+  it only on `qwen4exp` and `deepseek41`.

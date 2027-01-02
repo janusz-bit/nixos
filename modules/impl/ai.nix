@@ -324,6 +324,26 @@
                   xhigh = "xhigh";
                 };
               }
+              {
+                id = "nemochonk-nano-95b-a7b-uncensored";
+                name = "NemoChonk-Nano-95B-A7B Uncensored MXFP4 (Basalt, local)";
+                contextWindow = 131072;
+                maxTokens = 32768;
+                reasoning = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                thinkingLevelMap = {
+                  minimal = null;
+                  medium = null;
+                  off = null;
+                  low = "low";
+                  high = "high";
+                  xhigh = null;
+                  max = "max";
+                };
+              }
             ];
           };
         };
@@ -337,7 +357,7 @@
 
       opencodeProviders = lib.optionalAttrs config.my.qwen4Basalt.enable {
         basalt-qwen4 = {
-          name = "Basalt Swift Qwen4 Heretic ML-Fix NVFP4-Q8PLE (local)";
+          name = "Basalt (Qwen4 / NemoChonk, local)";
           package = "@opencode/ai/providers/openai-compatible";
           settings.baseURL = "http://127.0.0.1:8088/v1";
           models = {
@@ -432,6 +452,31 @@
                     "low"
                     "high"
                     "xhigh"
+                  ];
+                };
+              };
+              limit = {
+                context = 131072;
+                output = 32768;
+              };
+              compatibility.reasoningField = "reasoning_content";
+            };
+            nemochonk-nano-95b-a7b-uncensored = {
+              modelID = "nemochonk-nano-95b-a7b-uncensored";
+              name = "NemoChonk-Nano-95B-A7B Uncensored MXFP4 (Basalt, local)";
+              capabilities = {
+                tools = true;
+                input = [
+                  "text"
+                  "image"
+                ];
+                output = [ "text" ];
+                reasoning = {
+                  supported = true;
+                  effort = [
+                    "low"
+                    "high"
+                    "max"
                   ];
                 };
               };

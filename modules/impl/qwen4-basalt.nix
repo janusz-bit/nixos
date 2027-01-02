@@ -1,9 +1,9 @@
-# Swift Qwen4-35B-A3B Heretic Multilingual-Fix NVFP4-Q8PLE na żądanie przez Basalt
-# (implementacja; opcja: my.qwen4Basalt.enable w modules/impl/options.nix). Gniazdo na
-# 127.0.0.1:8088 uruchamia `basalt serve --config` przy pierwszym połączeniu i zwalnia GPU
-# po 30 min bezczynności. Jedna instancja silnika wystawia bazę (Swift + Heretic v3
-# + Baguvics + LPFchan v3.2 + Q8_0 PLE z NVMe) oraz lekkie aliasy LoRA w runtime
-# (`-pl`, `-pi`, `-opencode`, `-nixos`).
+# Lokalne modele LLM na żądanie przez Basalt (implementacja; opcja: my.qwen4Basalt.enable
+# w modules/impl/options.nix). Gniazdo na 127.0.0.1:8088 uruchamia `basalt serve --config`
+# w trybie leniwym (`lazy = true`, `max-loaded-models = 1`) przy pierwszym połączeniu
+# i zwalnia GPU po 30 min bezczynności. Jeden router wystawia Swift Qwen4-35B-A3B Heretic
+# ML-Fix NVFP4-Q8PLE (+ lekkie aliasy LoRA `-pl`, `-pi`, `-opencode`, `-nixos`) oraz
+# OpenUncensored NemoChonk-Nano-95B-A7B MXFP4 (automatyczna podmiana przy zmianie modelu).
 _: {
   flake.modules.nixos.qwen4-basalt =
     {
@@ -16,13 +16,20 @@ _: {
     let
       port = 8088;
       backendPort = port + 10000;
-      modelName = "Swift Qwen4-35B-A3B Heretic ML-Fix NVFP4-Q8PLE (Basalt, local)";
+      serviceName = "Basalt local models (Qwen4-35B-A3B, NemoChonk-Nano-95B)";
 
       artifactSha256 = "300f369a2616f6a4ca4c0a9f10149e9ec467c0692eb84ebea4ac25b0888469dd";
 
       artifact = pkgs.fetchurl {
         url = "https://huggingface.co/CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt/resolve/9e87723c6b4a4ba06bcc87e999791ad578fd4cf6/Swift-Qwen4-35B-A3B-Heretic-NVFP4-Q8PLE-Multilingual-Fix.basalt";
         sha256 = artifactSha256;
+      };
+
+      # Zweryfikowana paczka MXFP4 zbudowana z v2 wag OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored
+      # (wbudowana wizja Pixtral + drafter MTP + tokenizer Tekken v15).
+      nemochonkArtifact = pkgs.fetchurl {
+        url = "https://huggingface.co/vwdubb/NemoChonk-Nano-95B-A7B-OpenUncensored-MXFP4-Basalt/resolve/f8879e92d303f6161ab352365a422291682c00b1/NemoChonk-Nano-95B-A7B-OpenUncensored-MXFP4.basalt";
+        sha256 = "49231f5308fc7f436fa8d3469e0ad8ed6a515e9786e14c29fffea05f8e2da827";
       };
 
       polishLora = pkgs.fetchurl {
@@ -81,15 +88,20 @@ _: {
         }
       ];
 
-      # KV w int8 przy 131072 odzyskuje ~0.007 KLD względem nvfp4 i mieści się w 8 GiB VRAM
-      # z zapasem na adaptery LoRA (~200 MiB) i bez stratnego --route-tail-skip 7. Limity
-      # klientów (contextWindow, limit.context) w ai.nix muszą odpowiadać max-context.
+      # Qwen4: KV w int8 przy 131072 odzyskuje ~0.007 KLD względem nvfp4 i mieści się w 8 GiB VRAM
+      # z zapasem na adaptery LoRA (~200 MiB) i bez stratnego --route-tail-skip 7.
+      # NemoChonk-Nano-95B: KV w natywnym fp8 w VRAM (1.08 GiB przy 131K, elastyczne powyżej 32K)
+      # oszczędza RAM na ekspertów i unika narzutu PCIe z --kv-resident host; expert-profile-save
+      # nie jest jeszcze obsługiwane przez mistral5 w Basalt v0.12.0. Limity klientów
+      # (contextWindow, limit.context) w ai.nix muszą odpowiadać max-context.
       basaltConfig = pkgs.writeText "qwen4-basalt.json" (
         builtins.toJSON {
           version = 2;
           server = {
             host = "127.0.0.1";
             port = backendPort;
+            lazy = true;
+            max-loaded-models = 1;
             health-loading = "503";
             force-call-on-reopen = true;
             totals-file = "/var/cache/qwen4-basalt/totals.json";
@@ -136,6 +148,15 @@ _: {
               base = "qwen4-35b-a3b";
               adapter = "${nixosLora}";
             }
+            {
+              alias = "nemochonk-nano-95b-a7b-uncensored";
+              model = "${nemochonkArtifact}";
+              gpu = "0";
+              max-context = 131072;
+              max-running = 1;
+              kv = "fp8";
+              vision = "dynamic";
+            }
           ];
         }
         + "\n"
@@ -149,9 +170,13 @@ _: {
           jq
         ];
         text = ''
-          until curl --fail --silent --max-time 2 \
-            ${lib.escapeShellArg "http://127.0.0.1:${toString backendPort}/health"} \
-            | jq --exit-status '.loaded == true' >/dev/null 2>&1; do
+          while true; do
+            if status=$(curl --fail --silent --max-time 2 \
+              ${lib.escapeShellArg "http://127.0.0.1:${toString backendPort}/v1/status"} 2>/dev/null); then
+              if jq --exit-status '.startup.state == "ready"' <<<"$status" >/dev/null 2>&1; then
+                exec jq --exit-status '(.startup.failed | length) == 0' <<<"$status" >/dev/null 2>&1
+              fi
+            fi
             kill -0 "$MAINPID" 2>/dev/null || exit 1
             sleep 1
           done
@@ -174,7 +199,7 @@ _: {
         name = "basalt";
         desktopName = "Basalt";
         genericName = "Local LLM Console";
-        comment = "Basalt web console and chat (Qwen4 on demand)";
+        comment = "Basalt web console and chat (local models on demand)";
         exec = lib.getExe basaltGui;
         icon = "basalt";
         terminal = false;
@@ -229,7 +254,7 @@ _: {
       systemd = {
         services = {
           qwen4-basalt = {
-            description = "${modelName} (basalt serve)";
+            description = "${serviceName} (basalt serve)";
             unitConfig.StopWhenUnneeded = true;
             # Basalt tworzy cache i engine.log w $HOME/.cache/basalt (nie przez XDG_CACHE_HOME).
             environment = {
@@ -261,7 +286,7 @@ _: {
           };
 
           qwen4-basalt-proxy = {
-            description = "${modelName}: port ${toString port} -> basalt serve";
+            description = "${serviceName}: port ${toString port} -> basalt serve";
             bindsTo = [ "qwen4-basalt.service" ];
             after = [ "qwen4-basalt.service" ];
             serviceConfig = hardening // {
@@ -277,7 +302,7 @@ _: {
         };
 
         sockets.qwen4-basalt-proxy = {
-          description = "${modelName} (API OpenAI/Anthropic, na żądanie)";
+          description = "${serviceName} (API OpenAI/Anthropic, na żądanie)";
           wantedBy = [ "sockets.target" ];
           listenStreams = [ "127.0.0.1:${toString port}" ];
           socketConfig.FlushPending = true;
