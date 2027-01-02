@@ -29,7 +29,7 @@ Human overview: `README.md`. Architectural decisions (what was tried and removed
 - `modules/hardware/` — `facter.json` and `M27Q.icm` (referenced by KWin `~/.config/kwinoutputconfig.json` -> `/etc/nixos/modules/hardware/M27Q.icm` — **do not move it**).
 - `modules/_secrets/` — agenix `*.age` files, `keys.nix` and `secrets.nix`.
 - `modules/skills/` — local skills (`nixos-system` host-facts skill, which on the laptop also installs `build-slot` from `modules/impl/_build-slot/`, a semaphore for heavy builds of concurrent agents; `babysit-pr`, `catch-up`, `cloud-factory`, `council`, `file-pr`, `full-send`, `full-stop`, `manual-qa`, `model-routing`, `todo-orchestrator`, `todo-orchestrator-init`, `todo-orchestrator-status`, `todo-worker`, `wait-for-device`).
-- `packages/` — `default.nix` (overlay + `flake-update`), `install.sh` (backing `packages.x86_64-linux.install`, documented in `docs/INSTALL.md`), and local packages: `basalt.nix`, `blood.nix` (compiler, `blood-dev` + bundled agent skill), `cpu-xray.nix` (CLI + agent skill, `rev` bumped by hand after reading the changes in `skills/`), `helium.nix`, `pi-roam.nix` (pinned by upstream's unmodified `pi-roam.json` manifest), `strata.nix`, `thedarkmod.nix`, `waywallen.nix`, `waywallen-kde-plugin.nix`.
+- `packages/` — `default.nix` (overlay + `flake-update`), `install.sh` (backing `packages.x86_64-linux.install`, documented in `docs/INSTALL.md`), and local packages: `basalt.nix`, `blood.nix` (compiler, `blood-dev` + bundled agent skill), `cpu-xray.nix` (CLI + agent skill, `rev` bumped by hand after reading the changes in `skills/`), `helium.nix`, `pi-roam.nix` (pinned by upstream's unmodified `pi-roam.json` manifest), `strata.nix` (engines pinned in `strata-engines.json`, each as a separate derivation symlinked into `components/`), `thedarkmod.nix`, `waywallen.nix`, `waywallen-kde-plugin.nix`.
 - `scripts/` — standalone helper notebooks/scripts outside Nix evaluation (`qwen4-loq-pl-colab.ipynb` for building the calibrated Polish+code `Swift-Qwen4-35B-A3B` `.basalt` pack with vision on Google Colab).
 - `.claude/` — `settings.json` and `hooks/post-edit.sh` (nixfmt after `.nix` edits).
 
@@ -85,7 +85,7 @@ No `nixConfig` and no other or own binary cache. Proton-CachyOS, the `nvidia-ope
 ## Development workflow
 - Work inside `nix develop` (pre-commit hooks: gitleaks, nixfmt, statix, deadnix). Claude Code: alias `claude-nixos`.
 - **No GitHub Actions:** test and verify everything locally.
-- `flake-update` updates `flake.lock` and local packages (`helium`, `waywallen`, `blood` in two arch passes; `waywallen-kde-plugin`, `strata`; `pi-roam` by replacing its manifest; `basalt` temporarily manual per `temporary-fixes.md` #27).
+- `flake-update` updates `flake.lock` and local packages (`helium`, `waywallen`, `blood` in two arch passes; `waywallen-kde-plugin`; `strata` plus `strata-engines.json` from the release `strata-feed.json`; `pi-roam` by replacing its manifest; `basalt` temporarily manual per `temporary-fixes.md` #27).
 - **Git (mandatory):** commit every change (`area: short lowercase summary`: `nixos:`, `rpi:`, `base:`, `packages:`, `docs:`). Push to `origin` only after verification (`update` deploys straight from GitHub). Work started outside `/etc/nixos` and pushed to `master`: fast-forward `git -C /etc/nixos pull --ff-only` when clean.
 - Temporary upstream workarounds get an entry in `temporary-fixes.md` with removal condition and code comment.
 - Record added/removed/rejected directions in `docs/DECISIONS.md` in the same commit.

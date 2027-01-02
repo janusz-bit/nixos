@@ -348,3 +348,14 @@ user decides something new, add a line here in the same commit.
   and wrapped `ld.lld` + `wasm-ld`, and appends fallback tools at the end of `PATH` so project
   `nix develop` shells take precedence; `flake-update` updates both Linux architectures with
   `--use-github-releases --version-regex '^v([0-9]+\.[0-9]+\.[0-9]+)$'`.
+- **Strata engines pinned in `packages/strata-engines.json` as per-engine derivations**
+  (2027-01-02): instead of letting Strata download unpinned engines at runtime into a writable
+  `STRATA_COMPONENTS_DIR` (violating the pinned-code invariant) or hand-maintaining a partial subset
+  of engines inside one monolithic derivation, `packages/strata.nix` reads all active
+  `linux-x86_64` CUDA 13 engines (`engine` + every model shape, including `nemochonk`, `glimmer`,
+  `hy4`, `dsv41`, `inkling2`, `ling32`, `q4_lite`) from `packages/strata-engines.json`, builds each
+  as its own derivation (normalizing `$out` -> `$ORIGIN` in shared library `RPATH` so `nix-optimise`
+  deduplicates CUDA runtime libraries across engines), symlinks them under `$app/components/`, sets
+  `STRATA_NO_AUTO_UPDATE=1`, and refuses mutating `strata update` / `strata components` subcommands.
+  `flake-update` refreshes `packages/strata-engines.json` automatically from each release's
+  `strata-feed.json`.

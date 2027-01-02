@@ -1,0 +1,44 @@
+{
+  "engine": {
+    "sha256": "691f44f108405abf2a4bfeec713cb62475ba2f7abbc8d8a4c4ddabcacb98bdc7",
+    "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.45/strata-engine-0.1.97-linux-x86_64-cuda-cuda13.tar.gz",
+    "version": "0.1.97"
+  },
+  "shapes": {
+    "dsv41": {
+      "sha256": "372a81ff5d70dd5441332de5b1b5fa837db8d62072d5f73e478f0de49671fa16",
+      "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.47/strata-dsv41-0.1.99-linux-x86_64-cuda-cuda13.tar.gz",
+      "version": "0.1.99"
+    },
+    "glimmer": {
+      "sha256": "c0adc73a61fcff44122205486459819dc7151f10af0e4d66a8f89b093689b3aa",
+      "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.49/strata-glimmer-0.1.101-linux-x86_64-cuda-cuda13.tar.gz",
+      "version": "0.1.101"
+    },
+    "hy4": {
+      "sha256": "039a7ea355716a3e3f9ce9c2bbc43f29e397fadd824cf678553dd6fd2165f25c",
+      "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.48/strata-hy4-0.1.100-linux-x86_64-cuda-cuda13.tar.gz",
+      "version": "0.1.100"
+    },
+    "inkling2": {
+      "sha256": "30d17c734b3d816fa325fe24c3b9d0e0ab30418f7e1283dae69029252dfb0877",
+      "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.49/strata-inkling-0.1.101-linux-x86_64-cuda-cuda13.tar.gz",
+      "version": "0.1.101"
+    },
+    "ling32": {
+      "sha256": "787e11a27cebd9de250cc52313da00e4ad05e4a7e6a74a8fc7f098d2fae1fb34",
+      "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.47/strata-ling32-0.1.99-linux-x86_64-cuda-cuda13.tar.gz",
+      "version": "0.1.99"
+    },
+    "nemochonk": {
+      "sha256": "3b8aacde0d0278dd8b143c4613b1e0dd4d616d1c608fe0ff43a861606b0e1b6d",
+      "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.49/strata-nemochonk-0.1.101-linux-x86_64-cuda-cuda13.tar.gz",
+      "version": "0.1.101"
+    },
+    "q4_lite": {
+      "sha256": "086da87c6b1f093fd87197f8029b4866aaf68451314999700c8e4566b42a8438",
+      "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.49/strata-q4-lite-0.1.101-linux-x86_64-cuda-cuda13.tar.gz",
+      "version": "0.1.101"
+    }
+  }
+}
