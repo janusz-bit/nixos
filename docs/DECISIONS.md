@@ -364,3 +364,12 @@ user decides something new, add a line here in the same commit.
   to the official prebuilt Linux x64 `v0.12.0` archive (which includes `#4231`, `#4651`, `#4413`
   and all default model architectures, including `mistral5` / NemoChonk-Nano-95B-A7B) and restored
   `basalt` to `flake-update` in `packages/default.nix`.
+- **Strata Desktop GUI and Basalt GUI launcher on host `nixos`** (2027-01-02, at the user's
+  request): added upstream's Tauri desktop AppImage (`strata-desktop`, pinned alongside the engines
+  in `packages/strata-engines.json` and wrapped with `appimageTools.wrapAppImage` in
+  `packages/strata.nix` so it shares `~/.local/share/strata/install`, writes `shell-prefs.json` /
+  `app-settings.json` under `~/.local/share/strata/`, symlinks `components` to the read-only Nix
+  store engines, and disables self-updates), and added a `basalt-gui` wrapper + `Basalt` desktop
+  entry in `modules/impl/qwen4-basalt.nix` (using the icon from `packages/basalt.nix`) that opens
+  Basalt's built-in web console (`http://127.0.0.1:8088/`, or a passed port/URL) in Helium `--app`
+  mode, since Basalt ships no separate native desktop GUI.

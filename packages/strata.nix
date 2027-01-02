@@ -1,8 +1,8 @@
-# Strata (Niko1221/Strata): silnik inferencji dużych modeli MoE na zwykłym GPU.
-# `flake-update` podbija version/src oraz synchronizuje piny silników CUDA 13
-# w `strata-engines.json` z oficjalnego `strata-feed.json` danego wydania.
+# Strata (Niko1221/Strata): silnik inferencji dużych modeli MoE na zwykłym GPU (CLI + GUI).
+# `flake-update` podbija version/src oraz synchronizuje piny aplikacji desktopowej i silników
+# CUDA 13 w `strata-engines.json` z oficjalnego `strata-feed.json` danego wydania.
 # Każdy silnik jest osobną derywacją podpiętą symlinkiem pod `components/`, więc
-# niezmienione silniki nie przebudowują się przy aktualizacjach CLI.
+# niezmienione silniki nie przebudowują się przy aktualizacjach CLI/GUI.
 { lib, pkgs }:
 let
   engines = lib.importJSON ./strata-engines.json;
@@ -69,6 +69,27 @@ let
 
   engineDrv = buildEngine "engine" engines.engine;
   shapeDrvs = lib.mapAttrs (shape: spec: buildEngine "shape-${shape}" spec) engines.shapes;
+
+  desktopExtracted = pkgs.appimageTools.extract {
+    pname = "strata-desktop";
+    inherit (engines.app) version;
+    src = pkgs.fetchurl {
+      inherit (engines.app) url sha256;
+    };
+  };
+
+  desktopApp = pkgs.appimageTools.wrapAppImage {
+    pname = "strata-desktop";
+    inherit (engines.app) version;
+    src = desktopExtracted;
+    extraPkgs =
+      p: with p; [
+        dbus
+        gnutar
+        which
+        xdg-utils
+      ];
+  };
 
   python = pkgs.python3.withPackages (
     ps: with ps; [
@@ -140,6 +161,48 @@ let
       exec ${python.interpreter} "$app/strata.py" "$@"
     '';
   };
+
+  # Strata Desktop zapisuje shell-prefs.json i app-settings.json obok STRATA_COMPONENTS_DIR
+  # (dirname(components)); symlink ~/.local/share/strata/components -> $app/components daje
+  # zapisywalny katalog nadrzędny przy niemodyfikowalnym katalogu silników z /nix/store.
+  desktopWrapper = pkgs.writeShellApplication {
+    name = "strata-desktop";
+    runtimeInputs = with pkgs; [
+      coreutils
+      gnugrep
+    ];
+    text = ''
+      app=@app@
+      strata_home="''${XDG_DATA_HOME:-$HOME/.local/share}/strata"
+      mkdir -p "$strata_home/install"
+
+      components="$strata_home/components"
+      if [ -L "$components" ] || [ ! -e "$components" ]; then
+        ln -sfn "$app/components" "$components"
+        export STRATA_COMPONENTS_DIR="$components"
+      else
+        export STRATA_COMPONENTS_DIR="$app/components"
+      fi
+
+      export STRATA_INSTALL_DIR=''${STRATA_INSTALL_DIR:-"$strata_home/install"}
+      export STRATA_SETTINGS_FILE=''${STRATA_SETTINGS_FILE:-"$strata_home/app-settings.json"}
+      export STRATA_UPDATE_FEED="$app/no-update-feed"
+      export STRATA_NO_AUTO_UPDATE=1
+      export STRATA_NO_BUNDLED_ENGINE=1
+      export STRATA_UPDATE_APP_ENDPOINT="http://127.0.0.1:1/disabled"
+      export PYTHONDONTWRITEBYTECODE=1
+      export LD_LIBRARY_PATH=${lib.escapeShellArg "${pkgs.addDriverRunpath.driverLink}/lib"}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+
+      for config in "$STRATA_INSTALL_DIR"/strata-*.json; do
+        [ -f "$config" ] || continue
+        while IFS= read -r path; do
+          [ -e "$path" ] || { rm -- "$config"; break; }
+        done < <(grep -oE '/nix/store/[^/"]+' "$config" | sort -u)
+      done
+
+      exec ${lib.getExe desktopApp} "$@"
+    '';
+  };
 in
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "strata";
@@ -187,6 +250,15 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     install -Dm755 ${lib.getExe wrapper} "$out/bin/strata"
     substituteInPlace "$out/bin/strata" --replace-fail '@app@' "$app"
 
+    install -Dm755 ${lib.getExe desktopWrapper} "$out/bin/strata-desktop"
+    substituteInPlace "$out/bin/strata-desktop" --replace-fail '@app@' "$app"
+
+    install -Dm444 ${desktopExtracted}/usr/share/applications/Strata.desktop \
+      "$out/share/applications/strata-desktop.desktop"
+    substituteInPlace "$out/share/applications/strata-desktop.desktop" \
+      --replace-fail 'Exec=strata-desktop' "Exec=$out/bin/strata-desktop"
+    cp -r --no-preserve=mode ${desktopExtracted}/usr/share/icons "$out/share/"
+
     runHook postInstall
   '';
 
@@ -196,6 +268,9 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
 
         export HOME=$TMPDIR
         "$out/bin/strata" --version | grep -F "strata ${finalAttrs.version} "
+        test -x "$out/bin/strata-desktop"
+        test -s "$out/share/applications/strata-desktop.desktop"
+        test -s "$out/share/icons/hicolor/512x512/apps/strata-desktop.png"
         if "$out/bin/strata" update 2>/dev/null; then
           echo "strata update should be refused" >&2
           exit 1
@@ -228,7 +303,7 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   passthru.updateScript = pkgs.nix-update-script { };
 
   meta = {
-    description = "Inference engine for large MoE models on consumer GPUs";
+    description = "Inference engine and desktop app for large MoE models on consumer GPUs";
     homepage = "https://github.com/Niko1221/Strata";
     license = with lib.licenses; [
       mit

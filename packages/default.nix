@@ -62,6 +62,8 @@ let
                 if (.url | contains("://")) then .url
                 else "https://github.com/Niko1221/Strata/releases/download/v\($ver)/\(.url)"
                 end;
+              def pin_release_url:
+                sub("/releases/latest/download/"; "/releases/download/v\($ver)/");
               def withdrawn_list:
                 if .withdrawn == null then []
                 elif (.withdrawn | type) == "array" then .withdrawn
@@ -87,7 +89,13 @@ let
                 else "strata-" + ($s | gsub("_"; "-"))
                 end;
               withdrawn_list as $w
+              | (.app.platforms["linux-x86_64"] // error("missing linux-x86_64 desktop app")) as $app
               | {
+                  app: {
+                    version: (.app.version // $ver),
+                    url: ($app | resolve_url | pin_release_url),
+                    sha256: $app.sha256
+                  },
                   engine: (.engine.packages | pick($w; "strata-engine"; "")),
                   shapes: (
                     .shape_engines.packages

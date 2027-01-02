@@ -1,4 +1,9 @@
 {
+  "app": {
+    "sha256": "ecbc59b60b6186879068671f89c0c02c5b995ab0f75a31929f08666862a7438f",
+    "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.49/Strata-0.2.49-linux-x86_64.AppImage",
+    "version": "0.2.49"
+  },
   "engine": {
     "sha256": "691f44f108405abf2a4bfeec713cb62475ba2f7abbc8d8a4c4ddabcacb98bdc7",
     "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.45/strata-engine-0.1.97-linux-x86_64-cuda-cuda13.tar.gz",

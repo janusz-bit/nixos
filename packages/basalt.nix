@@ -62,6 +62,8 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
         --prefix LD_LIBRARY_PATH : ${lib.escapeShellArg "${pkgs.addDriverRunpath.driverLink}/lib"}
     done
 
+    install -Dm444 "$app/serve/web/favicon.svg" "$out/share/icons/hicolor/scalable/apps/basalt.svg"
+
     runHook postInstall
   '';
 
@@ -74,6 +76,7 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     "$out/bin/basalt" --list-flags | grep -qx -- "--script-filter"
     patchelf --print-rpath "$out/share/basalt/bin/basalt" | grep -F "libcublas"
     patchelf --print-rpath "$out/share/basalt/bin/basalt" | grep -F "ffmpeg"
+    test -s "$out/share/icons/hicolor/scalable/apps/basalt.svg"
     runHook postInstallCheck
   '';
 

@@ -158,6 +158,33 @@ _: {
         '';
       };
 
+      basaltGui = pkgs.writeShellApplication {
+        name = "basalt-gui";
+        runtimeInputs = [ pkgs.helium ];
+        text = ''
+          target="''${1:-http://127.0.0.1:${toString port}/}"
+          if [[ "$target" =~ ^[0-9]+$ ]]; then
+            target="http://127.0.0.1:$target/"
+          fi
+          exec ${lib.getExe pkgs.helium} --app="$target" --class=basalt-gui
+        '';
+      };
+
+      basaltDesktop = pkgs.makeDesktopItem {
+        name = "basalt";
+        desktopName = "Basalt";
+        genericName = "Local LLM Console";
+        comment = "Basalt web console and chat (Qwen4 on demand)";
+        exec = lib.getExe basaltGui;
+        icon = "basalt";
+        terminal = false;
+        categories = [
+          "Development"
+          "Utility"
+        ];
+        startupWMClass = "basalt-gui";
+      };
+
       hardening = {
         DynamicUser = true;
         CapabilityBoundingSet = "";
@@ -194,6 +221,11 @@ _: {
       };
     in
     lib.mkIf config.my.qwen4Basalt.enable {
+      environment.systemPackages = lib.optionals config.my.desktop.enable [
+        basaltGui
+        basaltDesktop
+      ];
+
       systemd = {
         services = {
           qwen4-basalt = {
